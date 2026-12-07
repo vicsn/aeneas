@@ -70,4 +70,26 @@ theorem as_deref_mut_vec_none : as_deref_mut_vec none ⦃ y => y = none ⦄ := b
   unfold as_deref_mut_vec
   step*
 
+/-! Proofs for the `Option::get_or_insert_with` examples. -/
+
+attribute [local step_simps]
+  get_or_insert_with_example.closure.Insts.CoreOpsFunctionFnOnceTupleU32.call_once
+
+/-- On `none`, the closure gives `5`; in both cases the option becomes `some 7`. -/
+theorem get_or_insert_with_example_none :
+    get_or_insert_with_example none ⦃ r x => r = 5#u32 ∧ x = some 7#u32 ⦄ := by
+  unfold get_or_insert_with_example
+  step*
+
+theorem get_or_insert_with_example_some (v : U32) :
+    get_or_insert_with_example (some v) ⦃ r x => r = v ∧ x = some 7#u32 ⦄ := by
+  unfold get_or_insert_with_example
+  step*
+
+/-- On `some`, the closure, which panics, does not run. -/
+theorem get_or_insert_with_some_some (v : U32) :
+    get_or_insert_with_some (some v) ⦃ r x => r = v ∧ x = some v ⦄ := by
+  unfold get_or_insert_with_some
+  step*
+
 end option_methods

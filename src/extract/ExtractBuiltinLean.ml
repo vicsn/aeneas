@@ -1106,6 +1106,9 @@ let lean_builtin_funs =
     (* file: "Aeneas/Std/Core/CoreOption.lean", line: 14 *)
     mk_fun "core::option::{core::option::Option<@T>}::expect"
       "core.option.Option.expect";
+    (* file: "Aeneas/Std/Core/CoreOption.lean", line: 234 *)
+    mk_fun "core::option::{core::option::Option<@T>}::get_or_insert_with"
+      "core.option.Option.get_or_insert_with";
     (* file: "Aeneas/Std/Core/Core.lean", line: 98 *)
     mk_fun "core::option::{core::option::Option<@T>}::is_none"
       "core.option.Option.is_none" ~can_fail:false ~lift:false;

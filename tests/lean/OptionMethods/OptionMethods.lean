@@ -208,4 +208,105 @@ def test_as_deref_mut_vec : Result Unit := do
 /- Unit test for [option_methods::test_as_deref_mut_vec] -/
 #guard (test_as_deref_mut_vec).reducesTo ()
 
+/-- [option_methods::get_or_insert_with_example::{closure}]
+    Source: 'tests/src/option-methods.rs', lines 105:43-105:47 -/
+@[reducible]
+def get_or_insert_with_example.closure := Unit
+
+/-- [option_methods::get_or_insert_with_example::{impl core::ops::function::FnOnce<(), u32> for option_methods::get_or_insert_with_example::{closure}<'_0>}::call_once]:
+    Source: 'tests/src/option-methods.rs', lines 105:43-105:47 -/
+def
+  get_or_insert_with_example.closure.Insts.CoreOpsFunctionFnOnceTupleU32.call_once
+  (c : get_or_insert_with_example.closure) (_ : Unit) : Result Std.U32 := do
+  ok 5#u32
+
+/-- Trait implementation: [option_methods::get_or_insert_with_example::{impl core::ops::function::FnOnce<(), u32> for option_methods::get_or_insert_with_example::{closure}<'_0>}]
+    Source: 'tests/src/option-methods.rs', lines 105:43-105:47 -/
+@[reducible]
+def get_or_insert_with_example.closure.Insts.CoreOpsFunctionFnOnceTupleU32 :
+  core.ops.function.FnOnce get_or_insert_with_example.closure Unit Std.U32 := {
+  call_once :=
+    get_or_insert_with_example.closure.Insts.CoreOpsFunctionFnOnceTupleU32.call_once
+}
+
+/-- [option_methods::get_or_insert_with_example]:
+    Source: 'tests/src/option-methods.rs', lines 104:0-109:1
+    Visibility: public -/
+def get_or_insert_with_example
+  (x : Option Std.U32) : Result (Std.U32 × (Option Std.U32)) := do
+  let (y, get_or_insert_with_back) ←
+    core.option.Option.get_or_insert_with
+      get_or_insert_with_example.closure.Insts.CoreOpsFunctionFnOnceTupleU32 x
+      ()
+  let x1 := get_or_insert_with_back 7#u32
+  ok (y, x1)
+
+/-- [option_methods::test_get_or_insert_with_example]:
+    Source: 'tests/src/option-methods.rs', lines 112:0-119:1
+    Visibility: public -/
+def test_get_or_insert_with_example : Result Unit := do
+  let (i, x) ← get_or_insert_with_example none
+  massert (i = 5#u32)
+  let b ←
+    match x with
+    | none => ok false
+    | some i1 => match i1 with
+                 | 7#uscalar => ok true
+                 | _ => ok false
+  massert b
+  let (i1, y) ← get_or_insert_with_example (some 1#u32)
+  massert (i1 = 1#u32)
+  let b1 ←
+    match y with
+    | none => ok false
+    | some i2 => match i2 with
+                 | 7#uscalar => ok true
+                 | _ => ok false
+  massert b1
+
+/- Unit test for [option_methods::test_get_or_insert_with_example] -/
+#guard (test_get_or_insert_with_example).reducesTo ()
+
+/-- [option_methods::get_or_insert_with_some::{closure}]
+    Source: 'tests/src/option-methods.rs', lines 123:26-123:37 -/
+@[reducible]
+def get_or_insert_with_some.closure := Unit
+
+/-- [option_methods::get_or_insert_with_some::{impl core::ops::function::FnOnce<(), u32> for option_methods::get_or_insert_with_some::{closure}<'_0>}::call_once]:
+    Source: 'tests/src/option-methods.rs', lines 123:26-123:37 -/
+def
+  get_or_insert_with_some.closure.Insts.CoreOpsFunctionFnOnceTupleU32.call_once
+  (c : get_or_insert_with_some.closure) (_ : Unit) : Result Std.U32 := do
+  fail panic
+
+/-- Trait implementation: [option_methods::get_or_insert_with_some::{impl core::ops::function::FnOnce<(), u32> for option_methods::get_or_insert_with_some::{closure}<'_0>}]
+    Source: 'tests/src/option-methods.rs', lines 123:26-123:37 -/
+@[reducible]
+def get_or_insert_with_some.closure.Insts.CoreOpsFunctionFnOnceTupleU32 :
+  core.ops.function.FnOnce get_or_insert_with_some.closure Unit Std.U32 := {
+  call_once :=
+    get_or_insert_with_some.closure.Insts.CoreOpsFunctionFnOnceTupleU32.call_once
+}
+
+/-- [option_methods::get_or_insert_with_some]:
+    Source: 'tests/src/option-methods.rs', lines 122:0-124:1
+    Visibility: public -/
+def get_or_insert_with_some
+  (x : Option Std.U32) : Result (Std.U32 × (Option Std.U32)) := do
+  let (i, get_or_insert_with_back) ←
+    core.option.Option.get_or_insert_with
+      get_or_insert_with_some.closure.Insts.CoreOpsFunctionFnOnceTupleU32 x ()
+  let x1 := get_or_insert_with_back i
+  ok (i, x1)
+
+/-- [option_methods::test_get_or_insert_with_some]:
+    Source: 'tests/src/option-methods.rs', lines 127:0-130:1
+    Visibility: public -/
+def test_get_or_insert_with_some : Result Unit := do
+  let (i, _) ← get_or_insert_with_some (some 3#u32)
+  massert (i = 3#u32)
+
+/- Unit test for [option_methods::test_get_or_insert_with_some] -/
+#guard (test_get_or_insert_with_some).reducesTo ()
+
 end option_methods

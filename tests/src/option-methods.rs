@@ -100,6 +100,35 @@ pub fn test_as_deref_mut_vec() {
     assert!(v[1] == 2);
 }
 
+/// The example of the documentation of `get_or_insert_with`: the closure runs only on `None`.
+pub fn get_or_insert_with_example(x: &mut Option<u32>) -> u32 {
+    let y: &mut u32 = x.get_or_insert_with(|| 5);
+    let r = *y;
+    *y = 7;
+    r
+}
+
+#[verify::test]
+pub fn test_get_or_insert_with_example() {
+    let mut x = None;
+    assert!(get_or_insert_with_example(&mut x) == 5);
+    assert!(matches!(x, Some(7)));
+    let mut y = Some(1);
+    assert!(get_or_insert_with_example(&mut y) == 1);
+    assert!(matches!(y, Some(7)));
+}
+
+/// On `Some`, `get_or_insert_with` must not call the closure, which panics.
+pub fn get_or_insert_with_some(x: &mut Option<u32>) -> u32 {
+    *x.get_or_insert_with(|| panic!())
+}
+
+#[verify::test]
+pub fn test_get_or_insert_with_some() {
+    let mut x = Some(3);
+    assert!(get_or_insert_with_some(&mut x) == 3);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -111,5 +140,7 @@ mod tests {
         test_as_mut_incr();
         test_as_deref_mut_box();
         test_as_deref_mut_vec();
+        test_get_or_insert_with_example();
+        test_get_or_insert_with_some();
     }
 }

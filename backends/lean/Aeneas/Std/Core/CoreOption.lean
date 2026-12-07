@@ -228,4 +228,47 @@ theorem core.option.Option.as_deref_mut.spec {T Target : Type _}
     simp
     exact ⟨back', h, rfl, fun _ => rfl⟩
 
+/-- Model of `Option::get_or_insert_with` (<https://doc.rust-lang.org/std/option/enum.Option.html#method.get_or_insert_with>).
+    On `none`, it calls `f` and inserts its result. It returns the payload, and the backward function,
+    which gives the updated option from the final value of the payload. -/
+@[expose, rust_fun "core::option::{core::option::Option<@T>}::get_or_insert_with"]
+def core.option.Option.get_or_insert_with {T F : Type _}
+  (fnOnceInst : core.ops.function.FnOnce F Unit T) (x : Option T) (f : F) :
+  Result (T × (T → Option T)) :=
+  match x with
+  | some v => ok (v, fun v' => some v')
+  | none => do
+    let v ← fnOnceInst.call_once f ()
+    ok (v, fun v' => some v')
+
+@[simp, step_simps]
+theorem core.option.Option.get_or_insert_with_some {T F : Type _}
+  (fnOnceInst : core.ops.function.FnOnce F Unit T) (v : T) (f : F) :
+  core.option.Option.get_or_insert_with fnOnceInst (some v) f = ok (v, fun v' => some v') := rfl
+
+@[simp, step_simps]
+theorem core.option.Option.get_or_insert_with_none {T F : Type _}
+  (fnOnceInst : core.ops.function.FnOnce F Unit T) (f : F) :
+  core.option.Option.get_or_insert_with fnOnceInst none f =
+    Std.bind (fnOnceInst.call_once f ()) (fun v => ok (v, fun v' => some v')) := rfl
+
+/-- Step spec for `Option::get_or_insert_with`: `post` is the postcondition of the closure, which
+    `step` can infer with `+inferPost`. -/
+@[step]
+theorem core.option.Option.get_or_insert_with.spec {T F : Type _}
+  (fnOnceInst : core.ops.function.FnOnce F Unit T) (x : Option T) (f : F) {post : T → Prop}
+  (hf : x = none → fnOnceInst.call_once f () ⦃ post ⦄) :
+  core.option.Option.get_or_insert_with fnOnceInst x f ⦃ v back =>
+    (match x with
+     | some a => v = a
+     | none => post v) ∧
+    ∀ w, back w = some w ⦄ := by
+  cases x with
+  | some a => simp [core.option.Option.get_or_insert_with]
+  | none =>
+    simp only [core.option.Option.get_or_insert_with]
+    apply WP.spec_bind (hf rfl)
+    intro v h
+    simp [h]
+
 end Aeneas.Std
