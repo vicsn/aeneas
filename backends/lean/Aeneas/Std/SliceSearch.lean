@@ -1,0 +1,139 @@
+/- Binary search on slices -/
+module
+public import Aeneas.Std.Slice
+public import Aeneas.Std.Core.Cmp
+public import Aeneas.Std.Core.Result
+public import Aeneas.Std.Core.Ops
+public section
+
+namespace Aeneas.Std
+
+open Result WP
+
+/-! # `slice::binary_search_by` -/
+
+/-- The loop of `slice::binary_search_by`: while `size > 1`, it compares the element at
+    `mid = base + size / 2` and keeps `base` if it is greater, else moves `base` to `mid`.
+    The number of iterations depends only on the length of the slice. -/
+@[expose]
+def core.slice.Slice.binary_search_by_loop {T F : Type _}
+    (inst : core.ops.function.FnMut F T Ordering) (s : Slice T) (f : F) (base size : Nat) :
+    Result (Nat × F) :=
+  if 1 < size then
+    let half := size / 2
+    let mid := base + half
+    if hmid : mid < s.length then do
+      let (cmp, f) ← inst.call_mut f s.val[mid]
+      let base := if cmp = .gt then base else mid
+      core.slice.Slice.binary_search_by_loop inst s f base (size - half)
+    else fail .panic
+  else ok (base, f)
+termination_by size
+decreasing_by scalar_tac
+
+/-- Model of `slice::binary_search_by`
+    (<https://doc.rust-lang.org/std/primitive.slice.html#method.binary_search_by>).
+    It calls the comparator on the same elements and in the same order as Rust. -/
+@[expose, rust_fun "core::slice::{[@T]}::binary_search_by"]
+def core.slice.Slice.binary_search_by {T F : Type _}
+    (inst : core.ops.function.FnMut F T Ordering) (s : Slice T) (f : F) :
+    Result (core.result.Result Usize Usize) := do
+  if s.length = 0 then ok (.Err (Usize.ofNatCore 0 (by scalar_tac)))
+  else
+    let (base, f) ← core.slice.Slice.binary_search_by_loop inst s f 0 s.length
+    if hb : base < s.length then do
+      let (cmp, _) ← inst.call_mut f s.val[base]
+      if cmp = .eq then ok (.Ok (Usize.ofNatCore base (by scalar_tac)))
+      else if cmp = .lt then ok (.Err (Usize.ofNatCore (base + 1) (by scalar_tac)))
+      else ok (.Err (Usize.ofNatCore base (by scalar_tac)))
+    else fail .panic
+
+/-- The loop of `binary_search_by`, for a comparator which returns `g x` and does not change
+    its state: the elements before `base` are not `.gt`, the elements from `base + size` on
+    are `.gt`, and so is not `s[base]` once `base` has moved. -/
+theorem core.slice.Slice.binary_search_by_loop.spec {T F : Type _}
+    (inst : core.ops.function.FnMut F T Ordering) (s : Slice T) (f : F) (g : T → Ordering)
+    (hf : ∀ x ∈ s.val, inst.call_mut f x = ok (g x, f))
+    (hmono : ∀ i j (hi : i < s.length) (hj : j < s.length), i < j →
+      (g s.val[i] = .gt → g s.val[j] = .gt) ∧ (g s.val[j] = .lt → g s.val[i] = .lt))
+    (size base : Nat) (hsize : 1 ≤ size) (hbound : base + size ≤ s.length)
+    (hbefore : ∀ k (hk : k < s.length), k < base → g s.val[k] ≠ .gt)
+    (hafter : ∀ k (hk : k < s.length), base + size ≤ k → g s.val[k] = .gt)
+    (hbase : ∀ (hb : base < s.length), 0 < base → g s.val[base] ≠ .gt) :
+    core.slice.Slice.binary_search_by_loop inst s f base size ⦃ r =>
+      r.2 = f ∧ ∃ (hr : r.1 < s.length),
+        (∀ k (hk : k < s.length), k < r.1 → g s.val[k] ≠ .gt) ∧
+        (∀ k (hk : k < s.length), r.1 < k → g s.val[k] = .gt) ∧
+        (0 < r.1 → g s.val[r.1] ≠ .gt) ⦄ := by
+  induction size using Nat.strong_induction_on generalizing base with
+  | _ size ih =>
+  rw [binary_search_by_loop]
+  split
+  · have hmid : base + size / 2 < s.length := by scalar_tac
+    simp only [hmid, ↓reduceDIte, hf _ (List.getElem_mem hmid), bind_tc_ok]
+    split
+    · rename_i hgt
+      apply ih (size - size / 2) (by scalar_tac) base (by scalar_tac) (by scalar_tac) hbefore _ hbase
+      intro k hk hk'
+      by_cases hkm : k = base + size / 2
+      · subst hkm; exact hgt
+      · exact (hmono _ k hmid hk (by scalar_tac)).1 hgt
+    · rename_i hgt
+      apply ih (size - size / 2) (by scalar_tac) (base + size / 2) (by scalar_tac) (by scalar_tac)
+      · intro k hk hk' hk''
+        exact hgt ((hmono k _ hk hmid hk').1 hk'')
+      · intro k hk hk'
+        exact hafter k hk (by scalar_tac)
+      · intro _ _
+        exact hgt
+  · simp only [spec_ok]
+    refine ⟨trivial, by scalar_tac, hbefore, fun k hk hk' => hafter k hk (by scalar_tac), hbase _⟩
+
+/-- `core::slice::{[@T]}::binary_search_by`, for a comparator which returns `g x` and does not
+    change its state, on a slice sorted for it (`.lt` elements, then `.eq` elements, then `.gt`
+    elements): `Ok i` gives an `.eq` element, and `Err i` the index where all the elements
+    before are `.lt` and all the elements from on are `.gt`. -/
+@[step]
+theorem core.slice.Slice.binary_search_by.spec {T F : Type _}
+    (inst : core.ops.function.FnMut F T Ordering) (s : Slice T) (f : F) (g : T → Ordering)
+    (hf : ∀ x ∈ s.val, inst.call_mut f x = ok (g x, f))
+    (hmono : ∀ i j (hi : i < s.length) (hj : j < s.length), i < j →
+      (g s.val[i] = .gt → g s.val[j] = .gt) ∧ (g s.val[j] = .lt → g s.val[i] = .lt)) :
+    core.slice.Slice.binary_search_by inst s f ⦃ r => match r with
+      | .Ok i => ∃ (h : i.val < s.length), g s.val[i.val] = .eq
+      | .Err i => i.val ≤ s.length ∧
+        (∀ k (hk : k < s.length), k < i.val → g s.val[k] = .lt) ∧
+        (∀ k (hk : k < s.length), i.val ≤ k → g s.val[k] = .gt) ⦄ := by
+  unfold binary_search_by
+  split
+  · simp only [spec_ok]
+    refine ⟨by scalar_tac, fun k hk _ => by scalar_tac, fun k hk _ => by scalar_tac⟩
+  · apply spec_bind (binary_search_by_loop.spec inst s f g hf hmono s.length 0 (by scalar_tac)
+      (by scalar_tac) (fun k _ hk => by scalar_tac) (fun k hk _ => by scalar_tac)
+      (fun _ h => by scalar_tac))
+    rintro ⟨base, f'⟩ ⟨rfl, hb, hbefore, hafter, hbase⟩
+    simp only at hb hbefore hafter hbase
+    simp only [hb, ↓reduceDIte, hf _ (List.getElem_mem hb), bind_tc_ok]
+    split
+    · simp only [spec_ok]
+      exact ⟨hb, by assumption⟩
+    · rename_i hne
+      split
+      · rename_i hlt
+        simp only [spec_ok]
+        refine ⟨by scalar_tac, fun k hk hk' => ?_, fun k hk hk' => hafter k hk (by scalar_tac)⟩
+        by_cases hkb : k = base
+        · subst hkb; exact hlt
+        · exact (hmono k base hk hb (by scalar_tac)).2 hlt
+      · rename_i hlt
+        have hgt : g s.val[base] = .gt := by
+          revert hne hlt; cases g s.val[base] <;> simp
+        simp only [spec_ok]
+        refine ⟨by scalar_tac, fun k hk hk' => ?_, fun k hk hk' => ?_⟩
+        · have := hbase (by scalar_tac)
+          contradiction
+        · by_cases hkb : k = base
+          · subst hkb; exact hgt
+          · exact (hmono base k hb hk (by scalar_tac)).1 hgt
+
+end Aeneas.Std
