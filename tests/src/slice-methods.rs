@@ -3,7 +3,7 @@
 #![feature(register_tool)]
 #![register_tool(verify)]
 //! Tests for the Lean models of slice methods (`slice::first`, `slice::split_first`,
-//! `slice::split_last`).
+//! `slice::split_last`, `slice::copy_within`).
 //!
 //! `test_first` runs the examples of the documentation of `slice::first`
 //! (<https://doc.rust-lang.org/std/primitive.slice.html#method.first>).
@@ -11,6 +11,9 @@
 //! (<https://doc.rust-lang.org/std/primitive.slice.html#method.split_first>).
 //! `test_split_last` runs the examples of the documentation of `slice::split_last`
 //! (<https://doc.rust-lang.org/std/primitive.slice.html#method.split_last>).
+//! `test_copy_within` runs the example of the documentation of `slice::copy_within`
+//! (<https://doc.rust-lang.org/std/primitive.slice.html#method.copy_within>), with the bytes of
+//! `b"Hello, World!"` written out.
 
 pub fn first_of(s: &[i32]) -> Option<i32> {
     match s.first() {
@@ -88,6 +91,49 @@ pub fn test_split_last() {
     assert!(split_last_parts(none).is_none());
 }
 
+/// `copy_within` on any slice, with a `Range`.
+pub fn copy_within_range(s: &mut [u8], start: usize, end: usize, dest: usize) {
+    s.copy_within(start..end, dest)
+}
+
+#[verify::test]
+pub fn test_copy_within() {
+    // b"Hello, World!"
+    let mut bytes = [72u8, 101, 108, 108, 111, 44, 32, 87, 111, 114, 108, 100, 33];
+    copy_within_range(&mut bytes, 1, 5, 8);
+    // b"Hello, Wello!"
+    assert!(bytes[0] == 72);
+    assert!(bytes[7] == 87);
+    assert!(bytes[8] == 101);
+    assert!(bytes[9] == 108);
+    assert!(bytes[10] == 108);
+    assert!(bytes[11] == 111);
+    assert!(bytes[12] == 33);
+}
+
+/// Moves the `data_len` bytes which follow a 4-byte header to the front, and drops the rest.
+pub fn strip_header(mut restored: Vec<u8>, data_len: usize) -> Vec<u8> {
+    restored.copy_within(4..4 + data_len, 0);
+    restored.truncate(data_len);
+    restored
+}
+
+#[verify::test]
+pub fn test_strip_header() {
+    let mut v = Vec::new();
+    v.push(0);
+    v.push(0);
+    v.push(0);
+    v.push(2);
+    v.push(7);
+    v.push(9);
+    v.push(5);
+    let v = strip_header(v, 2);
+    assert!(v.len() == 2);
+    assert!(v[0] == 7);
+    assert!(v[1] == 9);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -99,5 +145,7 @@ mod tests {
         test_split_first();
         test_split_first_sum();
         test_split_last();
+        test_copy_within();
+        test_strip_header();
     }
 }

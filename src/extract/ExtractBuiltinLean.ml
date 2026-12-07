@@ -67,6 +67,15 @@ let lean_builtin_types =
     mk_type "core::ops::control_flow::ControlFlow"
       "core.ops.control_flow.ControlFlow"
       ~kind:(KEnum [ ("Continue", Some "Continue"); ("Break", Some "Break") ]);
+    (* file: "Aeneas/Std/Range.lean", line: 47 *)
+    mk_type "core::ops::range::Bound" "core.ops.range.Bound"
+      ~kind:
+        (KEnum
+           [
+             ("Included", Some "Included");
+             ("Excluded", Some "Excluded");
+             ("Unbounded", Some "Unbounded");
+           ]);
     (* file: "Aeneas/Std/Range.lean", line: 16 *)
     mk_type "core::ops::range::Range" "core.ops.range.Range"
       ~kind:(KStruct [ ("start", Some "start"); ("end", Some "end") ]);
@@ -245,13 +254,13 @@ let lean_builtin_funs =
        @A>, @T>}::next"
       "alloc.vec.into_iter.IteratorIntoIter.next"
       ~keep_params:(Some [ true; false ]);
-    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 684 *)
+    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 691 *)
     mk_fun
       "alloc::vec::partial_eq::{core::cmp::PartialEq<alloc::vec::Vec<@T>, \
        alloc::vec::Vec<@U>>}::eq"
       "alloc.vec.partial_eq.PartialEqVec.eq"
       ~keep_params:(Some [ true; true; false; false ]);
-    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 694 *)
+    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 701 *)
     mk_fun
       "alloc::vec::partial_eq::{core::cmp::PartialEq<alloc::vec::Vec<@T>, \
        alloc::vec::Vec<@U>>}::ne"
@@ -278,39 +287,39 @@ let lean_builtin_funs =
     (* file: "Aeneas/Std/Alloc/Vec.lean", line: 166 *)
     mk_fun "alloc::vec::{alloc::vec::Vec<@T>}::push" "alloc.vec.Vec.push"
       ~keep_params:(Some [ true; false ]);
-    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 456 *)
+    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 463 *)
     mk_fun "alloc::vec::{alloc::vec::Vec<@T>}::resize" "alloc.vec.Vec.resize"
       ~keep_params:(Some [ true; false ]);
-    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 495 *)
+    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 502 *)
     mk_fun "alloc::vec::{alloc::vec::Vec<@T>}::split_off"
       "alloc.vec.Vec.split_off"
       ~keep_params:(Some [ true; false ])
       ~keep_trait_clauses:(Some [ false ]);
-    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 478 *)
+    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 485 *)
     mk_fun "alloc::vec::{alloc::vec::Vec<@T>}::truncate"
       "alloc.vec.Vec.truncate"
       ~keep_params:(Some [ true; false ]);
     (* file: "Aeneas/Std/Alloc/Vec.lean", line: 420 *)
     mk_fun "alloc::vec::{alloc::vec::Vec<@T>}::with_capacity"
       "alloc.vec.Vec.with_capacity" ~can_fail:false ~lift:false;
-    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 670 *)
+    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 677 *)
     mk_fun "alloc::vec::{core::clone::Clone<alloc::vec::Vec<@T>>}::clone"
       "alloc.vec.CloneVec.clone"
       ~keep_params:(Some [ true; false ])
       ~keep_trait_clauses:(Some [ true; false ]);
-    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 585 *)
+    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 592 *)
     mk_fun
       "alloc::vec::{core::convert::From<Box<[@T]>, alloc::vec::Vec<@T>>}::from"
       "alloc.vec.FromBoxSliceVec.from"
       ~keep_params:(Some [ true; false ]);
-    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 571 *)
+    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 578 *)
     mk_fun
       "alloc::vec::{core::convert::From<alloc::vec::Vec<@T>, [@T; @N]>}::from"
       "alloc.vec.FromVecArray.from";
-    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 517 *)
+    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 524 *)
     mk_fun "alloc::vec::{core::default::Default<alloc::vec::Vec<@T>>}::default"
       "alloc.vec.DefaultVec.default";
-    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 715 *)
+    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 722 *)
     mk_fun "alloc::vec::{core::fmt::Debug<alloc::vec::Vec<@T>>}::fmt"
       "alloc.vec.DebugVec.fmt"
       ~keep_params:(Some [ true; false ]);
@@ -1099,6 +1108,16 @@ let lean_builtin_funs =
       "SharedUsize.Insts.CoreOpsArithAddUsizeUsize.add";
     (* file: "Aeneas/Std/Core/Ops.lean", line: 39 *)
     mk_fun "core::ops::drop::Drop::drop" "core.ops.drop.Drop.drop.default";
+    (* file: "Aeneas/Std/Range.lean", line: 69 *)
+    mk_fun
+      "core::ops::range::{core::ops::range::RangeBounds<core::ops::range::Range<@T>, \
+       @T>}::end_bound"
+      "core.ops.range.RangeBoundsRange.end_bound";
+    (* file: "Aeneas/Std/Range.lean", line: 62 *)
+    mk_fun
+      "core::ops::range::{core::ops::range::RangeBounds<core::ops::range::Range<@T>, \
+       @T>}::start_bound"
+      "core.ops.range.RangeBoundsRange.start_bound";
     (* file: "Aeneas/Std/Core/Iter.lean", line: 660 *)
     mk_fun
       "core::ops::range::{core::ops::range::RangeInclusive<@Idx>}::is_empty"
@@ -1188,6 +1207,8 @@ let lean_builtin_funs =
     (* file: "Aeneas/Std/Array/ArraySlice.lean", line: 224 *)
     mk_fun "core::slice::cmp::{core::cmp::PartialEq<[@T], [@U]>}::ne"
       "core.slice.cmp.PartialEqSlice.ne";
+    (* file: "Aeneas/Std/Slice.lean", line: 638 *)
+    mk_fun "core::slice::index::range" "core.slice.index.range";
     (* file: "Aeneas/Std/Slice.lean", line: 355 *)
     mk_fun "core::slice::index::{core::ops::index::Index<[@T], @I, @O>}::index"
       "core.slice.index.Slice.index";
@@ -1226,32 +1247,32 @@ let lean_builtin_funs =
       "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::Range<usize>, \
        [@T], [@T]>}::index_mut"
       "core.slice.index.SliceIndexRangeUsizeSlice.index_mut";
-    (* file: "Aeneas/Std/Slice.lean", line: 635 *)
+    (* file: "Aeneas/Std/Slice.lean", line: 698 *)
     mk_fun
       "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, \
        [@T], [@T]>}::get"
       "core.slice.index.SliceIndexRangeFromUsizeSlice.get";
-    (* file: "Aeneas/Std/Slice.lean", line: 641 *)
+    (* file: "Aeneas/Std/Slice.lean", line: 704 *)
     mk_fun
       "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, \
        [@T], [@T]>}::get_mut"
       "core.slice.index.SliceIndexRangeFromUsizeSlice.get_mut";
-    (* file: "Aeneas/Std/Slice.lean", line: 655 *)
+    (* file: "Aeneas/Std/Slice.lean", line: 718 *)
     mk_fun
       "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, \
        [@T], [@T]>}::get_unchecked"
       "core.slice.index.SliceIndexRangeFromUsizeSlice.get_unchecked";
-    (* file: "Aeneas/Std/Slice.lean", line: 661 *)
+    (* file: "Aeneas/Std/Slice.lean", line: 724 *)
     mk_fun
       "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, \
        [@T], [@T]>}::get_unchecked_mut"
       "core.slice.index.SliceIndexRangeFromUsizeSlice.get_unchecked_mut";
-    (* file: "Aeneas/Std/Slice.lean", line: 667 *)
+    (* file: "Aeneas/Std/Slice.lean", line: 730 *)
     mk_fun
       "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, \
        [@T], [@T]>}::index"
       "core.slice.index.SliceIndexRangeFromUsizeSlice.index";
-    (* file: "Aeneas/Std/Slice.lean", line: 674 *)
+    (* file: "Aeneas/Std/Slice.lean", line: 737 *)
     mk_fun
       "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, \
        [@T], [@T]>}::index_mut"
@@ -1382,9 +1403,11 @@ let lean_builtin_funs =
     (* file: "Aeneas/Std/Slice.lean", line: 629 *)
     mk_fun "core::slice::{[@T]}::copy_from_slice"
       "core.slice.Slice.copy_from_slice";
-    (* file: "Aeneas/Std/Slice.lean", line: 1114 *)
+    (* file: "Aeneas/Std/Slice.lean", line: 671 *)
+    mk_fun "core::slice::{[@T]}::copy_within" "core.slice.Slice.copy_within";
+    (* file: "Aeneas/Std/Slice.lean", line: 1177 *)
     mk_fun "core::slice::{[@T]}::fill" "core.slice.Slice.fill";
-    (* file: "Aeneas/Std/Slice.lean", line: 801 *)
+    (* file: "Aeneas/Std/Slice.lean", line: 864 *)
     mk_fun "core::slice::{[@T]}::first" "core.slice.Slice.first";
     (* file: "Aeneas/Std/Slice.lean", line: 361 *)
     mk_fun "core::slice::{[@T]}::get" "core.slice.Slice.get";
@@ -1403,15 +1426,15 @@ let lean_builtin_funs =
     (* file: "Aeneas/Std/Slice.lean", line: 342 *)
     mk_fun "core::slice::{[@T]}::reverse" "core.slice.Slice.reverse"
       ~can_fail:false;
-    (* file: "Aeneas/Std/Slice.lean", line: 728 *)
+    (* file: "Aeneas/Std/Slice.lean", line: 791 *)
     mk_fun "core::slice::{[@T]}::split_at" "core.slice.Slice.split_at";
-    (* file: "Aeneas/Std/Slice.lean", line: 739 *)
+    (* file: "Aeneas/Std/Slice.lean", line: 802 *)
     mk_fun "core::slice::{[@T]}::split_at_mut" "core.slice.Slice.split_at_mut";
-    (* file: "Aeneas/Std/Slice.lean", line: 817 *)
+    (* file: "Aeneas/Std/Slice.lean", line: 880 *)
     mk_fun "core::slice::{[@T]}::split_first" "core.slice.Slice.split_first";
-    (* file: "Aeneas/Std/Slice.lean", line: 834 *)
+    (* file: "Aeneas/Std/Slice.lean", line: 897 *)
     mk_fun "core::slice::{[@T]}::split_last" "core.slice.Slice.split_last";
-    (* file: "Aeneas/Std/Slice.lean", line: 858 *)
+    (* file: "Aeneas/Std/Slice.lean", line: 921 *)
     mk_fun "core::slice::{[@T]}::swap" "core.slice.Slice.swap";
     (* file: "Aeneas/Std/StringIter.lean", line: 18 *)
     mk_fun
@@ -1606,6 +1629,9 @@ let lean_builtin_trait_decls =
     mk_trait_decl "core::ops::index::IndexMut" "core.ops.index.IndexMut"
       ~parent_clauses:[ "indexInst" ]
       ~methods:[ ("index_mut", "index_mut") ];
+    (* file: "Aeneas/Std/Range.lean", line: 56 *)
+    mk_trait_decl "core::ops::range::RangeBounds" "core.ops.range.RangeBounds"
+      ~methods:[ ("start_bound", "start_bound"); ("end_bound", "end_bound") ];
     (* file: "Aeneas/Std/Core/Ops.lean", line: 74 *)
     mk_trait_decl "core::ops::try_trait::FromResidual"
       "core.ops.try_trait.FromResidual"
@@ -1660,7 +1686,7 @@ let lean_builtin_trait_impls =
     (* file: "Aeneas/Std/Alloc/Alloc.lean", line: 18 *)
     mk_trait_impl "core::clone::Clone<alloc::alloc::Global>"
       "core.clone.CloneGlobal";
-    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 677 *)
+    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 684 *)
     mk_trait_impl "core::clone::Clone<alloc::vec::Vec<@T>>"
       "core.clone.CloneallocvecVec"
       ~keep_params:(Some [ true; false ])
@@ -1676,7 +1702,7 @@ let lean_builtin_trait_impls =
     mk_trait_impl "core::cmp::PartialEq<Box<@T>, Box<@T>>"
       "core.cmp.PartialEqBox"
       ~keep_params:(Some [ true; false ]);
-    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 705 *)
+    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 712 *)
     mk_trait_impl
       "core::cmp::PartialEq<alloc::vec::Vec<@T>, alloc::vec::Vec<@U>>"
       "core.cmp.PartialEqVec"
@@ -1696,11 +1722,11 @@ let lean_builtin_trait_impls =
       "Array.Insts.CoreConvertAsRefSlice";
     (* file: "Aeneas/Std/Core/Convert.lean", line: 34 *)
     mk_trait_impl "core::convert::From<@Self, @Self>" "core.convert.FromSame";
-    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 593 *)
+    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 600 *)
     mk_trait_impl "core::convert::From<Box<[@T]>, alloc::vec::Vec<@T>>"
       "core.convert.FromBoxSliceVec"
       ~keep_params:(Some [ true; false ]);
-    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 577 *)
+    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 584 *)
     mk_trait_impl "core::convert::From<alloc::vec::Vec<@T>, [@T; @N]>"
       "core.convert.FromVecArray";
     (* file: "Aeneas/Std/Core/Convert.lean", line: 21 *)
@@ -1721,7 +1747,7 @@ let lean_builtin_trait_impls =
       "core.default.DefaultArrayEmpty";
     (* file: "Aeneas/Std/Array/Array.lean", line: 461 *)
     mk_trait_impl "core::default::Default<[@T; @N]>" "core.default.DefaultArray";
-    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 521 *)
+    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 528 *)
     mk_trait_impl "core::default::Default<alloc::vec::Vec<@T>>"
       "core.default.DefaultVec";
     (* file: "Aeneas/Std/Core/Fmt.lean", line: 172 *)
@@ -1730,7 +1756,7 @@ let lean_builtin_trait_impls =
     mk_trait_impl "core::fmt::Debug<()>" "core.fmt.DebugUnit";
     (* file: "Aeneas/Std/Array/ArrayDebug.lean", line: 18 *)
     mk_trait_impl "core::fmt::Debug<[@T; @N]>" "Array.Insts.CoreFmtDebug";
-    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 726 *)
+    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 733 *)
     mk_trait_impl "core::fmt::Debug<alloc::vec::Vec<@T>>" "core.fmt.DebugVec"
       ~keep_params:(Some [ true; false ]);
     (* file: "Aeneas/Std/Core/Fmt.lean", line: 183 *)
@@ -1874,7 +1900,7 @@ let lean_builtin_trait_impls =
     mk_trait_impl "core::ops::deref::DerefMut<Box<@T>, @T>"
       "core.ops.deref.DerefMutBoxInst"
       ~keep_params:(Some [ true; false ]);
-    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 449 *)
+    (* file: "Aeneas/Std/Alloc/Vec.lean", line: 456 *)
     mk_trait_impl "core::ops::deref::DerefMut<alloc::vec::Vec<@T>, [@T]>"
       "core.ops.deref.DerefMutVec"
       ~keep_params:(Some [ true; false ]);
@@ -1898,12 +1924,16 @@ let lean_builtin_trait_impls =
     mk_trait_impl "core::ops::index::IndexMut<alloc::vec::Vec<@T>, @T, @O>"
       "alloc.vec.Vec.IndexMut"
       ~keep_params:(Some [ true; true; false; true ]);
+    (* file: "Aeneas/Std/Range.lean", line: 76 *)
+    mk_trait_impl
+      "core::ops::range::RangeBounds<core::ops::range::Range<@T>, @T>"
+      "core.ops.range.RangeBoundsRange";
     (* file: "Aeneas/Std/Slice.lean", line: 438 *)
     mk_trait_impl
       "core::slice::index::SliceIndex<core::ops::range::Range<usize>, [@T], \
        [@T]>"
       "core.slice.index.SliceIndexRangeUsizeSlice";
-    (* file: "Aeneas/Std/Slice.lean", line: 695 *)
+    (* file: "Aeneas/Std/Slice.lean", line: 758 *)
     mk_trait_impl
       "core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, \
        [@T], [@T]>"
