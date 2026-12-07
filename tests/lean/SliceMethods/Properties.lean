@@ -22,4 +22,31 @@ theorem first_or_spec (s : Slice Std.U32) (d : Std.U32) :
   · simp_all
   · simp_all
 
+/-! Proofs for `slice::split_first` examples. -/
+
+/-- `split_first` is the head of the slice and the length of its tail. -/
+theorem split_first_parts_spec (s : Slice Std.I32) :
+    split_first_parts s ⦃ r => match r with
+      | none => s.val = []
+      | some (x, n) => s.val.head? = some x ∧ n.val = s.length - 1 ⦄ := by
+  unfold split_first_parts
+  step*
+  obtain ⟨x, tl⟩ := p
+  obtain ⟨hs, hl⟩ := o_post1 x tl ‹_›
+  step*
+  simp_all
+
+/-- The first element plus the length of the rest. -/
+theorem split_first_sum_spec (s : Slice Std.U64) (h : ∀ x ∈ s.val, x.val + s.length ≤ U64.max) :
+    split_first_sum s ⦃ r => r.val = match s.val with
+      | [] => 0
+      | x :: _ => x.val + (s.length - 1) ⦄ := by
+  unfold split_first_sum
+  step*
+  obtain ⟨x, tl⟩ := p
+  obtain ⟨hs, hl⟩ := o_post1 x tl ‹_›
+  have hx := h x (by simp [hs])
+  step*
+  simp_all
+
 end slice_methods

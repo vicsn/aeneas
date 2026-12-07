@@ -1382,7 +1382,7 @@ let lean_builtin_funs =
     (* file: "Aeneas/Std/Slice.lean", line: 629 *)
     mk_fun "core::slice::{[@T]}::copy_from_slice"
       "core.slice.Slice.copy_from_slice";
-    (* file: "Aeneas/Std/Slice.lean", line: 1070 *)
+    (* file: "Aeneas/Std/Slice.lean", line: 1087 *)
     mk_fun "core::slice::{[@T]}::fill" "core.slice.Slice.fill";
     (* file: "Aeneas/Std/Slice.lean", line: 801 *)
     mk_fun "core::slice::{[@T]}::first" "core.slice.Slice.first";
@@ -1407,7 +1407,9 @@ let lean_builtin_funs =
     mk_fun "core::slice::{[@T]}::split_at" "core.slice.Slice.split_at";
     (* file: "Aeneas/Std/Slice.lean", line: 739 *)
     mk_fun "core::slice::{[@T]}::split_at_mut" "core.slice.Slice.split_at_mut";
-    (* file: "Aeneas/Std/Slice.lean", line: 814 *)
+    (* file: "Aeneas/Std/Slice.lean", line: 817 *)
+    mk_fun "core::slice::{[@T]}::split_first" "core.slice.Slice.split_first";
+    (* file: "Aeneas/Std/Slice.lean", line: 831 *)
     mk_fun "core::slice::{[@T]}::swap" "core.slice.Slice.swap";
     (* file: "Aeneas/Std/StringIter.lean", line: 18 *)
     mk_fun
