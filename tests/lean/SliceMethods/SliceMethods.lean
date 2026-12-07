@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace slice_methods
 
 /-- [slice_methods::first_of]:
-    Source: 'tests/src/slice-methods.rs', lines 20:0-25:1
+    Source: 'tests/src/slice-methods.rs', lines 23:0-28:1
     Visibility: public -/
 def first_of (s : Slice Std.I32) : Result (Option Std.I32) := do
   let o ← core.slice.Slice.first s
@@ -30,7 +30,7 @@ def first_of (s : Slice Std.I32) : Result (Option Std.I32) := do
   | some _ => ok o
 
 /-- [slice_methods::test_first]:
-    Source: 'tests/src/slice-methods.rs', lines 28:0-33:1
+    Source: 'tests/src/slice-methods.rs', lines 31:0-36:1
     Visibility: public -/
 def test_first : Result Unit := do
   let s ←
@@ -52,7 +52,7 @@ def test_first : Result Unit := do
 #guard (test_first).reducesTo ()
 
 /-- [slice_methods::first_or]:
-    Source: 'tests/src/slice-methods.rs', lines 36:0-41:1
+    Source: 'tests/src/slice-methods.rs', lines 39:0-44:1
     Visibility: public -/
 def first_or (s : Slice Std.U32) (default : Std.U32) : Result Std.U32 := do
   let o ← core.slice.Slice.first s
@@ -61,7 +61,7 @@ def first_or (s : Slice Std.U32) (default : Std.U32) : Result Std.U32 := do
   | some x => ok x
 
 /-- [slice_methods::test_first_or]:
-    Source: 'tests/src/slice-methods.rs', lines 44:0-47:1
+    Source: 'tests/src/slice-methods.rs', lines 47:0-50:1
     Visibility: public -/
 def test_first_or : Result Unit := do
   let s ← lift (Array.to_slice (Std.Array.empty Std.U32))
@@ -75,7 +75,7 @@ def test_first_or : Result Unit := do
 #guard (test_first_or).reducesTo ()
 
 /-- [slice_methods::split_first_parts]:
-    Source: 'tests/src/slice-methods.rs', lines 50:0-55:1
+    Source: 'tests/src/slice-methods.rs', lines 53:0-58:1
     Visibility: public -/
 def split_first_parts
   (s : Slice Std.I32) : Result (Option (Std.I32 × Std.Usize)) := do
@@ -88,7 +88,7 @@ def split_first_parts
     ok (some (first, i))
 
 /-- [slice_methods::test_split_first]:
-    Source: 'tests/src/slice-methods.rs', lines 58:0-63:1
+    Source: 'tests/src/slice-methods.rs', lines 61:0-66:1
     Visibility: public -/
 def test_split_first : Result Unit := do
   let s ← lift (Array.to_slice (Array.make 3#usize [ 0#i32, 1#i32, 2#i32 ]))
@@ -113,7 +113,7 @@ def test_split_first : Result Unit := do
 #guard (test_split_first).reducesTo ()
 
 /-- [slice_methods::split_first_sum]:
-    Source: 'tests/src/slice-methods.rs', lines 66:0-72:1
+    Source: 'tests/src/slice-methods.rs', lines 69:0-75:1
     Visibility: public -/
 def split_first_sum (v : Slice Std.U64) : Result Std.U64 := do
   let o ← core.slice.Slice.split_first v
@@ -126,7 +126,7 @@ def split_first_sum (v : Slice Std.U64) : Result Std.U64 := do
     f + i1
 
 /-- [slice_methods::test_split_first_sum]:
-    Source: 'tests/src/slice-methods.rs', lines 75:0-78:1
+    Source: 'tests/src/slice-methods.rs', lines 78:0-81:1
     Visibility: public -/
 def test_split_first_sum : Result Unit := do
   let s ← lift (Array.to_slice (Std.Array.empty Std.U64))
@@ -140,7 +140,7 @@ def test_split_first_sum : Result Unit := do
 #guard (test_split_first_sum).reducesTo ()
 
 /-- [slice_methods::split_last_parts]:
-    Source: 'tests/src/slice-methods.rs', lines 81:0-86:1
+    Source: 'tests/src/slice-methods.rs', lines 84:0-89:1
     Visibility: public -/
 def split_last_parts
   (s : Slice Std.I32) : Result (Option (Std.I32 × Std.Usize)) := do
@@ -152,7 +152,7 @@ def split_last_parts
               ok (some (last, i))
 
 /-- [slice_methods::test_split_last]:
-    Source: 'tests/src/slice-methods.rs', lines 89:0-94:1
+    Source: 'tests/src/slice-methods.rs', lines 92:0-97:1
     Visibility: public -/
 def test_split_last : Result Unit := do
   let s ← lift (Array.to_slice (Array.make 3#usize [ 0#i32, 1#i32, 2#i32 ]))
@@ -177,7 +177,7 @@ def test_split_last : Result Unit := do
 #guard (test_split_last).reducesTo ()
 
 /-- [slice_methods::copy_within_range]:
-    Source: 'tests/src/slice-methods.rs', lines 97:0-99:1
+    Source: 'tests/src/slice-methods.rs', lines 100:0-102:1
     Visibility: public -/
 def copy_within_range
   (s : Slice Std.U8) (start : Std.Usize) («end» : Std.Usize)
@@ -188,7 +188,7 @@ def copy_within_range
     core.marker.CopyU8 s { start, «end» } dest
 
 /-- [slice_methods::test_copy_within]:
-    Source: 'tests/src/slice-methods.rs', lines 102:0-114:1
+    Source: 'tests/src/slice-methods.rs', lines 105:0-117:1
     Visibility: public -/
 def test_copy_within : Result Unit := do
   let (s, to_slice_mut_back) ←
@@ -218,7 +218,7 @@ def test_copy_within : Result Unit := do
 #guard (test_copy_within).reducesTo ()
 
 /-- [slice_methods::strip_header]:
-    Source: 'tests/src/slice-methods.rs', lines 117:0-121:1
+    Source: 'tests/src/slice-methods.rs', lines 120:0-124:1
     Visibility: public -/
 def strip_header
   (restored : alloc.vec.Vec Std.U8) (data_len : Std.Usize) :
@@ -233,7 +233,7 @@ def strip_header
   alloc.vec.Vec.truncate restored1 data_len
 
 /-- [slice_methods::test_strip_header]:
-    Source: 'tests/src/slice-methods.rs', lines 124:0-137:1
+    Source: 'tests/src/slice-methods.rs', lines 127:0-140:1
     Visibility: public -/
 def test_strip_header : Result Unit := do
   let v ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.U8) 0#u8
@@ -259,12 +259,12 @@ def test_strip_header : Result Unit := do
 #guard (test_strip_header).reducesTo ()
 
 /-- [slice_methods::search_by::{closure}]
-    Source: 'tests/src/slice-methods.rs', lines 141:23-141:47 -/
+    Source: 'tests/src/slice-methods.rs', lines 144:23-144:47 -/
 @[reducible]
 def search_by.closure := Std.U32
 
 /-- [slice_methods::search_by::{impl core::ops::function::FnMut<(&'_1 u32,), core::cmp::Ordering> for slice_methods::search_by::{closure}<'_0, '_1, '_2>}::call_mut]:
-    Source: 'tests/src/slice-methods.rs', lines 141:23-141:47 -/
+    Source: 'tests/src/slice-methods.rs', lines 144:23-144:47 -/
 def
   search_by.closure.Insts.CoreOpsFunctionFnMutTupleShared1U32Ordering.call_mut
   (c : search_by.closure) (tupled_args : Std.U32) :
@@ -274,7 +274,7 @@ def
   ok (o, c)
 
 /-- [slice_methods::search_by::{impl core::ops::function::FnOnce<(&'_1 u32,), core::cmp::Ordering> for slice_methods::search_by::{closure}<'_0, '_1, '_2>}::call_once]:
-    Source: 'tests/src/slice-methods.rs', lines 141:23-141:47 -/
+    Source: 'tests/src/slice-methods.rs', lines 144:23-144:47 -/
 def
   search_by.closure.Insts.CoreOpsFunctionFnOnceTupleShared1U32Ordering.call_once
   (c : search_by.closure) (i : Std.U32) : Result Ordering := do
@@ -284,7 +284,7 @@ def
   ok o
 
 /-- Trait implementation: [slice_methods::search_by::{impl core::ops::function::FnOnce<(&'_1 u32,), core::cmp::Ordering> for slice_methods::search_by::{closure}<'_0, '_1, '_2>}]
-    Source: 'tests/src/slice-methods.rs', lines 141:23-141:47 -/
+    Source: 'tests/src/slice-methods.rs', lines 144:23-144:47 -/
 @[reducible]
 def search_by.closure.Insts.CoreOpsFunctionFnOnceTupleShared1U32Ordering :
   core.ops.function.FnOnce search_by.closure Std.U32 Ordering := {
@@ -293,7 +293,7 @@ def search_by.closure.Insts.CoreOpsFunctionFnOnceTupleShared1U32Ordering :
 }
 
 /-- Trait implementation: [slice_methods::search_by::{impl core::ops::function::FnMut<(&'_1 u32,), core::cmp::Ordering> for slice_methods::search_by::{closure}<'_0, '_1, '_2>}]
-    Source: 'tests/src/slice-methods.rs', lines 141:23-141:47 -/
+    Source: 'tests/src/slice-methods.rs', lines 144:23-144:47 -/
 @[reducible]
 def search_by.closure.Insts.CoreOpsFunctionFnMutTupleShared1U32Ordering :
   core.ops.function.FnMut search_by.closure Std.U32 Ordering := {
@@ -304,7 +304,7 @@ def search_by.closure.Insts.CoreOpsFunctionFnMutTupleShared1U32Ordering :
 }
 
 /-- [slice_methods::search_by]:
-    Source: 'tests/src/slice-methods.rs', lines 140:0-142:1
+    Source: 'tests/src/slice-methods.rs', lines 143:0-145:1
     Visibility: public -/
 def search_by
   (s : Slice Std.U32) (seek : Std.U32) :
@@ -314,7 +314,7 @@ def search_by
     search_by.closure.Insts.CoreOpsFunctionFnMutTupleShared1U32Ordering s seek
 
 /-- [slice_methods::test_search_by]:
-    Source: 'tests/src/slice-methods.rs', lines 145:0-155:1
+    Source: 'tests/src/slice-methods.rs', lines 148:0-158:1
     Visibility: public -/
 def test_search_by : Result Unit := do
   let s ←
@@ -390,5 +390,121 @@ def test_search_by : Result Unit := do
 
 /- Unit test for [slice_methods::test_search_by] -/
 #guard (test_search_by).reducesTo ()
+
+/-- [slice_methods::search]:
+    Source: 'tests/src/slice-methods.rs', lines 160:0-162:1
+    Visibility: public -/
+def search
+  (s : Slice Std.U32) (x : Std.U32) :
+  Result (core.result.Result Std.Usize Std.Usize)
+  := do
+  core.slice.Slice.binary_search core.cmp.OrdU32 s x
+
+/-- [slice_methods::test_search]:
+    Source: 'tests/src/slice-methods.rs', lines 165:0-174:1
+    Visibility: public -/
+def test_search : Result Unit := do
+  let s ←
+    lift (Array.to_slice
+      (Array.make 13#usize [
+        0#u32, 1#u32, 1#u32, 1#u32, 1#u32, 2#u32, 3#u32, 5#u32, 8#u32, 13#u32,
+        21#u32, 34#u32, 55#u32
+        ]))
+  let r ← search s 13#u32
+  let b ←
+    match r with
+    | core.result.Result.Ok i =>
+      match i.val with
+      | 9 => ok true
+      | _ => ok false
+    | core.result.Result.Err _ => ok false
+  massert b
+  let s1 ←
+    lift (Array.to_slice
+      (Array.make 13#usize [
+        0#u32, 1#u32, 1#u32, 1#u32, 1#u32, 2#u32, 3#u32, 5#u32, 8#u32, 13#u32,
+        21#u32, 34#u32, 55#u32
+        ]))
+  let r1 ← search s1 4#u32
+  let b1 ←
+    match r1 with
+    | core.result.Result.Ok _ => ok false
+    | core.result.Result.Err i =>
+      match i.val with
+      | 7 => ok true
+      | _ => ok false
+  massert b1
+  let s2 ←
+    lift (Array.to_slice
+      (Array.make 13#usize [
+        0#u32, 1#u32, 1#u32, 1#u32, 1#u32, 2#u32, 3#u32, 5#u32, 8#u32, 13#u32,
+        21#u32, 34#u32, 55#u32
+        ]))
+  let r2 ← search s2 100#u32
+  let b2 ←
+    match r2 with
+    | core.result.Result.Ok _ => ok false
+    | core.result.Result.Err i =>
+      match i.val with
+      | 13 => ok true
+      | _ => ok false
+  massert b2
+  let s3 ←
+    lift (Array.to_slice
+      (Array.make 13#usize [
+        0#u32, 1#u32, 1#u32, 1#u32, 1#u32, 2#u32, 3#u32, 5#u32, 8#u32, 13#u32,
+        21#u32, 34#u32, 55#u32
+        ]))
+  let r3 ← search s3 1#u32
+  let b3 ←
+    match r3 with
+    | core.result.Result.Ok i =>
+      if 1#usize <= i
+      then ok (i <= 4#usize)
+      else ok false
+    | core.result.Result.Err _ => ok false
+  massert b3
+
+/- Unit test for [slice_methods::test_search] -/
+#guard (test_search).reducesTo ()
+
+/-- [slice_methods::digest_at]:
+    Source: 'tests/src/slice-methods.rs', lines 177:0-182:1
+    Visibility: public -/
+def digest_at
+  (positions : Slice Std.U64) (pos : Std.U64) (digests : Slice Std.U32) :
+  Result (Option Std.U32)
+  := do
+  let r ← core.slice.Slice.binary_search core.cmp.OrdU64 positions pos
+  match r with
+  | core.result.Result.Ok i =>
+    let i1 ← Slice.index_usize digests i
+    ok (some i1)
+  | core.result.Result.Err _ => ok none
+
+/-- [slice_methods::test_digest_at]:
+    Source: 'tests/src/slice-methods.rs', lines 185:0-190:1
+    Visibility: public -/
+def test_digest_at : Result Unit := do
+  let s ← lift (Array.to_slice (Array.make 3#usize [ 2#u64, 5#u64, 9#u64 ]))
+  let s1 ←
+    lift (Array.to_slice (Array.make 3#usize [ 20#u32, 50#u32, 90#u32 ]))
+  let o ← digest_at s 5#u64 s1
+  let b ←
+    match o with
+    | none => ok false
+    | some i => match i with
+                | 50#uscalar => ok true
+                | _ => ok false
+  massert b
+  let s2 ← lift (Array.to_slice (Array.make 3#usize [ 2#u64, 5#u64, 9#u64 ]))
+  let s3 ←
+    lift (Array.to_slice (Array.make 3#usize [ 20#u32, 50#u32, 90#u32 ]))
+  let o1 ← digest_at s2 6#u64 s3
+  let b1 := core.option.Option.is_none o1
+  massert b1
+
+/- Unit test for [slice_methods::test_digest_at] -/
+#guard (test_digest_at).reducesTo ()
 
 end slice_methods

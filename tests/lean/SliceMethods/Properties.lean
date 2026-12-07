@@ -112,4 +112,35 @@ theorem search_by_spec (s : Slice Std.U32) (seek : Std.U32)
     exact ⟨hi, UScalar.eq_of_val_eq h⟩
   · simpa [Nat.compare_eq_gt, Nat.compare_eq_lt] using h
 
+/-! Proofs for `slice::binary_search` examples. -/
+
+/-- `binary_search` on a strictly sorted slice: `Ok i` iff `s[i] = x`. -/
+theorem search_spec (s : Slice Std.U32) (x : Std.U32)
+    (hsorted : ∀ i j (hi : i < s.length) (hj : j < s.length), i < j →
+      core.cmp.impls.OrdU32.cmp s.val[i] s.val[j] = .lt) :
+    search s x ⦃ r => match r with
+      | .Ok i => ∃ (h : i.val < s.length), s.val[i.val] = x
+      | .Err i => i.val ≤ s.length ∧ x ∉ s.val ⦄ := by
+  have hcmp : ∀ a b, core.cmp.OrdU32.cmp a b = ok (core.cmp.impls.OrdU32.cmp a b) :=
+    fun _ _ => rfl
+  unfold search
+  step*
+  split
+  · simp_all
+  · simp_all
+
+/-- The digest at the position `pos` of the sorted `positions`, if any. -/
+theorem digest_at_spec (positions : Slice Std.U64) (pos : Std.U64) (digests : Slice Std.U32)
+    (hlen : positions.length ≤ digests.length)
+    (hsorted : ∀ i j (hi : i < positions.length) (hj : j < positions.length), i < j →
+      core.cmp.impls.OrdU64.cmp positions.val[i] positions.val[j] = .lt) :
+    digest_at positions pos digests ⦃ o => match o with
+      | none => pos ∉ positions.val
+      | some d => ∃ i, ∃ (hi : i < positions.length) (hd : i < digests.length),
+        positions.val[i] = pos ∧ d = digests.val[i] ⦄ := by
+  have hcmp : ∀ a b, core.cmp.OrdU64.cmp a b = ok (core.cmp.impls.OrdU64.cmp a b) :=
+    fun _ _ => rfl
+  unfold digest_at
+  step*
+
 end slice_methods

@@ -1396,6 +1396,8 @@ let lean_builtin_funs =
     mk_fun
       "core::slice::iter::{core::slice::iter::ChunksExact<'a, @T>}::remainder"
       "core.slice.iter.ChunksExact.getRemainder";
+    (* file: "Aeneas/Std/SliceSearch.lean", line: 154 *)
+    mk_fun "core::slice::{[@T]}::binary_search" "core.slice.Slice.binary_search";
     (* file: "Aeneas/Std/SliceSearch.lean", line: 37 *)
     mk_fun "core::slice::{[@T]}::binary_search_by"
       "core.slice.Slice.binary_search_by";

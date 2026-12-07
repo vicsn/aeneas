@@ -3,7 +3,8 @@
 #![feature(register_tool)]
 #![register_tool(verify)]
 //! Tests for the Lean models of slice methods (`slice::first`, `slice::split_first`,
-//! `slice::split_last`, `slice::copy_within`, `slice::binary_search_by`).
+//! `slice::split_last`, `slice::copy_within`, `slice::binary_search_by`,
+//! `slice::binary_search`).
 //!
 //! `test_first` runs the examples of the documentation of `slice::first`
 //! (<https://doc.rust-lang.org/std/primitive.slice.html#method.first>).
@@ -16,6 +17,8 @@
 //! `b"Hello, World!"` written out.
 //! `test_search_by` runs the examples of the documentation of `slice::binary_search_by`
 //! (<https://doc.rust-lang.org/std/primitive.slice.html#method.binary_search_by>).
+//! `test_search` runs the examples of the documentation of `slice::binary_search`
+//! (<https://doc.rust-lang.org/std/primitive.slice.html#method.binary_search>).
 
 pub fn first_of(s: &[i32]) -> Option<i32> {
     match s.first() {
@@ -154,6 +157,38 @@ pub fn test_search_by() {
     assert!(matches!(search_by(&[], 1), Err(0)));
 }
 
+pub fn search(s: &[u32], x: u32) -> Result<usize, usize> {
+    s.binary_search(&x)
+}
+
+#[verify::test]
+pub fn test_search() {
+    let s = [0, 1, 1, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55];
+    assert!(matches!(search(&s, 13), Ok(9)));
+    assert!(matches!(search(&s, 4), Err(7)));
+    assert!(matches!(search(&s, 100), Err(13)));
+    assert!(match search(&s, 1) {
+        Ok(i) => 1 <= i && i <= 4,
+        Err(_) => false,
+    });
+}
+
+/// The digest at the position `pos` of the sorted `positions`, if any.
+pub fn digest_at(positions: &[u64], pos: u64, digests: &[u32]) -> Option<u32> {
+    match positions.binary_search(&pos) {
+        Ok(i) => Some(digests[i]),
+        Err(_) => None,
+    }
+}
+
+#[verify::test]
+pub fn test_digest_at() {
+    let positions = [2, 5, 9];
+    let digests = [20, 50, 90];
+    assert!(matches!(digest_at(&positions, 5, &digests), Some(50)));
+    assert!(digest_at(&positions, 6, &digests).is_none());
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -168,5 +203,7 @@ mod tests {
         test_copy_within();
         test_strip_header();
         test_search_by();
+        test_search();
+        test_digest_at();
     }
 }

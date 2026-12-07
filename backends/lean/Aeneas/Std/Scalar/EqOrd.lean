@@ -37,6 +37,19 @@ scalar def core.cmp.impls.PartialOrd'S.partial_cmp (x y : «%S») : Option Order
    Name pattern: core::cmp::impls::{core::cmp::Ord<u8>}::cmp -/
 scalar @[simp] abbrev core.cmp.impls.Ord'S.cmp (x y : «%S») : Ordering := compare x.val y.val
 
+/- `Ord::cmp` on scalars is a lawful comparison: specifications such as the one of
+   `slice::binary_search` take these instances. -/
+scalar instance core.cmp.impls.Ord'S.transCmp : _root_.Std.TransCmp core.cmp.impls.Ord'S.cmp :=
+  inferInstanceAs (_root_.Std.TransCmp (compareOn (fun x : «%S» => x.val)))
+
+uscalar instance core.cmp.impls.Ord'S.lawfulEqCmp : _root_.Std.LawfulEqCmp core.cmp.impls.Ord'S.cmp where
+  compare_self := by simp
+  eq_of_compare h := UScalar.eq_of_val_eq (by simpa using h)
+
+iscalar instance core.cmp.impls.Ord'S.lawfulEqCmp : _root_.Std.LawfulEqCmp core.cmp.impls.Ord'S.cmp where
+  compare_self := by simp
+  eq_of_compare h := IScalar.eq_of_val_eq (by simpa using h)
+
 /- [core::cmp::impls::{core::cmp::PartialOrd<u8> for u8}::lt]:
    Name pattern: core::cmp::impls::{core::cmp::PartialOrd<u8, u8>}::lt -/
 scalar @[expose] def core.cmp.impls.PartialOrd'S.lt (x y : «%S») : Bool := x.val < y.val
