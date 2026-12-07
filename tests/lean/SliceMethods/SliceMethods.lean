@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace slice_methods
 
 /-- [slice_methods::first_of]:
-    Source: 'tests/src/slice-methods.rs', lines 12:0-17:1
+    Source: 'tests/src/slice-methods.rs', lines 15:0-20:1
     Visibility: public -/
 def first_of (s : Slice Std.I32) : Result (Option Std.I32) := do
   let o ← core.slice.Slice.first s
@@ -30,7 +30,7 @@ def first_of (s : Slice Std.I32) : Result (Option Std.I32) := do
   | some _ => ok o
 
 /-- [slice_methods::test_first]:
-    Source: 'tests/src/slice-methods.rs', lines 20:0-25:1
+    Source: 'tests/src/slice-methods.rs', lines 23:0-28:1
     Visibility: public -/
 def test_first : Result Unit := do
   let s ←
@@ -52,7 +52,7 @@ def test_first : Result Unit := do
 #guard (test_first).reducesTo ()
 
 /-- [slice_methods::first_or]:
-    Source: 'tests/src/slice-methods.rs', lines 28:0-33:1
+    Source: 'tests/src/slice-methods.rs', lines 31:0-36:1
     Visibility: public -/
 def first_or (s : Slice Std.U32) (default : Std.U32) : Result Std.U32 := do
   let o ← core.slice.Slice.first s
@@ -61,7 +61,7 @@ def first_or (s : Slice Std.U32) (default : Std.U32) : Result Std.U32 := do
   | some x => ok x
 
 /-- [slice_methods::test_first_or]:
-    Source: 'tests/src/slice-methods.rs', lines 36:0-39:1
+    Source: 'tests/src/slice-methods.rs', lines 39:0-42:1
     Visibility: public -/
 def test_first_or : Result Unit := do
   let s ← lift (Array.to_slice (Std.Array.empty Std.U32))
@@ -75,7 +75,7 @@ def test_first_or : Result Unit := do
 #guard (test_first_or).reducesTo ()
 
 /-- [slice_methods::split_first_parts]:
-    Source: 'tests/src/slice-methods.rs', lines 42:0-47:1
+    Source: 'tests/src/slice-methods.rs', lines 45:0-50:1
     Visibility: public -/
 def split_first_parts
   (s : Slice Std.I32) : Result (Option (Std.I32 × Std.Usize)) := do
@@ -88,7 +88,7 @@ def split_first_parts
     ok (some (first, i))
 
 /-- [slice_methods::test_split_first]:
-    Source: 'tests/src/slice-methods.rs', lines 50:0-55:1
+    Source: 'tests/src/slice-methods.rs', lines 53:0-58:1
     Visibility: public -/
 def test_split_first : Result Unit := do
   let s ← lift (Array.to_slice (Array.make 3#usize [ 0#i32, 1#i32, 2#i32 ]))
@@ -113,7 +113,7 @@ def test_split_first : Result Unit := do
 #guard (test_split_first).reducesTo ()
 
 /-- [slice_methods::split_first_sum]:
-    Source: 'tests/src/slice-methods.rs', lines 58:0-64:1
+    Source: 'tests/src/slice-methods.rs', lines 61:0-67:1
     Visibility: public -/
 def split_first_sum (v : Slice Std.U64) : Result Std.U64 := do
   let o ← core.slice.Slice.split_first v
@@ -126,7 +126,7 @@ def split_first_sum (v : Slice Std.U64) : Result Std.U64 := do
     f + i1
 
 /-- [slice_methods::test_split_first_sum]:
-    Source: 'tests/src/slice-methods.rs', lines 67:0-70:1
+    Source: 'tests/src/slice-methods.rs', lines 70:0-73:1
     Visibility: public -/
 def test_split_first_sum : Result Unit := do
   let s ← lift (Array.to_slice (Std.Array.empty Std.U64))
@@ -138,5 +138,42 @@ def test_split_first_sum : Result Unit := do
 
 /- Unit test for [slice_methods::test_split_first_sum] -/
 #guard (test_split_first_sum).reducesTo ()
+
+/-- [slice_methods::split_last_parts]:
+    Source: 'tests/src/slice-methods.rs', lines 76:0-81:1
+    Visibility: public -/
+def split_last_parts
+  (s : Slice Std.I32) : Result (Option (Std.I32 × Std.Usize)) := do
+  let o ← core.slice.Slice.split_last s
+  match o with
+  | none => ok none
+  | some p => let (last, rest) := p
+              let i := Slice.len rest
+              ok (some (last, i))
+
+/-- [slice_methods::test_split_last]:
+    Source: 'tests/src/slice-methods.rs', lines 84:0-89:1
+    Visibility: public -/
+def test_split_last : Result Unit := do
+  let s ← lift (Array.to_slice (Array.make 3#usize [ 0#i32, 1#i32, 2#i32 ]))
+  let o ← split_last_parts s
+  let b ←
+    match o with
+    | none => ok false
+    | some p =>
+      let (i, i1) := p
+      match i with
+      | 2#iscalar => match i1.val with
+                     | 2 => ok true
+                     | _ => ok false
+      | _ => ok false
+  massert b
+  let none1 ← lift (Array.to_slice (Std.Array.empty Std.I32))
+  let o1 ← split_last_parts none1
+  let b1 := core.option.Option.is_none o1
+  massert b1
+
+/- Unit test for [slice_methods::test_split_last] -/
+#guard (test_split_last).reducesTo ()
 
 end slice_methods

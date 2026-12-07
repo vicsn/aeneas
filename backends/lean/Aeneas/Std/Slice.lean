@@ -831,6 +831,33 @@ theorem core.slice.Slice.split_first.spec {T : Type _} (s : Slice T) :
   unfold split_first
   split <;> simp_all
 
+/-- Model of `slice::split_last`
+    (<https://doc.rust-lang.org/std/primitive.slice.html#method.split_last>):
+    the last element and the rest of the slice, or `None` if it is empty. -/
+@[expose, rust_fun "core::slice::{[@T]}::split_last"]
+def core.slice.Slice.split_last {T : Type _} (s : Slice T) : Result (Option (T × Slice T)) :=
+  if h : s.val = [] then ok none
+  else
+    ok (some (s.val.getLast h,
+      Slice.from s.val.dropLast (by have := s.property; simp only [List.length_dropLast]; scalar_tac)))
+
+/-- `core::slice::{[@T]}::split_last`: the slice is the rest followed by the last element. -/
+@[step]
+theorem core.slice.Slice.split_last.spec {T : Type _} (s : Slice T) :
+    core.slice.Slice.split_last s ⦃ r => (r = none ↔ s.val = []) ∧
+      ∀ x init, r = some (x, init) → s.val = init.val ++ [x] ∧ s.length = init.length + 1 ⦄ := by
+  unfold split_last
+  split
+  · simp_all
+  · rename_i hne
+    simp only [WP.spec_ok, reduceCtorEq, false_iff, Option.some.injEq, Prod.mk.injEq, and_imp]
+    refine ⟨hne, ?_⟩
+    rintro _ _ rfl rfl
+    have hpos := List.length_pos_iff.mpr hne
+    refine ⟨by simp [List.dropLast_append_getLast hne], ?_⟩
+    simp only [Slice.length, Slice.from_val, List.length_dropLast]
+    scalar_tac
+
 @[expose, rust_fun "core::slice::{[@T]}::swap"]
 def core.slice.Slice.swap {T : Type _} (s : Slice T) (a b : Usize) : RustM (Slice T) := do
   let av ← Slice.index_usize s a
