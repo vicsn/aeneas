@@ -1252,8 +1252,10 @@ and get_fun_effect_info (ctx : bs_ctx) (fun_id : fn_ptr_kind)
   match fun_id with
   | TraitMethod _ | FunId _ ->
       let sg =
-        [%silent_unwrap_opt_span] (Some ctx.span)
+        [%unwrap_opt_span] (Some ctx.span)
           (lookup_pure_fn_ptr_sig ctx fun_id)
+          "Could not find the signature of the called function or method: its \
+           translation failed (see the previous errors)"
       in
       let sg = sg.dsg in
       let info =

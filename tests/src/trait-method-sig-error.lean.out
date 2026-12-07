@@ -4,7 +4,7 @@ Source: 'tests/src/trait-method-sig-error.rs', lines 8:0-23:1
 Compiler source: symbolic/SymbolicToPureTypes.ml, line 1011
 [[93mWarn[39m ] Could not translate the signature of the method 'first_copied' of the trait 'trait_method_sig_error::It' because of previous error
 Source: 'tests/src/trait-method-sig-error.rs', lines 8:0-23:1
-Compiler source: Translate.ml, line 411
+Compiler source: Translate.ml, line 817
 
 [[91mError[39m] Equality constraints on trait associated types (for instance `Self: Iterator<Item = &T>`) are not supported in this signature
 Source: 'tests/src/trait-method-sig-error.rs', lines 8:0-23:1

@@ -1,0 +1,45 @@
+[[92mInfo[39m ] Imported: tests/llbc/excluded_trait_decl.llbc
+[[91mError[39m] Could not lookup trait declaration, probably because of a previous error or an --exclude option
+Source: 'tests/src/excluded-trait-decl.rs', lines 22:4-22:11
+Compiler source: llbc/Contexts.ml, line 242
+[[93mWarn[39m ] Could not translate the body of function 'excluded_trait_decl::call_get because of previous error
+Name pattern: 'excluded_trait_decl::call_get'
+Definition span: 'tests/src/excluded-trait-decl.rs', lines 21:0-23:1
+Source: 'tests/src/excluded-trait-decl.rs', lines 22:4-22:11
+Compiler source: interp/Interp.ml, line 686
+
+[[91mError[39m] Could not find the declaration of the implemented trait: it may have been excluded
+Source: 'tests/src/excluded-trait-decl.rs', lines 15:0-19:1
+Compiler source: symbolic/SymbolicToPure.ml, line 360
+[[91mError[39m] Could not convert the name to a pattern
+Source: 'tests/src/excluded-trait-decl.rs', lines 15:0-19:1
+Compiler source: llbc/LlbcAstUtils.ml, line 132
+[[93mWarn[39m ] Could not translate the trait instance 'excluded_trait_decl::{impl excluded_trait_decl::Good for excluded_trait_decl::S} because of previous error
+Name pattern: '(could not compute the name pattern due to a different error)'
+Definition span: 'tests/src/excluded-trait-decl.rs', lines 15:0-19:1
+Source: 'tests/src/excluded-trait-decl.rs', lines 15:0-19:1
+Compiler source: Translate.ml, line 997
+
+[[91mError[39m] Could not translate the function 'excluded_trait_decl::call_get' because it refers to the trait with id 4, which is missing from the crate (it may have been excluded)
+Source: 'tests/src/excluded-trait-decl.rs', lines 21:0-23:1
+Compiler source: Translate.ml, line 520
+[[91mError[39m] Could not translate the body of the function 'excluded_trait_decl::call_s' because it refers to the trait with id 4, which is missing from the crate (it may have been excluded)
+Source: 'tests/src/excluded-trait-decl.rs', lines 25:0-27:1
+Compiler source: Translate.ml, line 631
+[[91mError[39m] Missing trait declaration, probably because of an error which happened before
+Source: 'tests/src/excluded-trait-decl.rs', lines 15:0-19:1
+Compiler source: extract/ExtractBase.ml, line 1726
+[[91mError[39m] Could not convert the name to a pattern
+Source: 'tests/src/excluded-trait-decl.rs', lines 16:4-18:5
+Compiler source: llbc/LlbcAstUtils.ml, line 132
+[[93mWarn[39m ] Could not generate names for the function declaration 'excluded_trait_decl::{impl excluded_trait_decl::Good for excluded_trait_decl::S}::get because of previous error
+Name pattern: '(could not compute the name pattern due to a different error)'
+Definition span: 'tests/src/excluded-trait-decl.rs', lines 16:4-18:5
+Source: 'tests/src/excluded-trait-decl.rs', lines 15:0-19:1
+Compiler source: Translate.ml, line 2100
+
+[[91mError[39m] Could not find: excluded_trait_decl::{impl excluded_trait_decl::Good for excluded_trait_decl::S}::get
+Source: 'tests/src/excluded-trait-decl.rs', lines 16:4-18:5
+Compiler source: extract/ExtractBase.ml, line 479
+[[92mInfo[39m ] Generated the partial file (because of 8 errors, including 7 unique errors): tests/lean/Failures/ExcludedTraitDecl.lean
+[[93mWarn[39m ] The crate contains extracted external, unknown definitions: we advise using the option -split-files to allow manually providing these definitions in separate files.

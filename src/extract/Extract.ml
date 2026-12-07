@@ -972,23 +972,33 @@ and extract_function_call (span : Meta.span) (ctx : extraction_ctx)
          ]}
       *)
       (match fun_id with
-      | FromLlbc (TraitMethod (trait_ref, method_name), lp_id) ->
+      | FromLlbc (TraitMethod (trait_ref, method_name), lp_id) -> (
           let trait_decl_id = trait_ref.trait_decl_ref.trait_decl_id in
-          let trait_decl =
-            TraitDeclId.Map.find trait_decl_id ctx.trans_trait_decls
-          in
-
-          [%sanity_check] trait_decl.item_meta.span (lp_id = None);
-          extract_trait_ref trait_decl.item_meta.span ctx fmt
-            TypeDeclId.TreeSet.empty ~inside:true trait_ref;
-          let fun_name =
-            ctx_get_trait_method span trait_ref.trait_decl_ref.trait_decl_id
-              method_name ctx
-          in
-          let add_brackets (s : string) =
-            if backend () = Coq then "(" ^ s ^ ")" else s
-          in
-          F.pp_print_string fmt ("." ^ add_brackets fun_name)
+          match
+            TraitDeclId.Map.find_opt trait_decl_id ctx.trans_trait_decls
+          with
+          | None ->
+              (* The trait declaration is missing, for instance because it could
+                 not be translated, or because it was excluded *)
+              let msg =
+                "Could not find the declaration of the trait "
+                ^ trait_decl_id_to_string ctx trait_decl_id
+                ^ ": it may have failed to translate or have been excluded"
+              in
+              [%save_error] span msg;
+              F.pp_print_string fmt ("sorry /- ERROR: " ^ msg ^ " -/")
+          | Some trait_decl ->
+              [%sanity_check] trait_decl.item_meta.span (lp_id = None);
+              extract_trait_ref trait_decl.item_meta.span ctx fmt
+                TypeDeclId.TreeSet.empty ~inside:true trait_ref;
+              let fun_name =
+                ctx_get_trait_method span trait_ref.trait_decl_ref.trait_decl_id
+                  method_name ctx
+              in
+              let add_brackets (s : string) =
+                if backend () = Coq then "(" ^ s ^ ")" else s
+              in
+              F.pp_print_string fmt ("." ^ add_brackets fun_name))
       | _ ->
           let fun_name = ctx_get_function span fun_id ctx in
           F.pp_print_string fmt fun_name);
@@ -1015,17 +1025,21 @@ and extract_function_call (span : Meta.span) (ctx : extraction_ctx)
             end
           | FromLlbc (TraitMethod (trait_ref, method_id), lp_id) -> begin
               [%sanity_check] span (lp_id = None);
-              let trait_decl =
-                TraitDeclId.Map.find trait_ref.trait_decl_ref.trait_decl_id
-                  ctx.trans_trait_decls
-              in
               let meth =
-                List.find
-                  (fun (meth : trait_method) -> meth.method_id = method_id)
-                  trait_decl.methods
+                Option.bind
+                  (TraitDeclId.Map.find_opt
+                     trait_ref.trait_decl_ref.trait_decl_id
+                     ctx.trans_trait_decls) (fun (trait_decl : trait_decl) ->
+                    List.find_opt
+                      (fun (meth : trait_method) -> meth.method_id = method_id)
+                      trait_decl.methods)
               in
-              let explicit = meth.signature.explicit_info in
-              Some (adjust_explicit_info explicit true generics)
+              (* If the method is missing we already reported an error *)
+              Option.map
+                (fun (meth : trait_method) ->
+                  adjust_explicit_info meth.signature.explicit_info true
+                    generics)
+                meth
             end
           | Pure
               (UpdateAtIndex Array | IndexAtIndex Array | IndexMutAtIndex Array)
@@ -3438,6 +3452,23 @@ let extract_trait_impl (ctx : extraction_ctx) (fmt : F.formatter)
     ~(is_rec : bool) (impl : trait_impl) : unit =
   [%ltrace name_to_string ctx impl.item_meta.name];
   let span = impl.item_meta.span in
+  (* Check that the trait declaration is present: it may be missing if it could
+     not be translated, or if it was excluded *)
+  let missing_decl_msg =
+    "Could not find the declaration of the implemented trait "
+    ^ trait_decl_id_to_string ctx impl.impl_trait.trait_decl_id
+    ^ ": it may have failed to translate or have been excluded"
+  in
+  ignore
+    ([%unwrap_with_span] span
+       (TraitDeclId.Map.find_opt impl.impl_trait.trait_decl_id
+          ctx.trans_trait_decls)
+       missing_decl_msg);
+  ignore
+    ([%unwrap_with_span] span
+       (TraitDeclId.Map.find_opt impl.impl_trait.trait_decl_id
+          ctx.crate.trait_decls)
+       missing_decl_msg);
   (* Retrieve the impl name *)
   let impl_name = ctx_get_trait_impl span impl.def_id ctx in
   (* Add a break before *)

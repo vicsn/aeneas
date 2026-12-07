@@ -1648,7 +1648,8 @@ and translate_intro_symbolic (ectx : C.eval_ctx) (p : S.mplace option)
               let sg =
                 [%unwrap_with_span] ctx.span
                   (lookup_fn_ptr_sig ctx kind)
-                  "Internal error, please file an issue"
+                  "Could not find the signature of the function: its \
+                   translation failed (see the previous errors)"
               in
               (* Check that the function lives in the expected effect - otherwise we
                  have to lift it *)

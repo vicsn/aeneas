@@ -189,8 +189,10 @@ let translate_function_to_pure_aux (trans_ctx : trans_ctx)
   in
 
   let sg =
-    ([%silent_unwrap] fdef.item_meta.span
-       (FunOrMethodId.Map.find_opt (FunOrMethodId.Fun fdef.def_id) fun_sigs))
+    ([%unwrap_with_span] fdef.item_meta.span
+       (FunOrMethodId.Map.find_opt (FunOrMethodId.Fun fdef.def_id) fun_sigs)
+       "Could not translate the body of this function because its signature \
+        could not be translated (see the previous errors)")
       .dsg
   in
 
@@ -310,6 +312,410 @@ type translated_crate = {
   trait_decls : Pure.trait_decl list;
   trait_impls : Pure.trait_impl list;
 }
+
+(** An item which a translated declaration can refer to *)
+type item_ref =
+  | RType of TypeDeclId.id
+  | RFun of FunDeclId.id
+  | RGlobal of GlobalDeclId.id
+  | RTraitDecl of TraitDeclId.id
+  | RTraitMethod of TraitDeclId.id * TraitMethodId.id
+  | RTraitImpl of TraitImplId.id
+
+let item_ref_to_string (trans_ctx : trans_ctx) (r : item_ref) : string =
+  let crate = trans_ctx.crate in
+  let name (meta : Types.item_meta option) (id : string) : string =
+    match meta with
+    | Some meta -> "'" ^ name_to_string trans_ctx meta.name ^ "'"
+    | None -> "with id " ^ id
+  in
+  let trait_decl_name id =
+    "the trait "
+    ^ name
+        (Option.map
+           (fun (d : trait_decl) -> d.item_meta)
+           (TraitDeclId.Map.find_opt id crate.trait_decls))
+        (TraitDeclId.to_string id)
+  in
+  match r with
+  | RType id ->
+      "the type "
+      ^ name
+          (Option.map
+             (fun (d : type_decl) -> d.item_meta)
+             (TypeDeclId.Map.find_opt id crate.type_decls))
+          (TypeDeclId.to_string id)
+  | RFun id ->
+      "the function "
+      ^ name
+          (Option.map
+             (fun (d : fun_decl) -> d.item_meta)
+             (FunDeclId.Map.find_opt id crate.fun_decls))
+          (FunDeclId.to_string id)
+  | RGlobal id ->
+      "the global "
+      ^ name
+          (Option.map
+             (fun (d : global_decl) -> d.item_meta)
+             (GlobalDeclId.Map.find_opt id crate.global_decls))
+          (GlobalDeclId.to_string id)
+  | RTraitDecl id -> trait_decl_name id
+  | RTraitMethod (id, method_id) ->
+      let method_name =
+        try "'" ^ Charon.GAstUtils.get_method_name crate id method_id ^ "'"
+        with _ -> "with id " ^ TraitMethodId.to_string method_id
+      in
+      "the method " ^ method_name ^ " of " ^ trait_decl_name id
+  | RTraitImpl id ->
+      "the trait implementation "
+      ^ name
+          (Option.map
+             (fun (d : trait_impl) -> d.item_meta)
+             (TraitImplId.Map.find_opt id crate.trait_impls))
+          (TraitImplId.to_string id)
+
+(** Remove the translated items which refer to items which could not be
+    translated, so that we do not generate code which refers to missing
+    definitions.
+
+    We proceed as follows, until we reach a fixed point:
+    - a type, a global, a trait declaration or a trait implementation which
+      refers to a missing item is removed
+    - a function whose signature refers to a missing item is removed; a function
+      whose body refers to a missing item is kept, but its body is removed (it
+      is extracted as an opaque definition, like a function whose body we could
+      not translate)
+    - a method of a trait declaration whose signature refers to a missing item
+      is removed from the trait declaration, and from its implementations
+
+    We report an error for every item that we remove. *)
+let remove_items_referring_to_failed_items (trans_ctx : trans_ctx)
+    (trans : translated_crate) : translated_crate =
+  (* Collect the items referenced by some declarations *)
+  let refs = ref [] in
+  let add r = refs := r :: !refs in
+  let expr_visitor =
+    object
+      inherit [_] Pure.iter_expr as super
+      method! visit_type_decl_id _ id = add (RType id)
+      method! visit_fun_decl_id _ id = add (RFun id)
+      method! visit_global_decl_id _ id = add (RGlobal id)
+      method! visit_trait_decl_id _ id = add (RTraitDecl id)
+      method! visit_trait_impl_id _ id = add (RTraitImpl id)
+
+      method! visit_fn_ptr_kind env k =
+        (match k with
+        | TraitMethod (trait_ref, method_id) ->
+            add
+              (RTraitMethod (trait_ref.trait_decl_ref.trait_decl_id, method_id))
+        | FunId _ -> ());
+        super#visit_fn_ptr_kind env k
+    end
+  in
+  let type_decl_visitor =
+    object
+      inherit [_] Pure.iter_type_decl
+      method! visit_type_decl_id _ id = add (RType id)
+      method! visit_fun_decl_id _ id = add (RFun id)
+      method! visit_global_decl_id _ id = add (RGlobal id)
+      method! visit_trait_decl_id _ id = add (RTraitDecl id)
+      method! visit_trait_impl_id _ id = add (RTraitImpl id)
+    end
+  in
+  let collect (f : unit -> unit) : item_ref list =
+    refs := [];
+    f ();
+    let l = !refs in
+    refs := [];
+    l
+  in
+  let visit_sig (sg : Pure.fun_sig) =
+    expr_visitor#visit_generic_params () sg.generics;
+    expr_visitor#visit_predicates () sg.preds;
+    List.iter (expr_visitor#visit_ty ()) sg.inputs;
+    expr_visitor#visit_ty () sg.output
+  in
+  let visit_binder visit (b : _ Pure.binder) =
+    expr_visitor#visit_generic_params () b.binder_generics;
+    expr_visitor#visit_predicates () b.binder_preds;
+    visit b.binder_value
+  in
+  let fun_sig_refs (f : Pure.fun_decl) =
+    collect (fun () -> visit_sig f.signature)
+  in
+  let fun_body_refs (f : Pure.fun_decl) =
+    collect (fun () ->
+        match f.body with
+        | None -> ()
+        | Some body ->
+            List.iter (expr_visitor#visit_tpat ()) body.inputs;
+            expr_visitor#visit_texpr () body.body)
+  in
+
+  (* The items which could not be translated, or which are missing from the
+     crate (for instance because they were excluded) *)
+  let failed : (item_ref, unit) Hashtbl.t = Hashtbl.create 16 in
+  let crate = trans_ctx.crate in
+  let in_crate (r : item_ref) : bool =
+    match r with
+    | RType id -> TypeDeclId.Map.mem id crate.type_decls
+    | RFun id -> FunDeclId.Map.mem id crate.fun_decls
+    | RGlobal id -> GlobalDeclId.Map.mem id crate.global_decls
+    | RTraitDecl id | RTraitMethod (id, _) ->
+        TraitDeclId.Map.mem id crate.trait_decls
+    | RTraitImpl id -> TraitImplId.Map.mem id crate.trait_impls
+  in
+  let is_failed r = Hashtbl.mem failed r || not (in_crate r) in
+  let find_failed (refs : item_ref list) = List.find_opt is_failed refs in
+  let add_failed_if_missing to_extract translated (mk : _ -> item_ref) =
+    List.iter
+      (fun id ->
+        if not (List.mem id translated) then Hashtbl.replace failed (mk id) ())
+      to_extract
+  in
+  add_failed_if_missing
+    (TypeDeclId.Map.keys trans_ctx.type_ctx.to_extract)
+    (List.map (fun (d : Pure.type_decl) -> d.def_id) trans.type_decls)
+    (fun id -> RType id);
+  add_failed_if_missing
+    (FunDeclId.Map.keys trans_ctx.fun_ctx.to_extract)
+    (List.map (fun (d : pure_fun_translation) -> d.f.def_id) trans.fun_decls)
+    (fun id -> RFun id);
+  add_failed_if_missing
+    (GlobalDeclId.Map.keys trans_ctx.global_decls_to_extract)
+    (List.map (fun (d : Pure.global_decl) -> d.def_id) trans.global_decls)
+    (fun id -> RGlobal id);
+  add_failed_if_missing
+    (TraitDeclId.Map.keys trans_ctx.trait_decls_to_extract)
+    (List.map (fun (d : Pure.trait_decl) -> d.def_id) trans.trait_decls)
+    (fun id -> RTraitDecl id);
+  add_failed_if_missing
+    (TraitImplId.Map.keys trans_ctx.trait_impls_to_extract)
+    (List.map (fun (d : Pure.trait_impl) -> d.def_id) trans.trait_impls)
+    (fun id -> RTraitImpl id);
+  List.iter
+    (fun (decl_id, methods) ->
+      let translated =
+        match
+          List.find_opt
+            (fun (d : Pure.trait_decl) -> d.def_id = decl_id)
+            trans.trait_decls
+        with
+        | None -> []
+        | Some d ->
+            List.map (fun (m : Pure.trait_method) -> m.method_id) d.methods
+      in
+      add_failed_if_missing (TraitMethodId.Map.keys methods) translated
+        (fun id -> RTraitMethod (decl_id, id)))
+    (TraitDeclId.Map.bindings trans_ctx.trait_methods_to_extract);
+
+  let missing_suffix (r : item_ref) : string =
+    if in_crate r then
+      ", which could not be translated (see the previous errors)"
+    else ", which is missing from the crate (it may have been excluded)"
+  in
+  (* Report an error for an item that we remove *)
+  let report (span : Meta.span) (kind : string) (name : Types.name)
+      (r : item_ref) =
+    [%save_error] span
+      ("Could not translate the " ^ kind ^ " '"
+      ^ name_to_string trans_ctx name
+      ^ "' because it refers to "
+      ^ item_ref_to_string trans_ctx r
+      ^ missing_suffix r)
+  in
+
+  (* Precompute the references of every item *)
+  let type_decls =
+    List.map
+      (fun (d : Pure.type_decl) ->
+        (d, collect (fun () -> type_decl_visitor#visit_type_decl () d)))
+      trans.type_decls
+  in
+  let fun_decls =
+    List.map
+      (fun (t : pure_fun_translation) ->
+        let funs = t.f :: (t.loops @ t.bodies) in
+        let body_refs = List.concat_map fun_body_refs funs in
+        (t, fun_sig_refs t.f, body_refs))
+      trans.fun_decls
+  in
+  let global_decls =
+    List.map
+      (fun (d : Pure.global_decl) ->
+        let refs =
+          collect (fun () ->
+              expr_visitor#visit_generic_params () d.generics;
+              expr_visitor#visit_predicates () d.preds;
+              expr_visitor#visit_ty () d.ty)
+        in
+        (d, RFun d.body_id :: refs))
+      trans.global_decls
+  in
+  let method_refs (m : Pure.trait_method) =
+    collect (fun () ->
+        visit_sig m.signature;
+        visit_binder
+          (Option.iter (expr_visitor#visit_fun_decl_ref ()))
+          m.default)
+  in
+  let trait_decls =
+    List.map
+      (fun (d : Pure.trait_decl) ->
+        let refs =
+          collect (fun () ->
+              expr_visitor#visit_generic_params () d.generics;
+              expr_visitor#visit_predicates () d.preds;
+              List.iter (expr_visitor#visit_trait_param ()) d.parent_clauses;
+              List.iter (fun (_, _, ty) -> expr_visitor#visit_ty () ty) d.consts)
+        in
+        let methods = List.map (fun m -> (m, method_refs m)) d.methods in
+        (d, refs, methods))
+      trans.trait_decls
+  in
+  let trait_impls =
+    List.map
+      (fun (d : Pure.trait_impl) ->
+        let refs =
+          collect (fun () ->
+              expr_visitor#visit_trait_decl_ref () d.impl_trait;
+              expr_visitor#visit_generic_params () d.generics;
+              expr_visitor#visit_predicates () d.preds;
+              List.iter (expr_visitor#visit_trait_ref ()) d.parent_trait_refs;
+              List.iter
+                (fun (_, _, g) -> expr_visitor#visit_global_decl_ref () g)
+                d.consts;
+              List.iter (fun (_, _, ty) -> expr_visitor#visit_ty () ty) d.types;
+              List.iter
+                (fun (_, _, m) ->
+                  visit_binder (expr_visitor#visit_fun_decl_ref ()) m)
+                d.methods)
+        in
+        (d, refs))
+      trans.trait_impls
+  in
+
+  (* Compute the fixed point *)
+  let opaque_funs : (FunDeclId.id, unit) Hashtbl.t = Hashtbl.create 16 in
+  let changed = ref true in
+  let check (r : item_ref) (refs : item_ref list) (on_fail : item_ref -> unit) =
+    if not (is_failed r) then
+      match find_failed refs with
+      | None -> ()
+      | Some missing ->
+          Hashtbl.replace failed r ();
+          changed := true;
+          on_fail missing
+  in
+  while !changed do
+    changed := false;
+    List.iter
+      (fun ((d : Pure.type_decl), refs) ->
+        check (RType d.def_id) refs
+          (report d.item_meta.span "type" d.item_meta.name))
+      type_decls;
+    List.iter
+      (fun ((t : pure_fun_translation), sig_refs, body_refs) ->
+        let f = t.f in
+        check (RFun f.def_id) sig_refs
+          (report f.item_meta.span "function" f.item_meta.name);
+        if
+          (not (is_failed (RFun f.def_id)))
+          && not (Hashtbl.mem opaque_funs f.def_id)
+        then
+          match find_failed body_refs with
+          | None -> ()
+          | Some missing ->
+              Hashtbl.replace opaque_funs f.def_id ();
+              changed := true;
+              [%save_error] f.item_meta.span
+                ("Could not translate the body of the function '"
+                ^ name_to_string trans_ctx f.item_meta.name
+                ^ "' because it refers to "
+                ^ item_ref_to_string trans_ctx missing
+                ^ missing_suffix missing))
+      fun_decls;
+    List.iter
+      (fun ((d : Pure.global_decl), refs) ->
+        check (RGlobal d.def_id) refs
+          (report d.item_meta.span "global" d.item_meta.name))
+      global_decls;
+    List.iter
+      (fun ((d : Pure.trait_decl), refs, methods) ->
+        check (RTraitDecl d.def_id) refs
+          (report d.item_meta.span "trait declaration" d.item_meta.name);
+        List.iter
+          (fun ((m : Pure.trait_method), refs) ->
+            check
+              (RTraitMethod (d.def_id, m.method_id))
+              refs
+              (report m.item_meta.span "trait method" m.item_meta.name))
+          methods)
+      trait_decls;
+    List.iter
+      (fun ((d : Pure.trait_impl), refs) ->
+        check (RTraitImpl d.def_id) refs
+          (report d.item_meta.span "trait implementation" d.item_meta.name))
+      trait_impls
+  done;
+
+  (* Filter the declarations *)
+  let type_decls =
+    List.filter_map
+      (fun ((d : Pure.type_decl), _) ->
+        if is_failed (RType d.def_id) then None else Some d)
+      type_decls
+  in
+  let fun_decls =
+    List.filter_map
+      (fun ((t : pure_fun_translation), _, _) ->
+        if is_failed (RFun t.f.def_id) then None
+        else if Hashtbl.mem opaque_funs t.f.def_id then
+          Some
+            {
+              f = { t.f with body = None; num_loops = 0 };
+              loops = [];
+              bodies = [];
+            }
+        else Some t)
+      fun_decls
+  in
+  let global_decls =
+    List.filter_map
+      (fun ((d : Pure.global_decl), _) ->
+        if is_failed (RGlobal d.def_id) then None else Some d)
+      global_decls
+  in
+  let trait_decls =
+    List.filter_map
+      (fun ((d : Pure.trait_decl), _, methods) ->
+        if is_failed (RTraitDecl d.def_id) then None
+        else
+          let methods =
+            List.filter_map
+              (fun ((m : Pure.trait_method), _) ->
+                if is_failed (RTraitMethod (d.def_id, m.method_id)) then None
+                else Some m)
+              methods
+          in
+          Some { d with methods })
+      trait_decls
+  in
+  let trait_impls =
+    List.filter_map
+      (fun ((d : Pure.trait_impl), _) ->
+        if is_failed (RTraitImpl d.def_id) then None
+        else
+          let decl_id = d.impl_trait.trait_decl_id in
+          let methods =
+            List.filter
+              (fun (id, _, _) -> not (is_failed (RTraitMethod (decl_id, id))))
+              d.methods
+          in
+          Some { d with methods })
+      trait_impls
+  in
+  { type_decls; fun_decls; global_decls; trait_decls; trait_impls }
 
 (* TODO: factor out the return type *)
 let translate_crate_to_pure (crate : crate) (marked_ids : marked_ids) :
@@ -634,15 +1040,20 @@ let translate_crate_to_pure (crate : crate) (marked_ids : marked_ids) :
       trait_impls pure_translations
   in
 
+  (* Remove the items which refer to items we could not translate *)
+  let trans =
+    remove_items_referring_to_failed_items trans_ctx
+      {
+        type_decls;
+        fun_decls = pure_translations;
+        global_decls;
+        trait_decls;
+        trait_impls;
+      }
+  in
+
   (* Return *)
-  ( trans_ctx,
-    {
-      type_decls;
-      fun_decls = pure_translations;
-      global_decls;
-      trait_decls;
-      trait_impls;
-    } )
+  (trans_ctx, trans)
 
 type gen_ctx = ExtractBase.extraction_ctx
 
@@ -695,7 +1106,19 @@ let crate_has_opaque_non_builtin_decls (ctx : gen_ctx) (filter_builtin : bool) :
         (List.map
            (fun (d : fun_decl) -> name_to_string ctx.trans_ctx d.item_meta.name)
            funs)];
-  (types <> [], funs <> [])
+  (* The functions whose body we could not translate are extracted as opaque
+     definitions *)
+  let failed_bodies =
+    FunDeclId.Map.exists
+      (fun id (trans : pure_fun_translation) ->
+        trans.f.body = None
+        &&
+        match FunDeclId.Map.find_opt id ctx.crate.fun_decls with
+        | Some d -> LlbcAstUtils.body_is_translatable d.body
+        | None -> false)
+      ctx.trans_funs
+  in
+  (types <> [], funs <> [] || failed_bodies)
 
 (** Export a type declaration.
 
@@ -1032,42 +1455,43 @@ let export_global (fmt : Format.formatter) (config : gen_config) (ctx : gen_ctx)
   let global_init =
     Option.get (Charon.GAstUtils.init_fun_id_of_global global)
   in
-  let trans =
-    [%silent_unwrap_opt_span] None
-      (ExtractBase.ctx_lookup_fun_decl_info ctx global_init)
-  in
-  let body = trans.f in
+  match ExtractBase.ctx_lookup_fun_decl_info ctx global_init with
+  | None ->
+      (* The initializer could not be translated: we already reported an error *)
+      ()
+  | Some trans ->
+      let body = trans.f in
 
-  let is_opaque = Option.is_none body.Pure.body in
+      let is_opaque = Option.is_none body.Pure.body in
 
-  (* Save the fact that we extract opaque definitions, if we do *)
-  ctx.extracted_opaque := is_opaque || !(ctx.extracted_opaque);
+      (* Save the fact that we extract opaque definitions, if we do *)
+      ctx.extracted_opaque := is_opaque || !(ctx.extracted_opaque);
 
-  (* Check if it is a builtin global - if yes, we ignore it (together with the
+      (* Check if it is a builtin global - if yes, we ignore it (together with the
      auxiliary functions introduced for the loops it may contain) because we
      map the definition to one in the standard library *)
-  let is_builtin =
-    let open ExtractBuiltin in
-    match_name_find_opt ctx.trans_ctx global.item_meta.name
-      (builtin_globals_map ())
-    <> None
-  in
+      let is_builtin =
+        let open ExtractBuiltin in
+        match_name_find_opt ctx.trans_ctx global.item_meta.name
+          (builtin_globals_map ())
+        <> None
+      in
 
-  (* We ignore the anonymous constants (i.e., the promoted constants): the
+      (* We ignore the anonymous constants (i.e., the promoted constants): the
      reads of those constants are replaced with calls to their initializers
      (see [PrePasses.anon_consts_to_calls]), which are then inlined (see
      [PureMicroPassesGeneral.inline_anon_const_initializers]) *)
-  let is_anon_const = LlbcAstUtils.global_decl_is_anon_const global in
+      let is_anon_const = LlbcAstUtils.global_decl_is_anon_const global in
 
-  (* Check if we extract the global itself *)
-  let extract =
-    config.extract_globals
-    && (((not is_opaque) && config.extract_transparent)
-       || (is_opaque && config.extract_opaque))
-    && (not is_builtin) && not is_anon_const
-  in
-  if extract then (
-    (* We don't wrap global declaration groups between calls to functions
+      (* Check if we extract the global itself *)
+      let extract =
+        config.extract_globals
+        && (((not is_opaque) && config.extract_transparent)
+           || (is_opaque && config.extract_opaque))
+        && (not is_builtin) && not is_anon_const
+      in
+      if extract then (
+        (* We don't wrap global declaration groups between calls to functions
        [{start, end}_global_decl_group] (which don't exist): global declaration
        groups are always singletons, so the [extract_global_decl] function
        takes care of generating the delimiters.
@@ -1077,12 +1501,12 @@ let export_global (fmt : Format.formatter) (config : gen_config) (ctx : gen_ctx)
        itself, mirroring what {!export_functions_group} does for regular
        functions: the decreases-clause templates for the loops, then the auxiliary
        function definitions. *)
-    export_fun_decls_decreases_templates fmt config ctx trans.loops;
-    export_fun_decls_scc fmt config ctx (trans.loops @ trans.bodies);
+        export_fun_decls_decreases_templates fmt config ctx trans.loops;
+        export_fun_decls_scc fmt config ctx (trans.loops @ trans.bodies);
 
-    let pure_global = GlobalDeclId.Map.find_opt id ctx.trans_globals in
-    Extract.extract_global_decl ctx fmt pure_global body config.interface;
-    Option.iter (EmitJson.record_global_if_enabled ctx) pure_global)
+        let pure_global = GlobalDeclId.Map.find_opt id ctx.trans_globals in
+        Extract.extract_global_decl ctx fmt pure_global body config.interface;
+        Option.iter (EmitJson.record_global_if_enabled ctx) pure_global)
 
 let trait_decl_is_builtin (ctx : gen_ctx) (id : Pure.trait_decl_id) : bool =
   let trait_decl =
@@ -1099,51 +1523,59 @@ let trait_impl_is_builtin (ctx : gen_ctx) (id : Pure.trait_impl_id) : bool =
     [%silent_unwrap_opt_span] None
       (TraitImplId.Map.find_opt id ctx.trans_trait_impls)
   in
-  let trait_decl =
-    Pure.TraitDeclId.Map.find trait_impl.impl_trait.trait_decl_id
+  match
+    Pure.TraitDeclId.Map.find_opt trait_impl.impl_trait.trait_decl_id
       ctx.trans_trait_decls
-  in
-  let builtin_info =
-    let open ExtractBuiltin in
-    let trait_impl =
-      TraitImplId.Map.find trait_impl.def_id ctx.crate.trait_impls
-    in
-    match_name_with_generics_find_opt ctx.trans_ctx trait_decl.item_meta.name
-      trait_impl.impl_trait.generics
-      (builtin_trait_impls_map ())
-  in
-  Option.is_some builtin_info
+  with
+  | None ->
+      (* The trait declaration is missing: we report an error when extracting
+         the implementation *)
+      false
+  | Some trait_decl ->
+      let builtin_info =
+        let open ExtractBuiltin in
+        let trait_impl =
+          TraitImplId.Map.find trait_impl.def_id ctx.crate.trait_impls
+        in
+        match_name_with_generics_find_opt ctx.trans_ctx
+          trait_decl.item_meta.name trait_impl.impl_trait.generics
+          (builtin_trait_impls_map ())
+      in
+      Option.is_some builtin_info
 
 (** Export a trait declaration. *)
 let export_trait_decl (fmt : Format.formatter) (_config : gen_config)
     (ctx : gen_ctx) (trait_decl_id : Pure.trait_decl_id) (extract_decl : bool)
     (extract_extra_info : bool) : unit =
-  let trait_decl =
-    [%silent_unwrap_opt_span] None
-      (TraitDeclId.Map.find_opt trait_decl_id ctx.trans_trait_decls)
-  in
-  (* Check if the trait declaration is builtin, in which case we ignore it *)
-  if not (trait_decl_is_builtin ctx trait_decl_id) then (
-    let ctx = { ctx with trait_decl_id = Some trait_decl.def_id } in
-    if extract_decl then (
-      Extract.extract_trait_decl ctx fmt trait_decl;
-      EmitJson.record_trait_decl_if_enabled ctx trait_decl);
-    if extract_extra_info then
-      Extract.extract_trait_decl_extra_info ctx fmt trait_decl)
-  else ()
+  match TraitDeclId.Map.find_opt trait_decl_id ctx.trans_trait_decls with
+  | None ->
+      (* The declaration could not be translated: we already reported an error *)
+      ()
+  | Some trait_decl ->
+      (* Check if the trait declaration is builtin, in which case we ignore it *)
+      if not (trait_decl_is_builtin ctx trait_decl_id) then (
+        let ctx = { ctx with trait_decl_id = Some trait_decl.def_id } in
+        if extract_decl then (
+          Extract.extract_trait_decl ctx fmt trait_decl;
+          EmitJson.record_trait_decl_if_enabled ctx trait_decl);
+        if extract_extra_info then
+          Extract.extract_trait_decl_extra_info ctx fmt trait_decl)
+      else ()
 
 (** Export a trait implementation. *)
 let export_trait_impl (fmt : Format.formatter) (_config : gen_config)
     (ctx : gen_ctx) ~(is_rec : bool) (trait_impl_id : Pure.trait_impl_id) : unit
     =
   (* Lookup the definition *)
-  let trait_impl =
-    [%silent_unwrap_opt_span] None
-      (TraitImplId.Map.find_opt trait_impl_id ctx.trans_trait_impls)
-  in
-  if not (trait_impl_is_builtin ctx trait_impl_id) then (
-    Extract.extract_trait_impl ctx fmt ~is_rec trait_impl;
-    EmitJson.record_trait_impl_if_enabled ctx trait_impl)
+  match TraitImplId.Map.find_opt trait_impl_id ctx.trans_trait_impls with
+  | None ->
+      (* The implementation could not be translated: we already reported an
+         error *)
+      ()
+  | Some trait_impl ->
+      if not (trait_impl_is_builtin ctx trait_impl_id) then (
+        Extract.extract_trait_impl ctx fmt ~is_rec trait_impl;
+        EmitJson.record_trait_impl_if_enabled ctx trait_impl)
 
 (** A generic utility to generate the extracted definitions: as we may want to
     split the definitions between different files (or not), we can control what

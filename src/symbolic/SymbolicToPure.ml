@@ -357,8 +357,10 @@ let translate_trait_impl (ctx : Contexts.decls_ctx) (trait_impl : A.trait_impl)
   let builtin_info =
     let decl_id = trait_impl.impl_trait.id in
     let trait_decl =
-      [%silent_unwrap_opt_span] span
+      [%unwrap_opt_span] span
         (TraitDeclId.Map.find_opt decl_id ctx.crate.trait_decls)
+        "Could not find the declaration of the implemented trait: it may have \
+         been excluded"
     in
     match_name_with_generics_find_opt ctx trait_decl.item_meta.name
       llbc_impl_trait.generics
