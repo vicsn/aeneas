@@ -491,6 +491,23 @@ let apply_passes_to_pure_fun_translations (crate : LlbcAst.crate)
 
     let trans : pure_fun_translation = { f; loops; bodies } in
 
+    (* Check that the micro-passes eliminated the placeholders for the values
+       given back by the abstractions of other region groups: if a placeholder
+       remains, the code depends on a value it does not receive. We report an
+       error and do not extract the body. *)
+    let trans =
+      let has_unknown (f : fun_decl) =
+        match f.body with
+        | None -> false
+        | Some body -> texpr_has_unknown_given_back_value body.body
+      in
+      if List.exists has_unknown ((f :: loops) @ bodies) then (
+        Errors.save_error __FILE__ __LINE__ f.item_meta.span
+          unknown_given_back_value_msg;
+        { f = { f with body = None; num_loops = 0 }; loops = []; bodies = [] })
+      else trans
+    in
+
     (* Introduce the fuel and the state, if necessary.
 
        We do this last, because some other passes need to manipulate the

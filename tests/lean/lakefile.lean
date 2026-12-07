@@ -67,6 +67,7 @@ package «tests» {}
 @[default_target] lean_lib Issue765HrtbConditionalNegate
 @[default_target] lean_lib Issue767AdtConstructor
 @[default_target] lean_lib Issue789LoopCtxMatch
+@[default_target] lean_lib Issue790AncestorGivenBack
 @[default_target] lean_lib Issue801Hrtb
 @[default_target] lean_lib Issue803SelfInArray
 @[default_target] lean_lib Issue804ClosureReturnRef

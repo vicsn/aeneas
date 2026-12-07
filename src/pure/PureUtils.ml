@@ -1679,6 +1679,48 @@ let texpr_has_fvars (e : texpr) : bool =
     false
   with Utils.Found -> true
 
+(** The error message of the placeholders for the values given back by the
+    region abstractions of the other region groups.
+
+    When we synthesize the backward function of a region group, we may have to
+    end the abstraction which consumed the output values of another region
+    group (for instance, the region group of a child region). The values given
+    back by this abstraction are not inputs of the backward function: we bind
+    them to placeholders (see
+    [SymbolicToPureExpressions.translate_end_abstraction_synth_ret]). The
+    micro-passes must remove the code which uses those placeholders: if it
+    remains, we report an error and do not extract the body of the function. *)
+let unknown_given_back_value_msg =
+  "Could not compute a value given back by another region group: this value is \
+   not an input of the backward function"
+
+(** Make a placeholder for a value given back by the region abstraction of
+    another region group, see [unknown_given_back_value_msg] *)
+let mk_unknown_given_back_value (span : Meta.span) (ty : ty) : texpr =
+  { e = EError (Some span, unknown_given_back_value_msg); ty }
+
+let is_unknown_given_back_value (e : texpr) : bool =
+  match e.e with
+  | EError (_, msg) -> msg = unknown_given_back_value_msg
+  | _ -> false
+
+(** Check whether an expression uses a placeholder introduced by
+    [mk_unknown_given_back_value] *)
+let texpr_has_unknown_given_back_value (e : texpr) : bool =
+  let visitor =
+    object
+      inherit [_] iter_expr as super
+
+      method! visit_texpr env e =
+        if is_unknown_given_back_value e then raise Utils.Found
+        else super#visit_texpr env e
+    end
+  in
+  try
+    visitor#visit_texpr () e;
+    false
+  with Utils.Found -> true
+
 let texpr_has_bvars (e : texpr) : bool =
   let visitor =
     object

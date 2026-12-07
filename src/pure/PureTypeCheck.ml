@@ -306,4 +306,7 @@ let rec check_texpr (span : Meta.span) (ctx : tc_ctx) (e : texpr) : unit =
   | Meta (_, e_next) ->
       [%pure_type_check] span (e_next.ty = e.ty);
       check_texpr span ctx e_next
-  | EError (span, msg) -> [%craise_opt_span] span msg
+  | EError (span, msg) ->
+      (* The micro-passes check that the placeholders for the unknown given back
+         values are eliminated: see [unknown_given_back_value_msg] *)
+      if msg <> unknown_given_back_value_msg then [%craise_opt_span] span msg
