@@ -21,13 +21,13 @@ set_option maxRecDepth 2048
 namespace vec_methods
 
 /-- [vec_methods::new_is_empty]:
-    Source: 'tests/src/vec-methods.rs', lines 15:0-18:1
+    Source: 'tests/src/vec-methods.rs', lines 17:0-20:1
     Visibility: public -/
 def new_is_empty : Result Bool := do
   alloc.vec.Vec.is_empty (alloc.vec.Vec.new Std.I32)
 
 /-- [vec_methods::test_new_is_empty]:
-    Source: 'tests/src/vec-methods.rs', lines 21:0-23:1
+    Source: 'tests/src/vec-methods.rs', lines 23:0-25:1
     Visibility: public -/
 def test_new_is_empty : Result Unit := do
   let b ← new_is_empty
@@ -37,14 +37,14 @@ def test_new_is_empty : Result Unit := do
 #guard (test_new_is_empty).reducesTo ()
 
 /-- [vec_methods::pushed_is_empty]:
-    Source: 'tests/src/vec-methods.rs', lines 25:0-29:1
+    Source: 'tests/src/vec-methods.rs', lines 27:0-31:1
     Visibility: public -/
 def pushed_is_empty : Result Bool := do
   let v ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.I32) 1#i32
   alloc.vec.Vec.is_empty v
 
 /-- [vec_methods::test_pushed_is_empty]:
-    Source: 'tests/src/vec-methods.rs', lines 32:0-34:1
+    Source: 'tests/src/vec-methods.rs', lines 34:0-36:1
     Visibility: public -/
 def test_pushed_is_empty : Result Unit := do
   let b ← pushed_is_empty
@@ -54,7 +54,7 @@ def test_pushed_is_empty : Result Unit := do
 #guard (test_pushed_is_empty).reducesTo ()
 
 /-- [vec_methods::first_or]:
-    Source: 'tests/src/vec-methods.rs', lines 37:0-43:1
+    Source: 'tests/src/vec-methods.rs', lines 39:0-45:1
     Visibility: public -/
 def first_or
   (v : alloc.vec.Vec Std.U32) (default : Std.U32) : Result Std.U32 := do
@@ -66,7 +66,7 @@ def first_or
       0#usize
 
 /-- [vec_methods::test_first_or]:
-    Source: 'tests/src/vec-methods.rs', lines 46:0-51:1
+    Source: 'tests/src/vec-methods.rs', lines 48:0-53:1
     Visibility: public -/
 def test_first_or : Result Unit := do
   let left_val ← first_or (alloc.vec.Vec.new Std.U32) 7#u32
@@ -79,7 +79,7 @@ def test_first_or : Result Unit := do
 #guard (test_first_or).reducesTo ()
 
 /-- [vec_methods::truncate_vec]:
-    Source: 'tests/src/vec-methods.rs', lines 54:0-57:1
+    Source: 'tests/src/vec-methods.rs', lines 56:0-59:1
     Visibility: public -/
 def truncate_vec
   (v : alloc.vec.Vec Std.I32) (len : Std.Usize) :
@@ -88,7 +88,7 @@ def truncate_vec
   alloc.vec.Vec.truncate v len
 
 /-- [vec_methods::test_truncate_five]:
-    Source: 'tests/src/vec-methods.rs', lines 60:0-72:1
+    Source: 'tests/src/vec-methods.rs', lines 62:0-74:1
     Visibility: public -/
 def test_truncate_five : Result Unit := do
   let v ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.I32) 1#i32
@@ -112,7 +112,7 @@ def test_truncate_five : Result Unit := do
 #guard (test_truncate_five).reducesTo ()
 
 /-- [vec_methods::truncate_three]:
-    Source: 'tests/src/vec-methods.rs', lines 75:0-82:1
+    Source: 'tests/src/vec-methods.rs', lines 77:0-84:1
     Visibility: public -/
 def truncate_three (len : Std.Usize) : Result (alloc.vec.Vec Std.I32) := do
   let v ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.I32) 1#i32
@@ -121,7 +121,7 @@ def truncate_three (len : Std.Usize) : Result (alloc.vec.Vec Std.I32) := do
   alloc.vec.Vec.truncate v2 len
 
 /-- [vec_methods::test_truncate_three]:
-    Source: 'tests/src/vec-methods.rs', lines 85:0-93:1
+    Source: 'tests/src/vec-methods.rs', lines 87:0-95:1
     Visibility: public -/
 def test_truncate_three : Result Unit := do
   let v ← truncate_three 8#usize
@@ -144,7 +144,7 @@ def test_truncate_three : Result Unit := do
 #guard (test_truncate_three).reducesTo ()
 
 /-- [vec_methods::split_off_example]:
-    Source: 'tests/src/vec-methods.rs', lines 95:0-102:1
+    Source: 'tests/src/vec-methods.rs', lines 97:0-104:1
     Visibility: public -/
 def split_off_example
   : Result ((alloc.vec.Vec Char) × (alloc.vec.Vec Char)) := do
@@ -155,7 +155,7 @@ def split_off_example
   ok (vec3, vec21)
 
 /-- [vec_methods::test_split_off_example]:
-    Source: 'tests/src/vec-methods.rs', lines 105:0-112:1
+    Source: 'tests/src/vec-methods.rs', lines 107:0-114:1
     Visibility: public -/
 def test_split_off_example : Result Unit := do
   let (vec, vec2) ← split_off_example
@@ -180,7 +180,7 @@ def test_split_off_example : Result Unit := do
 #guard (test_split_off_example).reducesTo ()
 
 /-- [vec_methods::split_off_at]:
-    Source: 'tests/src/vec-methods.rs', lines 115:0-117:1
+    Source: 'tests/src/vec-methods.rs', lines 117:0-119:1
     Visibility: public -/
 def split_off_at
   (v : alloc.vec.Vec Std.U32) («at» : Std.Usize) :
@@ -189,7 +189,7 @@ def split_off_at
   alloc.vec.Vec.split_off v «at»
 
 /-- [vec_methods::test_split_off_at]:
-    Source: 'tests/src/vec-methods.rs', lines 120:0-132:1
+    Source: 'tests/src/vec-methods.rs', lines 122:0-134:1
     Visibility: public -/
 def test_split_off_at : Result Unit := do
   let v ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.U32) 1#u32
@@ -215,5 +215,71 @@ def test_split_off_at : Result Unit := do
 
 /- Unit test for [vec_methods::test_split_off_at] -/
 #guard (test_split_off_at).reducesTo ()
+
+/-- [vec_methods::default_vec]:
+    Source: 'tests/src/vec-methods.rs', lines 136:0-138:1
+    Visibility: public -/
+def default_vec : Result (alloc.vec.Vec Std.U32) := do
+  alloc.vec.DefaultVec.default Std.U32
+
+/-- [vec_methods::default_generic]:
+    Source: 'tests/src/vec-methods.rs', lines 140:0-142:1
+    Visibility: public -/
+def default_generic
+  {T : Type _} (coredefaultDefaultInst : core.default.Default T) :
+  Result T
+  := do
+  coredefaultDefaultInst.default
+
+/-- [vec_methods::default_generic_vec]:
+    Source: 'tests/src/vec-methods.rs', lines 144:0-146:1
+    Visibility: public -/
+def default_generic_vec : Result (alloc.vec.Vec Std.U32) := do
+  default_generic (core.default.DefaultVec Std.U32)
+
+/-- [vec_methods::Buffer]
+    Source: 'tests/src/vec-methods.rs', lines 149:0-152:1
+    Visibility: public -/
+structure Buffer where
+  data : alloc.vec.Vec Std.U32
+  count : Std.U32
+
+/-- [vec_methods::{impl core::default::Default for vec_methods::Buffer}::default]:
+    Source: 'tests/src/vec-methods.rs', lines 148:9-148:16
+    Visibility: public -/
+def Buffer.Insts.CoreDefaultDefault.default : Result Buffer := do
+  let v ← alloc.vec.DefaultVec.default Std.U32
+  ok { data := v, count := (core.default.DefaultU32.default) }
+
+/-- Trait implementation: [vec_methods::{impl core::default::Default for vec_methods::Buffer}]
+    Source: 'tests/src/vec-methods.rs', lines 148:9-148:16 -/
+@[reducible]
+def Buffer.Insts.CoreDefaultDefault : core.default.Default Buffer := {
+  default := Buffer.Insts.CoreDefaultDefault.default
+}
+
+/-- [vec_methods::default_buffer]:
+    Source: 'tests/src/vec-methods.rs', lines 154:0-156:1
+    Visibility: public -/
+def default_buffer : Result Buffer := do
+  Buffer.Insts.CoreDefaultDefault.default
+
+/-- [vec_methods::test_default_vec]:
+    Source: 'tests/src/vec-methods.rs', lines 159:0-165:1
+    Visibility: public -/
+def test_default_vec : Result Unit := do
+  let v ← default_vec
+  let b ← alloc.vec.Vec.is_empty v
+  massert b
+  let v1 ← default_generic_vec
+  let b1 ← alloc.vec.Vec.is_empty v1
+  massert b1
+  let b2 ← default_buffer
+  let b3 ← alloc.vec.Vec.is_empty b2.data
+  massert b3
+  massert (b2.count = 0#u32)
+
+/- Unit test for [vec_methods::test_default_vec] -/
+#guard (test_default_vec).reducesTo ()
 
 end vec_methods
