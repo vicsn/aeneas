@@ -676,6 +676,110 @@ let update_loops (crate : crate) (f : fun_decl) : fun_decl =
     ^ Print.fun_decl_to_string env "" " " f];
   f
 
+(** Copy the [StorageDead] statements which directly follow a loop before the
+    breaks which exit this loop.
+
+    Example:
+    {[
+      loop {
+        ...
+        if b {
+          break;
+        }
+        ...
+      }
+      StorageDead x;
+      StorageDead y;
+      ...
+
+        ~~>
+
+      loop {
+        ...
+        if b {
+          StorageDead x;
+          StorageDead y;
+          break;
+        }
+        ...
+      }
+      StorageDead x;
+      StorageDead y;
+      ...
+    ]}
+
+    The variables are then dead in all the contexts we join when computing the
+    loop break context, which avoids joining their values. This is important for
+    instance for the mutable borrow of the iterator of a [for] loop: if the
+    iterator contains borrows (e.g., a slice iterator), the joined borrows
+    contain borrows and we fail with "Nested borrows are not supported yet". *)
+let push_storage_dead_into_breaks (crate : crate) (f : fun_decl) : fun_decl =
+  let f0 = f in
+
+  (* Insert [dead] before the breaks of [body] which exit its loop *)
+  let insert_before_breaks (dead : statement list) (body : block) : block =
+    let visitor =
+      object
+        inherit [_] map_statement as super
+        method! visit_Loop depth loop = super#visit_Loop (depth + 1) loop
+
+        method! visit_block depth b =
+          let b = super#visit_block depth b in
+          let update (st : statement) : statement list =
+            match st.kind with
+            | Break i when i = depth -> dead @ [ st ]
+            | _ -> [ st ]
+          in
+          { b with statements = List.concat_map update b.statements }
+      end
+    in
+    visitor#visit_block 0 body
+  in
+
+  let rec take_storage_dead (stl : statement list) : statement list =
+    match stl with
+    | ({ kind = StorageDead _; _ } as st) :: stl ->
+        { st with comments_before = [] } :: take_storage_dead stl
+    | _ -> []
+  in
+
+  let visitor =
+    object
+      inherit [_] map_statement as super
+
+      method! visit_block env b =
+        let b = super#visit_block env b in
+        let rec update (stl : statement list) : statement list =
+          match stl with
+          | [] -> []
+          | ({ kind = Loop body; _ } as st) :: stl ->
+              let dead = take_storage_dead stl in
+              let st =
+                if dead = [] then st
+                else { st with kind = Loop (insert_before_breaks dead body) }
+              in
+              st :: update stl
+          | st :: stl -> st :: update stl
+        in
+        { b with statements = update b.statements }
+    end
+  in
+
+  let body =
+    match f.body with
+    | StructuredBody body ->
+        StructuredBody { body with body = visitor#visit_block () body.body }
+    | other -> other
+  in
+  let f = { f with body } in
+  [%ldebug
+    let env = Print.crate_to_fmt_env crate in
+    "Before/after [push_storage_dead_into_breaks]:\n"
+    ^ Print.fun_decl_to_string env "" " " f0
+    ^ "\n\n"
+    ^ Print.fun_decl_to_string env "" " " f];
+  f
+
 (** Inline what comes after an [if then else], a [switch] or a [match], etc.
     under certain conditions, to prevent useless joins from being performed by
     the symbolic execution.
@@ -2685,6 +2789,7 @@ let apply_passes (crate : crate) : crate =
       ("erase_body_regions", erase_body_regions);
       ("remove_unreachable", remove_unreachable);
       ("update_loop", update_loops);
+      ("push_storage_dead_into_breaks", push_storage_dead_into_breaks);
       ("remove_useless_joins", remove_useless_joins);
       ( "remove_shallow_borrows_storage_live_dead",
         remove_shallow_borrows_storage_live_dead );

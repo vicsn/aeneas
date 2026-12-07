@@ -62,6 +62,7 @@ package «tests» {}
 @[default_target] lean_lib Issue134LoopSharedBorrows
 @[default_target] lean_lib Issue1436LoopGenerics
 @[default_target] lean_lib Issue1436LoopGenericsRec
+@[default_target] lean_lib Issue1604BreakSliceIter
 @[default_target] lean_lib Issue194RecursiveStructProjector
 @[default_target] lean_lib Issue270LoopList
 @[default_target] lean_lib Issue440TypeError

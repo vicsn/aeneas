@@ -325,10 +325,10 @@ def iter_list_while_loop0.body
   match o with
   | none => ok (done (l1, fun l2 => let l3 := next1_back l2 none
                                     back l3))
-  | some t =>
+  | some _ =>
     iter_list_while_loop0_loop0 b
-    let back1 := fun t1 l2 => next1_back l2 (some t1)
-    ok (cont (l1, fun l2 => let l3 := back1 t l2
+    let back1 := fun l2 => next1_back l2 o
+    ok (cont (l1, fun l2 => let l3 := back1 l2
                             back l3))
 
 /-- [nested_borrows::iter_list_while]: loop 0:
