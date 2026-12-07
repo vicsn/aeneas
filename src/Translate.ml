@@ -599,6 +599,35 @@ let translate_crate_to_pure (crate : crate) (marked_ids : marked_ids) :
           (TraitImplId.Map.values trans_ctx.trait_impls_to_extract))
   in
 
+  (* Remove from the trait implementations the methods which are missing from
+     the translated trait declarations, for instance because their signatures
+     could not be translated. Otherwise the implementations would refer to
+     fields which do not exist. *)
+  let trait_impls =
+    let decl_methods =
+      Pure.TraitDeclId.Map.of_list
+        (List.map
+           (fun (d : Pure.trait_decl) ->
+             ( d.def_id,
+               List.map (fun (m : Pure.trait_method) -> m.method_id) d.methods
+             ))
+           trait_decls)
+    in
+    List.map
+      (fun (impl : Pure.trait_impl) ->
+        match
+          Pure.TraitDeclId.Map.find_opt impl.impl_trait.trait_decl_id
+            decl_methods
+        with
+        | None -> impl
+        | Some ids ->
+            let methods =
+              List.filter (fun (id, _, _) -> List.mem id ids) impl.methods
+            in
+            { impl with methods })
+      trait_impls
+  in
+
   (* Apply the micro-passes *)
   let pure_translations =
     Micro.apply_passes_to_pure_fun_translations crate trans_ctx type_decls

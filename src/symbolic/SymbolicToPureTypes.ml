@@ -1004,8 +1004,10 @@ and translate_fun_sigs (span : span option) (decls_ctx : C.decls_ctx)
 
   let inst_sg : LlbcAst.inst_fun_sig =
     let ({ T.inputs; output; _ } : T.fun_sig) = sg.item_binder_value in
-    [%sanity_check_opt_span] span
-      (sg.item_binder_params.trait_type_constraints = []);
+    [%cassert_opt_span] span
+      (sg.item_binder_params.trait_type_constraints = [])
+      "Equality constraints on trait associated types (for instance `Self: \
+       Iterator<Item = &T>`) are not supported in this signature";
 
     let _, fresh_abs_id = V.AbsId.fresh_stateful_generator () in
     let region_gr_id_abs_id_list =
