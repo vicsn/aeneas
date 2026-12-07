@@ -631,6 +631,69 @@ def core.slice.Slice.copy_from_slice {T : Type _} (_ : core.marker.Copy T)
   if s.len = src.len then ok src
   else fail panic
 
+/-- Model of `core::slice::index::range` (<https://doc.rust-lang.org/std/slice/fn.range.html>):
+    the range `start..end` of indices of a slice of length `bounds.end` described by `r`.
+    Panics if `start > end` or `end > bounds.end`, or if a bound overflows. -/
+@[expose, rust_fun "core::slice::index::range"]
+def core.slice.index.range {R : Type _} (inst : core.ops.range.RangeBounds R Usize) (r : R)
+    (bounds : core.ops.range.RangeTo Usize) : Result (Range Usize) := do
+  let len := bounds.end
+  let sb ← inst.start_bound r
+  let eb ← inst.end_bound r
+  let start ← match sb with
+    | .Included s => ok s
+    | .Excluded s =>
+      if h : s.val < Usize.max then ok (Usize.ofNatCore (s.val + 1) (by scalar_tac))
+      else fail .panic
+    | .Unbounded => ok (Usize.ofNat 0)
+  let «end» ← match eb with
+    | .Included e =>
+      if h : e.val < Usize.max then ok (Usize.ofNatCore (e.val + 1) (by scalar_tac))
+      else fail .panic
+    | .Excluded e => ok e
+    | .Unbounded => ok len
+  if start.val ≤ «end».val ∧ «end».val ≤ len.val then ok ⟨start, «end»⟩
+  else fail .panic
+
+/-- `core::slice::index::range` on a `Range`: the range itself, if it is within the slice. -/
+@[step]
+theorem core.slice.index.range.Range_spec (r : Range Usize) (bounds : core.ops.range.RangeTo Usize)
+    (h0 : r.start.val ≤ r.end.val) (h1 : r.end.val ≤ bounds.end.val) :
+    core.slice.index.range (core.ops.range.RangeBoundsRange Usize) r bounds ⦃ r' => r' = r ⦄ := by
+  simp [range, core.ops.range.RangeBoundsRange.start_bound, core.ops.range.RangeBoundsRange.end_bound,
+    h0, h1]
+
+/-- Model of `slice::copy_within`
+    (<https://doc.rust-lang.org/std/primitive.slice.html#method.copy_within>): copies the elements
+    of the range `src` to the indices from `dest` on (the ranges may overlap).
+    Panics if a range exceeds the end of the slice, or if the end of `src` is before its start. -/
+@[expose, rust_fun "core::slice::{[@T]}::copy_within"]
+def core.slice.Slice.copy_within {T R : Type _} (inst : core.ops.range.RangeBounds R Usize)
+    (_ : core.marker.Copy T) (s : Slice T) (src : R) (dest : Usize) : Result (Slice T) := do
+  let ⟨src_start, src_end⟩ ← core.slice.index.range inst src ⟨s.len⟩
+  let count := src_end.val - src_start.val
+  if dest.val ≤ s.length - count then
+    ok (Slice.from (s.val.setSlice! dest.val ((s.val.drop src_start.val).take count))
+      (by simp only [List.length_setSlice!]; scalar_tac))
+  else fail .panic
+
+/-- `core::slice::{[@T]}::copy_within` on a `Range`: the elements `a..b` of the slice are
+    written from `dest` on. -/
+@[step]
+theorem core.slice.Slice.copy_within.spec {T : Type _} (copyInst : core.marker.Copy T)
+    (s : Slice T) (a b : Usize) (dest : Usize)
+    (h0 : a.val ≤ b.val) (h1 : b.val ≤ s.length) (h2 : dest.val + (b.val - a.val) ≤ s.length) :
+    core.slice.Slice.copy_within (core.ops.range.RangeBoundsRange Usize) copyInst s ⟨a, b⟩ dest
+      ⦃ s' => s'.val = s.val.setSlice! dest.val ((s.val.drop a.val).take (b.val - a.val)) ∧
+        s'.length = s.length ⦄ := by
+  have hr : core.slice.index.range (core.ops.range.RangeBoundsRange Usize) ⟨a, b⟩ ⟨s.len⟩ =
+      ok ⟨a, b⟩ := by
+    simp only [core.slice.index.range, core.ops.range.RangeBoundsRange.start_bound,
+      core.ops.range.RangeBoundsRange.end_bound, bind_tc_ok, Slice.len_val]
+    simp [h0, h1]
+  have hd : dest.val ≤ s.length - (b.val - a.val) := by scalar_tac
+  simp [copy_within, hr, hd]
+
 @[expose, rust_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, [@T], [@T]>}::get"]
 def core.slice.index.SliceIndexRangeFromUsizeSlice.get {T : Type _} (r : core.ops.range.RangeFrom Usize) (s : Slice T) : RustM (Option (Slice T)) :=
   if  r.start ≤ s.length then

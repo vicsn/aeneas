@@ -431,6 +431,13 @@ def alloc.vec.Vec.deref_mut {T : Type _} (v :  alloc.vec.Vec T) :
    (Slice T) × (Slice T → alloc.vec.Vec T) :=
    (v.slice, λ s => {slice := s})
 
+/-- `Vec::deref_mut`: the slice of the vector, and the vector of an updated slice. -/
+@[step]
+theorem alloc.vec.Vec.deref_mut.spec {T : Type _} (v : alloc.vec.Vec T) :
+    lift (alloc.vec.Vec.deref_mut v) ⦃ (s : Slice T) (back : Slice T → alloc.vec.Vec T) =>
+      s.val = v.val ∧ ∀ s', (back s').val = s'.val ⦄ := by
+  simp [lift, deref_mut, WP.spec_ok, Vec.val]
+
 @[expose, reducible, rust_trait_impl "core::ops::deref::DerefMut<alloc::vec::Vec<@T>, [@T]>" (keepParams := [true, false])]
 def core.ops.deref.DerefMutVec {T : Type _} :
   core.ops.deref.DerefMut (alloc.vec.Vec T) (Slice T):= {
