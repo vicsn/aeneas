@@ -161,13 +161,6 @@ let pattern_to_type_extract_name = pattern_to_extract_name None
 let pattern_to_fun_extract_name = pattern_to_extract_name None
 let pattern_to_trait_impl_extract_name = pattern_to_extract_name None
 
-(* TODO: this is provisional. We just want to make sure that the extraction
-   names we derive from the patterns (for the builtin definitions) are
-   consistent with the extraction names we derive from the Rust names *)
-let name_to_simple_name (ctx : ctx) (n : Types.name) : string list =
-  let c = default_to_pat_config in
-  pattern_to_extract_name None (name_to_pattern ctx c n)
-
 (** If the [prefix] is Some, we attempt to remove the common prefix between
     [prefix] and [name] from [name] *)
 let name_with_generics_to_simple_name (ctx : ctx)
@@ -188,3 +181,39 @@ let name_with_generics_to_simple_name (ctx : ctx)
         name
   in
   pattern_to_extract_name None name
+
+(* TODO: this is provisional. We just want to make sure that the extraction
+   names we derive from the patterns (for the builtin definitions) are
+   consistent with the extraction names we derive from the Rust names *)
+let name_to_simple_name (ctx : ctx) (n : Types.name) : string list =
+  let c = default_to_pat_config in
+  (* Split the name at its last partially monomorphized element, if any. The
+     elements after it are suffixes added by Aeneas, such as [default]. *)
+  let rec split (suffix : Types.name) (rev_n : Types.name) =
+    match rev_n with
+    | [] -> None
+    | (PeInstantiated binder as e) :: rest
+      when binder.binder_params <> Charon.TypesUtils.empty_generic_params ->
+        Some (List.rev (e :: rest), binder, suffix)
+    | e :: rest -> split (e :: suffix) rest
+  in
+  match split [] (List.rev n) with
+  | Some (prefix, binder, suffix) ->
+      (* A partially monomorphized item, e.g. [f::<&mut _>]: its name holds the
+         arguments it was instantiated with, expressed in terms of its own
+         generic parameters. We print those arguments, otherwise the name would
+         clash with the name of the generic item. *)
+      let params = binder.binder_params in
+      let args = Charon.TypesUtils.generic_args_of_params None params in
+      (* We erase the regions, which are irrelevant to the name *)
+      let args =
+        { args with regions = List.map (fun _ -> Types.RErased) args.regions }
+      in
+      let prefix = name_with_generics_to_pattern ctx c params prefix args in
+      let suffix =
+        match suffix with
+        | [] -> []
+        | _ -> name_to_pattern ctx c suffix
+      in
+      pattern_to_extract_name None (prefix @ suffix)
+  | None -> pattern_to_extract_name None (name_to_pattern ctx c n)

@@ -1783,6 +1783,19 @@ let ctx_compute_trait_impl_name_raw (ctx : extraction_ctx)
               args
             |> add_blanket_suffix |> flatten_name
           else
+            (* If the trait declaration was partially monomorphized (e.g.,
+               [FnOnce::<_, _, &mut _>]), its name holds the arguments it was
+               instantiated with: we apply them so that we can retrieve the
+               self type and print the remaining arguments. *)
+            let trait_decl_name, args =
+              match List.rev trait_decl.item_meta.name with
+              | PeInstantiated binder :: rest
+                when binder.binder_params
+                     <> Charon.TypesUtils.empty_generic_params ->
+                  ( List.rev rest,
+                    Charon.Substitute.instantiate_name_generics binder args )
+              | _ -> (trait_decl.item_meta.name, args)
+            in
             (* Retrieve the self type *)
             let self, args =
               match args.types with
@@ -1827,8 +1840,8 @@ let ctx_compute_trait_impl_name_raw (ctx : extraction_ctx)
 
             (* Generate the name for the trait *)
             let trait_name =
-              name_with_generics_to_simple_name ctx.trans_ctx
-                trait_decl.item_meta.name params args
+              name_with_generics_to_simple_name ctx.trans_ctx trait_decl_name
+                params args
               |> flatten_name_no_sep
             in
             [%ldebug "trait_name: " ^ trait_name];
