@@ -108,6 +108,7 @@ package «tests» {}
 @[default_target] lean_lib PoloniusList
 @[default_target] lean_lib Print
 @[default_target] lean_lib Range
+@[default_target] lean_lib RangeContains
 @[default_target] lean_lib RefOps
 @[default_target] lean_lib RenameAttribute
 @[default_target] lean_lib Results

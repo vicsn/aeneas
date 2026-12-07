@@ -67,6 +67,15 @@ let lean_builtin_types =
     mk_type "core::ops::control_flow::ControlFlow"
       "core.ops.control_flow.ControlFlow"
       ~kind:(KEnum [ ("Continue", Some "Continue"); ("Break", Some "Break") ]);
+    (* file: "Aeneas/Std/RangeBounds.lean", line: 25 *)
+    mk_type "core::ops::range::Bound" "core.ops.range.Bound"
+      ~kind:
+        (KEnum
+           [
+             ("Included", Some "Included");
+             ("Excluded", Some "Excluded");
+             ("Unbounded", Some "Unbounded");
+           ]);
     (* file: "Aeneas/Std/Range.lean", line: 16 *)
     mk_type "core::ops::range::Range" "core.ops.range.Range"
       ~kind:(KStruct [ ("start", Some "start"); ("end", Some "end") ]);
@@ -1150,6 +1159,69 @@ let lean_builtin_funs =
       "SharedUsize.Insts.CoreOpsArithAddUsizeUsize.add";
     (* file: "Aeneas/Std/Core/Ops.lean", line: 39 *)
     mk_fun "core::ops::drop::Drop::drop" "core.ops.drop.Drop.drop.default";
+    (* file: "Aeneas/Std/RangeBounds.lean", line: 32 *)
+    mk_fun "core::ops::range::{core::ops::range::Bound<&'0 @T>}::cloned"
+      "core.ops.range.BoundShared0T.cloned";
+    (* file: "Aeneas/Std/RangeBounds.lean", line: 180 *)
+    mk_fun "core::ops::range::{core::ops::range::Range<@Idx>}::contains"
+      "core.ops.range.Range.contains";
+    (* file: "Aeneas/Std/RangeBounds.lean", line: 84 *)
+    mk_fun
+      "core::ops::range::{core::ops::range::RangeBounds<core::ops::range::Range<@T>, \
+       @T>}::end_bound"
+      "core.ops.range.Range.Insts.CoreOpsRangeRangeBounds.end_bound";
+    (* file: "Aeneas/Std/RangeBounds.lean", line: 78 *)
+    mk_fun
+      "core::ops::range::{core::ops::range::RangeBounds<core::ops::range::Range<@T>, \
+       @T>}::start_bound"
+      "core.ops.range.Range.Insts.CoreOpsRangeRangeBounds.start_bound";
+    (* file: "Aeneas/Std/RangeBounds.lean", line: 103 *)
+    mk_fun
+      "core::ops::range::{core::ops::range::RangeBounds<core::ops::range::RangeFrom<@T>, \
+       @T>}::end_bound"
+      "core.ops.range.RangeFrom.Insts.CoreOpsRangeRangeBounds.end_bound";
+    (* file: "Aeneas/Std/RangeBounds.lean", line: 97 *)
+    mk_fun
+      "core::ops::range::{core::ops::range::RangeBounds<core::ops::range::RangeFrom<@T>, \
+       @T>}::start_bound"
+      "core.ops.range.RangeFrom.Insts.CoreOpsRangeRangeBounds.start_bound";
+    (* file: "Aeneas/Std/RangeBounds.lean", line: 141 *)
+    mk_fun
+      "core::ops::range::{core::ops::range::RangeBounds<core::ops::range::RangeFull, \
+       @T>}::end_bound"
+      "core.ops.range.RangeFull.Insts.CoreOpsRangeRangeBounds.end_bound";
+    (* file: "Aeneas/Std/RangeBounds.lean", line: 135 *)
+    mk_fun
+      "core::ops::range::{core::ops::range::RangeBounds<core::ops::range::RangeFull, \
+       @T>}::start_bound"
+      "core.ops.range.RangeFull.Insts.CoreOpsRangeRangeBounds.start_bound";
+    (* file: "Aeneas/Std/RangeBounds.lean", line: 161 *)
+    mk_fun
+      "core::ops::range::{core::ops::range::RangeBounds<core::ops::range::RangeInclusive<@T>, \
+       @T>}::end_bound"
+      "core.ops.range.RangeInclusive.Insts.CoreOpsRangeRangeBounds.end_bound";
+    (* file: "Aeneas/Std/RangeBounds.lean", line: 154 *)
+    mk_fun
+      "core::ops::range::{core::ops::range::RangeBounds<core::ops::range::RangeInclusive<@T>, \
+       @T>}::start_bound"
+      "core.ops.range.RangeInclusive.Insts.CoreOpsRangeRangeBounds.start_bound";
+    (* file: "Aeneas/Std/RangeBounds.lean", line: 122 *)
+    mk_fun
+      "core::ops::range::{core::ops::range::RangeBounds<core::ops::range::RangeTo<@T>, \
+       @T>}::end_bound"
+      "core.ops.range.RangeTo.Insts.CoreOpsRangeRangeBounds.end_bound";
+    (* file: "Aeneas/Std/RangeBounds.lean", line: 116 *)
+    mk_fun
+      "core::ops::range::{core::ops::range::RangeBounds<core::ops::range::RangeTo<@T>, \
+       @T>}::start_bound"
+      "core.ops.range.RangeTo.Insts.CoreOpsRangeRangeBounds.start_bound";
+    (* file: "Aeneas/Std/RangeBounds.lean", line: 191 *)
+    mk_fun "core::ops::range::{core::ops::range::RangeFrom<@Idx>}::contains"
+      "core.ops.range.RangeFrom.contains";
+    (* file: "Aeneas/Std/RangeBounds.lean", line: 213 *)
+    mk_fun
+      "core::ops::range::{core::ops::range::RangeInclusive<@Idx>}::contains"
+      "core.ops.range.RangeInclusive.contains";
     (* file: "Aeneas/Std/Core/Iter.lean", line: 660 *)
     mk_fun
       "core::ops::range::{core::ops::range::RangeInclusive<@Idx>}::is_empty"
@@ -1157,6 +1229,9 @@ let lean_builtin_funs =
     (* file: "Aeneas/Std/Core/Iter.lean", line: 655 *)
     mk_fun "core::ops::range::{core::ops::range::RangeInclusive<@Idx>}::new"
       "core.ops.range.RangeInclusive.new";
+    (* file: "Aeneas/Std/RangeBounds.lean", line: 202 *)
+    mk_fun "core::ops::range::{core::ops::range::RangeTo<@Idx>}::contains"
+      "core.ops.range.RangeTo.contains";
     (* file: "Aeneas/Std/Core/CoreOption.lean", line: 14 *)
     mk_fun "core::option::{core::option::Option<@T>}::expect"
       "core.option.Option.expect";
@@ -1651,6 +1726,9 @@ let lean_builtin_trait_decls =
     mk_trait_decl "core::ops::index::IndexMut" "core.ops.index.IndexMut"
       ~parent_clauses:[ "indexInst" ]
       ~methods:[ ("index_mut", "index_mut") ];
+    (* file: "Aeneas/Std/RangeBounds.lean", line: 42 *)
+    mk_trait_decl "core::ops::range::RangeBounds" "core.ops.range.RangeBounds"
+      ~methods:[ ("start_bound", "start_bound"); ("end_bound", "end_bound") ];
     (* file: "Aeneas/Std/Core/Ops.lean", line: 74 *)
     mk_trait_decl "core::ops::try_trait::FromResidual"
       "core.ops.try_trait.FromResidual"
@@ -1940,6 +2018,26 @@ let lean_builtin_trait_impls =
     mk_trait_impl "core::ops::index::IndexMut<alloc::vec::Vec<@T>, @T, @O>"
       "alloc.vec.Vec.IndexMut"
       ~keep_params:(Some [ true; true; false; true ]);
+    (* file: "Aeneas/Std/RangeBounds.lean", line: 90 *)
+    mk_trait_impl
+      "core::ops::range::RangeBounds<core::ops::range::Range<@T>, @T>"
+      "core.ops.range.Range.Insts.CoreOpsRangeRangeBounds";
+    (* file: "Aeneas/Std/RangeBounds.lean", line: 109 *)
+    mk_trait_impl
+      "core::ops::range::RangeBounds<core::ops::range::RangeFrom<@T>, @T>"
+      "core.ops.range.RangeFrom.Insts.CoreOpsRangeRangeBounds";
+    (* file: "Aeneas/Std/RangeBounds.lean", line: 147 *)
+    mk_trait_impl
+      "core::ops::range::RangeBounds<core::ops::range::RangeFull, @T>"
+      "core.ops.range.RangeFull.Insts.CoreOpsRangeRangeBounds";
+    (* file: "Aeneas/Std/RangeBounds.lean", line: 167 *)
+    mk_trait_impl
+      "core::ops::range::RangeBounds<core::ops::range::RangeInclusive<@T>, @T>"
+      "core.ops.range.RangeInclusive.Insts.CoreOpsRangeRangeBounds";
+    (* file: "Aeneas/Std/RangeBounds.lean", line: 128 *)
+    mk_trait_impl
+      "core::ops::range::RangeBounds<core::ops::range::RangeTo<@T>, @T>"
+      "core.ops.range.RangeTo.Insts.CoreOpsRangeRangeBounds";
     (* file: "Aeneas/Std/Slice.lean", line: 438 *)
     mk_trait_impl
       "core::slice::index::SliceIndex<core::ops::range::Range<usize>, [@T], \
