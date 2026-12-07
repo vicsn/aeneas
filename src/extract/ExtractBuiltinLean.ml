@@ -932,6 +932,9 @@ let lean_builtin_funs =
     mk_fun "core::mem::replace" "core.mem.replace" ~can_fail:false ~lift:false;
     (* file: "Aeneas/Std/Core/Core.lean", line: 60 *)
     mk_fun "core::mem::swap" "core.mem.swap" ~can_fail:false ~lift:false;
+    (* file: "Aeneas/Std/Scalar/AbsDiff.lean", line: 62 *)
+    mk_fun "core::num::{i128}::abs_diff" "core.num.I128.abs_diff"
+      ~can_fail:false;
     (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 696 *)
     mk_fun "core::num::{i128}::cast_unsigned" "core.num.I128.cast_unsigned";
     (* file: "Aeneas/Std/Scalar/WrappingOps/Shl.lean", line: 46 *)
@@ -940,6 +943,8 @@ let lean_builtin_funs =
     (* file: "Aeneas/Std/Scalar/WrappingOps/Shr.lean", line: 47 *)
     mk_fun "core::num::{i128}::wrapping_shr" "core.num.I128.wrapping_shr"
       ~can_fail:false;
+    (* file: "Aeneas/Std/Scalar/AbsDiff.lean", line: 53 *)
+    mk_fun "core::num::{i16}::abs_diff" "core.num.I16.abs_diff" ~can_fail:false;
     (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 678 *)
     mk_fun "core::num::{i16}::cast_unsigned" "core.num.I16.cast_unsigned";
     (* file: "Aeneas/Std/Scalar/WrappingOps/Shl.lean", line: 43 *)
@@ -948,6 +953,8 @@ let lean_builtin_funs =
     (* file: "Aeneas/Std/Scalar/WrappingOps/Shr.lean", line: 44 *)
     mk_fun "core::num::{i16}::wrapping_shr" "core.num.I16.wrapping_shr"
       ~can_fail:false;
+    (* file: "Aeneas/Std/Scalar/AbsDiff.lean", line: 56 *)
+    mk_fun "core::num::{i32}::abs_diff" "core.num.I32.abs_diff" ~can_fail:false;
     (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 684 *)
     mk_fun "core::num::{i32}::cast_unsigned" "core.num.I32.cast_unsigned";
     (* file: "Aeneas/Std/Scalar/WrappingOps/Shl.lean", line: 44 *)
@@ -956,6 +963,8 @@ let lean_builtin_funs =
     (* file: "Aeneas/Std/Scalar/WrappingOps/Shr.lean", line: 45 *)
     mk_fun "core::num::{i32}::wrapping_shr" "core.num.I32.wrapping_shr"
       ~can_fail:false;
+    (* file: "Aeneas/Std/Scalar/AbsDiff.lean", line: 59 *)
+    mk_fun "core::num::{i64}::abs_diff" "core.num.I64.abs_diff" ~can_fail:false;
     (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 690 *)
     mk_fun "core::num::{i64}::cast_unsigned" "core.num.I64.cast_unsigned";
     (* file: "Aeneas/Std/Scalar/WrappingOps/Shl.lean", line: 45 *)
@@ -964,6 +973,8 @@ let lean_builtin_funs =
     (* file: "Aeneas/Std/Scalar/WrappingOps/Shr.lean", line: 46 *)
     mk_fun "core::num::{i64}::wrapping_shr" "core.num.I64.wrapping_shr"
       ~can_fail:false;
+    (* file: "Aeneas/Std/Scalar/AbsDiff.lean", line: 50 *)
+    mk_fun "core::num::{i8}::abs_diff" "core.num.I8.abs_diff" ~can_fail:false;
     (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 672 *)
     mk_fun "core::num::{i8}::cast_unsigned" "core.num.I8.cast_unsigned";
     (* file: "Aeneas/Std/Scalar/WrappingOps/Shl.lean", line: 42 *)
@@ -972,6 +983,9 @@ let lean_builtin_funs =
     (* file: "Aeneas/Std/Scalar/WrappingOps/Shr.lean", line: 43 *)
     mk_fun "core::num::{i8}::wrapping_shr" "core.num.I8.wrapping_shr"
       ~can_fail:false;
+    (* file: "Aeneas/Std/Scalar/AbsDiff.lean", line: 65 *)
+    mk_fun "core::num::{isize}::abs_diff" "core.num.Isize.abs_diff"
+      ~can_fail:false;
     (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 702 *)
     mk_fun "core::num::{isize}::cast_unsigned" "core.num.Isize.cast_unsigned";
     (* file: "Aeneas/Std/Scalar/WrappingOps/Shl.lean", line: 47 *)
@@ -979,6 +993,9 @@ let lean_builtin_funs =
       ~can_fail:false;
     (* file: "Aeneas/Std/Scalar/WrappingOps/Shr.lean", line: 48 *)
     mk_fun "core::num::{isize}::wrapping_shr" "core.num.Isize.wrapping_shr"
+      ~can_fail:false;
+    (* file: "Aeneas/Std/Scalar/AbsDiff.lean", line: 44 *)
+    mk_fun "core::num::{u128}::abs_diff" "core.num.U128.abs_diff"
       ~can_fail:false;
     (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 693 *)
     mk_fun "core::num::{u128}::cast_signed" "core.num.U128.cast_signed";
@@ -994,6 +1011,8 @@ let lean_builtin_funs =
     (* file: "Aeneas/Std/Scalar/WrappingOps/Shr.lean", line: 41 *)
     mk_fun "core::num::{u128}::wrapping_shr" "core.num.U128.wrapping_shr"
       ~can_fail:false;
+    (* file: "Aeneas/Std/Scalar/AbsDiff.lean", line: 35 *)
+    mk_fun "core::num::{u16}::abs_diff" "core.num.U16.abs_diff" ~can_fail:false;
     (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 675 *)
     mk_fun "core::num::{u16}::cast_signed" "core.num.U16.cast_signed";
     (* file: "Aeneas/Std/Scalar/DivCeil.lean", line: 28 *)
@@ -1008,6 +1027,8 @@ let lean_builtin_funs =
     (* file: "Aeneas/Std/Scalar/WrappingOps/Shr.lean", line: 38 *)
     mk_fun "core::num::{u16}::wrapping_shr" "core.num.U16.wrapping_shr"
       ~can_fail:false;
+    (* file: "Aeneas/Std/Scalar/AbsDiff.lean", line: 38 *)
+    mk_fun "core::num::{u32}::abs_diff" "core.num.U32.abs_diff" ~can_fail:false;
     (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 681 *)
     mk_fun "core::num::{u32}::cast_signed" "core.num.U32.cast_signed";
     (* file: "Aeneas/Std/Scalar/DivCeil.lean", line: 31 *)
@@ -1022,6 +1043,8 @@ let lean_builtin_funs =
     (* file: "Aeneas/Std/Scalar/WrappingOps/Shr.lean", line: 39 *)
     mk_fun "core::num::{u32}::wrapping_shr" "core.num.U32.wrapping_shr"
       ~can_fail:false;
+    (* file: "Aeneas/Std/Scalar/AbsDiff.lean", line: 41 *)
+    mk_fun "core::num::{u64}::abs_diff" "core.num.U64.abs_diff" ~can_fail:false;
     (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 687 *)
     mk_fun "core::num::{u64}::cast_signed" "core.num.U64.cast_signed";
     (* file: "Aeneas/Std/Scalar/DivCeil.lean", line: 34 *)
@@ -1036,6 +1059,8 @@ let lean_builtin_funs =
     (* file: "Aeneas/Std/Scalar/WrappingOps/Shr.lean", line: 40 *)
     mk_fun "core::num::{u64}::wrapping_shr" "core.num.U64.wrapping_shr"
       ~can_fail:false;
+    (* file: "Aeneas/Std/Scalar/AbsDiff.lean", line: 32 *)
+    mk_fun "core::num::{u8}::abs_diff" "core.num.U8.abs_diff" ~can_fail:false;
     (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 669 *)
     mk_fun "core::num::{u8}::cast_signed" "core.num.U8.cast_signed";
     (* file: "Aeneas/Std/Scalar/DivCeil.lean", line: 25 *)
@@ -1049,6 +1074,9 @@ let lean_builtin_funs =
       ~can_fail:false;
     (* file: "Aeneas/Std/Scalar/WrappingOps/Shr.lean", line: 37 *)
     mk_fun "core::num::{u8}::wrapping_shr" "core.num.U8.wrapping_shr"
+      ~can_fail:false;
+    (* file: "Aeneas/Std/Scalar/AbsDiff.lean", line: 47 *)
+    mk_fun "core::num::{usize}::abs_diff" "core.num.Usize.abs_diff"
       ~can_fail:false;
     (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 699 *)
     mk_fun "core::num::{usize}::cast_signed" "core.num.Usize.cast_signed";

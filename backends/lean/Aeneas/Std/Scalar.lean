@@ -1,4 +1,5 @@
 module
+public import Aeneas.Std.Scalar.AbsDiff
 public import Aeneas.Std.Scalar.Bitwise
 public import Aeneas.Std.Scalar.BvComp
 public import Aeneas.Std.Scalar.Casts
