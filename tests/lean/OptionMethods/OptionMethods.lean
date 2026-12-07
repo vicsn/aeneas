@@ -352,4 +352,55 @@ def test_copied_example : Result Unit := do
 /- Unit test for [option_methods::test_copied_example] -/
 #guard (test_copied_example).reducesTo ()
 
+/-- [option_methods::filter_even::{closure}]
+    Source: 'tests/src/option-methods.rs', lines 157:13-157:28 -/
+@[reducible]
+def filter_even.closure := Unit
+
+/-- [option_methods::filter_even::{impl core::ops::function::FnOnce<(&'_0 i32,), bool> for option_methods::filter_even::{closure}}::call_once]:
+    Source: 'tests/src/option-methods.rs', lines 157:13-157:28 -/
+def
+  filter_even.closure.Insts.CoreOpsFunctionFnOnceTupleShared0I32Bool.call_once
+  (c : filter_even.closure) (tupled_args : Std.I32) : Result Bool := do
+  let i ← tupled_args % 2#i32
+  ok (i = 0#i32)
+
+/-- Trait implementation: [option_methods::filter_even::{impl core::ops::function::FnOnce<(&'_0 i32,), bool> for option_methods::filter_even::{closure}}]
+    Source: 'tests/src/option-methods.rs', lines 157:13-157:28 -/
+@[reducible]
+def filter_even.closure.Insts.CoreOpsFunctionFnOnceTupleShared0I32Bool :
+  core.ops.function.FnOnce filter_even.closure Std.I32 Bool := {
+  call_once :=
+    filter_even.closure.Insts.CoreOpsFunctionFnOnceTupleShared0I32Bool.call_once
+}
+
+/-- [option_methods::filter_even]:
+    Source: 'tests/src/option-methods.rs', lines 156:0-158:1
+    Visibility: public -/
+def filter_even (x : Option Std.I32) : Result (Option Std.I32) := do
+  core.option.Option.filter
+    filter_even.closure.Insts.CoreOpsFunctionFnOnceTupleShared0I32Bool x ()
+
+/-- [option_methods::test_filter_even]:
+    Source: 'tests/src/option-methods.rs', lines 161:0-165:1
+    Visibility: public -/
+def test_filter_even : Result Unit := do
+  let o ← filter_even none
+  let b := core.option.Option.is_none o
+  massert b
+  let o1 ← filter_even (some 3#i32)
+  let b1 := core.option.Option.is_none o1
+  massert b1
+  let o2 ← filter_even (some 4#i32)
+  let b2 ←
+    match o2 with
+    | none => ok false
+    | some i => match i with
+                | 4#iscalar => ok true
+                | _ => ok false
+  massert b2
+
+/- Unit test for [option_methods::test_filter_even] -/
+#guard (test_filter_even).reducesTo ()
+
 end option_methods

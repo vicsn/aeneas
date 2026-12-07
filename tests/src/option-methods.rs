@@ -152,6 +152,18 @@ pub fn test_copied_example() {
     assert!(copied_example(None).is_none());
 }
 
+/// The example of the documentation of `filter`, with a closure in place of `is_even`.
+pub fn filter_even(x: Option<i32>) -> Option<i32> {
+    x.filter(|n| *n % 2 == 0)
+}
+
+#[verify::test]
+pub fn test_filter_even() {
+    assert!(filter_even(None).is_none());
+    assert!(filter_even(Some(3)).is_none());
+    assert!(matches!(filter_even(Some(4)), Some(4)));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -167,5 +179,6 @@ mod tests {
         test_get_or_insert_with_some();
         test_unwrap_or_default_example();
         test_copied_example();
+        test_filter_even();
     }
 }

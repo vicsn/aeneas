@@ -110,4 +110,19 @@ theorem copied_example_spec (x : Option U32) : copied_example x ⦃ y => y = x �
   unfold copied_example
   step*
 
+/-! Proofs for the `Option::filter` example. -/
+
+attribute [local step_simps]
+  filter_even.closure.Insts.CoreOpsFunctionFnOnceTupleShared0I32Bool.call_once
+
+theorem filter_even_none : filter_even none ⦃ y => y = none ⦄ := by
+  unfold filter_even
+  step*
+
+/-- `filter` keeps an even payload, and drops an odd one. -/
+theorem filter_even_some (v : I32) :
+    filter_even (some v) ⦃ y => y = if v.val.tmod 2 = 0 then some v else none ⦄ := by
+  unfold filter_even
+  step*
+
 end option_methods

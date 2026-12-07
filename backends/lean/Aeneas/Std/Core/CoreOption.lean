@@ -311,4 +311,47 @@ theorem core.option.Option.unwrap_or_default.spec {T : Type _}
 def core.option.OptionShared0T.copied {T : Type _} (_copyInst : core.marker.Copy T) (x : Option T) :
   Option T := x
 
+/-- Model of `Option::filter` (<https://doc.rust-lang.org/std/option/enum.Option.html#method.filter>):
+    `some v` if the predicate holds on `v`, and `none` otherwise. -/
+@[expose, rust_fun "core::option::{core::option::Option<@T>}::filter"]
+def core.option.Option.filter {T P : Type _}
+  (fnOnceInst : core.ops.function.FnOnce P T Bool) (x : Option T) (predicate : P) :
+  Result (Option T) :=
+  match x with
+  | some v => do
+    let b ← fnOnceInst.call_once predicate v
+    if b then ok (some v) else ok none
+  | none => ok none
+
+@[simp, step_simps]
+theorem core.option.Option.filter_some {T P : Type _}
+  (fnOnceInst : core.ops.function.FnOnce P T Bool) (v : T) (predicate : P) :
+  core.option.Option.filter fnOnceInst (some v) predicate =
+    Std.bind (fnOnceInst.call_once predicate v) (fun b => if b then ok (some v) else ok none) :=
+  rfl
+
+@[simp, step_simps]
+theorem core.option.Option.filter_none {T P : Type _}
+  (fnOnceInst : core.ops.function.FnOnce P T Bool) (predicate : P) :
+  core.option.Option.filter fnOnceInst none predicate = ok none := rfl
+
+/-- Step spec for `Option::filter`: `post` is the postcondition of the predicate, which `step` can
+    infer with `+inferPost`. -/
+@[step]
+theorem core.option.Option.filter.spec {T P : Type _}
+  (fnOnceInst : core.ops.function.FnOnce P T Bool) (x : Option T) (predicate : P)
+  {post : T → Bool → Prop}
+  (hf : ∀ v, x = some v → fnOnceInst.call_once predicate v ⦃ post v ⦄) :
+  core.option.Option.filter fnOnceInst x predicate ⦃ y =>
+    match x with
+    | none => y = none
+    | some v => ∃ b, post v b ∧ y = if b then some v else none ⦄ := by
+  cases x with
+  | none => simp [core.option.Option.filter]
+  | some v =>
+    simp only [core.option.Option.filter]
+    apply WP.spec_bind (hf v rfl)
+    intro b h
+    cases b <;> simp [h]
+
 end Aeneas.Std
