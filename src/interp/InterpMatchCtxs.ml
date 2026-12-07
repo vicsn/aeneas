@@ -166,6 +166,7 @@ let compute_abs_borrows_loans_maps (span : Meta.span) (explore : abs -> bool)
       true loan_proj_to_abs proj abs.abs_id
   in
 
+  let frozen_loans = lazy (frozen_shared_loans ctx) in
   let explore_abs =
     object (self : 'self)
       inherit [_] iter_tavalue as super
@@ -226,6 +227,11 @@ let compute_abs_borrows_loans_maps (span : Meta.span) (explore : abs -> bool)
             (* Ignore the id of the borrow, if there is *)
             self#visit_tavalue (abs, pm) child
         | AEndedMutBorrow _ | AEndedSharedBorrow -> [%craise] span "Unreachable"
+
+      method! visit_VSharedBorrow _ bid _ =
+        (* Frozen loans are outside the set of abstractions to merge.
+           The borrow stays in its shared value; it is not a merge edge. *)
+        [%sanity_check] span (BorrowId.Set.mem bid (Lazy.force frozen_loans))
 
       method! visit_borrow_id _ _ = [%internal_error] span
       method! visit_loan_id (abs, pm) lid = register_loan_id abs pm lid
@@ -470,12 +476,26 @@ module MakeMatcher (M : PrimMatcher) : Matcher = struct
       ^ tavalue_to_string ~span:(Some M.span) ctx1 v1
       ^ "\n- ty1: " ^ ty_to_string ctx1 v1.ty];
 
-    (* Using ValuesUtils.value_has_borrows on purpose here: we want
-       to make explicit the fact that, though we have to pick
-       one of the two contexts (ctx0 here) to call value_has_borrows,
-       it doesn't matter here. *)
-    let value_has_borrows =
-      ValuesUtils.value_has_borrows (Some span) ctx0.type_ctx.type_infos
+    let can_match_shared_value ctx sv =
+      let frozen_loans = lazy (frozen_shared_loans ctx) in
+      let visitor =
+        object
+          inherit [_] iter_tvalue
+
+          method! visit_borrow_content _ =
+            function
+            | VSharedBorrow (bid, _)
+              when BorrowId.Set.mem bid (Lazy.force frozen_loans) -> ()
+            | _ -> raise Found
+
+          method! visit_symbolic_value _ v =
+            if symbolic_value_has_borrows (Some span) ctx v then raise Found
+        end
+      in
+      try
+        visitor#visit_tvalue () sv;
+        true
+      with Found -> false
     in
 
     let match_rec = match_tvalues ctx0 ctx1 in
@@ -547,10 +567,11 @@ module MakeMatcher (M : PrimMatcher) : Matcher = struct
         match (lc0, lc1) with
         | ASharedLoan (pm0, id0, sv0, av0), ASharedLoan (pm1, id1, sv1, av1) ->
             [%ldebug "shared loans"];
+            [%sanity_check_recover] M.recover M.span
+              (can_match_shared_value ctx0 sv0
+              && can_match_shared_value ctx1 sv1);
             let sv = match_rec sv0 sv1 in
             let av = match_arec av0 av1 in
-            [%sanity_check_recover] M.recover M.span
-              (not (value_has_borrows sv.value));
             M.match_ashared_loans match_rec ctx0 ctx1 v0.ty pm0 id0 sv0 av0
               v1.ty pm1 id1 sv1 av1 ty sv av
         | AMutLoan (pm0, id0, av0), AMutLoan (pm1, id1, av1) ->
