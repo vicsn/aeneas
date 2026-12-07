@@ -597,14 +597,16 @@ let extract_binop (span : Meta.span) (ctx : extraction_ctx)
   | (FStar | Lean), (BoolAnd | BoolOr)
   | Lean, BoolXor
   | ( Lean,
-      ( Div (OPanic, _)
-      | Rem (OPanic, _)
-      | Add (OPanic, _)
-      | Sub (OPanic, _)
-      | Mul (OPanic, _)
-      | Shl (OPanic, _, _)
-      | Shr (OPanic, _, _)
+      ( Div ((OPanic | OUB), _)
+      | Rem ((OPanic | OUB), _)
+      | Add ((OPanic | OUB), _)
+      | Sub ((OPanic | OUB), _)
+      | Mul ((OPanic | OUB), _)
+      | Shl ((OPanic | OUB), _, _)
+      | Shr ((OPanic | OUB), _, _)
       | BitXor _ | BitOr _ | BitAnd _ ) ) ->
+      (* An operation whose overflow is undefined behavior fails on overflow,
+         like the panicking operation *)
       let binop_str =
         match binop with
         | Eq _ -> "="
@@ -613,13 +615,13 @@ let extract_binop (span : Meta.span) (ctx : extraction_ctx)
         | Ne _ -> if backend () = Lean then "!=" else "<>"
         | Ge _ -> ">="
         | Gt _ -> ">"
-        | Div (OPanic, _) -> "/"
-        | Rem (OPanic, _) -> "%"
-        | Add (OPanic, _) -> "+"
-        | Sub (OPanic, _) -> "-"
-        | Mul (OPanic, _) -> "*"
-        | Shl (OPanic, _, _) -> "<<<"
-        | Shr (OPanic, _, _) -> ">>>"
+        | Div ((OPanic | OUB), _) -> "/"
+        | Rem ((OPanic | OUB), _) -> "%"
+        | Add ((OPanic | OUB), _) -> "+"
+        | Sub ((OPanic | OUB), _) -> "-"
+        | Mul ((OPanic | OUB), _) -> "*"
+        | Shl ((OPanic | OUB), _, _) -> "<<<"
+        | Shr ((OPanic | OUB), _, _) -> ">>>"
         | BitXor _ -> "^^^"
         | BitOr _ -> "|||"
         | BitAnd _ -> "&&&"

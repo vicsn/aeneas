@@ -48,8 +48,25 @@ def sum_two (v : Slice Std.U8) : Result Std.U8 := do
     ok (core.num.U8.wrapping_add a b)
   else ok 0#u8
 
+/-- [slice_patterns::first_last]:
+    Source: 'tests/src/slice-patterns.rs', lines 27:0-33:1
+    Visibility: public -/
+def first_last (v : Slice Std.U8) : Result Std.U8 := do
+  massert (((Slice.len v) = 0#usize) || (((Slice.len v) = 1#usize) ||
+    ((Slice.len v) >= 2#usize)))
+  if (Slice.len v) = 0#usize
+  then ok 0#u8
+  else
+    if (Slice.len v) = 1#usize
+    then Slice.index_usize v 0#usize
+    else
+      let x ← Slice.index_usize v 0#usize
+      let i ← (Slice.len v) - 1#usize
+      let y ← Slice.index_usize v i
+      ok (core.num.U8.wrapping_add x y)
+
 /-- [slice_patterns::set_singleton]:
-    Source: 'tests/src/slice-patterns.rs', lines 25:0-29:1
+    Source: 'tests/src/slice-patterns.rs', lines 35:0-39:1
     Visibility: public -/
 def set_singleton (s : Slice Std.U32) : Result (Slice Std.U32) := do
   if (Slice.len s) = 1#usize

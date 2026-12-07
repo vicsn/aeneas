@@ -42,8 +42,27 @@ Definition sum_two (v : slice u8) : result u8 :=
   else Ok 0%u8
 .
 
+(** [slice_patterns::first_last]:
+    Source: 'tests/src/slice-patterns.rs', lines 27:0-33:1
+    Visibility: public *)
+Definition first_last (v : slice u8) : result u8 :=
+  _ <-
+    massert (bool_or ((slice_len v) s= 0%usize) (bool_or ((slice_len v) s=
+      1%usize) ((slice_len v) s>= 2%usize)));
+  if (slice_len v) s= 0%usize
+  then Ok 0%u8
+  else
+    if (slice_len v) s= 1%usize
+    then slice_index_usize v 0%usize
+    else (
+      x <- slice_index_usize v 0%usize;
+      i <- usize_sub (slice_len v) 1%usize;
+      y <- slice_index_usize v i;
+      core_num_U8_wrapping_add x y)
+.
+
 (** [slice_patterns::set_singleton]:
-    Source: 'tests/src/slice-patterns.rs', lines 25:0-29:1
+    Source: 'tests/src/slice-patterns.rs', lines 35:0-39:1
     Visibility: public *)
 Definition set_singleton (s : slice u32) : result (slice u32) :=
   if (slice_len s) s= 1%usize then slice_update_usize s 0%usize 1%u32 else Ok s

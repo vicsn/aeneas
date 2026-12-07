@@ -22,6 +22,16 @@ pub fn sum_two(v: &[u8]) -> u8 {
     }
 }
 
+/// The index of the last element is computed with a subtraction whose
+/// overflow is undefined behavior.
+pub fn first_last(v: &[u8]) -> u8 {
+    match v {
+        [] => 0,
+        [x] => *x,
+        [x, .., y] => x.wrapping_add(*y),
+    }
+}
+
 pub fn set_singleton(s: &mut [u32]) {
     if let [x] = s {
         *x = 1;
