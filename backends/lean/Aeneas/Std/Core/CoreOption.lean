@@ -464,4 +464,62 @@ theorem core.option.Option.Insts.CoreCloneClone.clone.spec {T : Type _}
     intro v' h
     simp [h]
 
+/-- Model of `PartialEq::eq` for `Option<T>` (<https://doc.rust-lang.org/std/option/enum.Option.html#impl-PartialEq-for-Option%3CT%3E>):
+    `eq` on the payloads if both are `some`, `true` if both are `none`, and `false` otherwise. -/
+@[expose, rust_fun
+  "core::option::{core::cmp::PartialEq<core::option::Option<@T>, core::option::Option<@T>>}::eq"]
+def core.option.Option.Insts.CoreCmpPartialEqOption.eq {T : Type _}
+  (partialEqInst : core.cmp.PartialEq T T) (x y : Option T) : Result Bool :=
+  match x, y with
+  | some l, some r => partialEqInst.eq l r
+  | none, none => ok true
+  | _, _ => ok false
+
+@[simp, step_simps]
+theorem core.option.Option.Insts.CoreCmpPartialEqOption.eq_some_some {T : Type _}
+  (partialEqInst : core.cmp.PartialEq T T) (l r : T) :
+  core.option.Option.Insts.CoreCmpPartialEqOption.eq partialEqInst (some l) (some r) =
+    partialEqInst.eq l r := rfl
+
+@[simp, step_simps]
+theorem core.option.Option.Insts.CoreCmpPartialEqOption.eq_none_none {T : Type _}
+  (partialEqInst : core.cmp.PartialEq T T) :
+  core.option.Option.Insts.CoreCmpPartialEqOption.eq partialEqInst none none = ok true := rfl
+
+@[simp, step_simps]
+theorem core.option.Option.Insts.CoreCmpPartialEqOption.eq_some_none {T : Type _}
+  (partialEqInst : core.cmp.PartialEq T T) (l : T) :
+  core.option.Option.Insts.CoreCmpPartialEqOption.eq partialEqInst (some l) none = ok false := rfl
+
+@[simp, step_simps]
+theorem core.option.Option.Insts.CoreCmpPartialEqOption.eq_none_some {T : Type _}
+  (partialEqInst : core.cmp.PartialEq T T) (r : T) :
+  core.option.Option.Insts.CoreCmpPartialEqOption.eq partialEqInst none (some r) = ok false := rfl
+
+@[expose, reducible, rust_trait_impl
+  "core::cmp::PartialEq<core::option::Option<@T>, core::option::Option<@T>>"]
+def core.option.Option.Insts.CoreCmpPartialEqOption {T : Type _}
+  (partialEqInst : core.cmp.PartialEq T T) : core.cmp.PartialEq (Option T) (Option T) := {
+  eq := core.option.Option.Insts.CoreCmpPartialEqOption.eq partialEqInst
+}
+
+/-- Step spec for `PartialEq::eq` for `Option<T>`: if `eq` on `T` is equality, so is `eq` on `Option<T>`. -/
+@[step]
+theorem core.option.Option.Insts.CoreCmpPartialEqOption.eq.spec {T : Type _}
+  (partialEqInst : core.cmp.PartialEq T T) (x y : Option T)
+  (hEq : ∀ l r, x = some l → y = some r → partialEqInst.eq l r ⦃ b => b ↔ l = r ⦄) :
+  core.option.Option.Insts.CoreCmpPartialEqOption.eq partialEqInst x y ⦃ b => b ↔ x = y ⦄ := by
+  cases x <;> cases y <;> simp_all [core.option.Option.Insts.CoreCmpPartialEqOption.eq]
+
+/-- Step spec for `PartialEq::ne` for `Option<T>`, the default method: if `eq` on `T` is equality,
+    `ne` on `Option<T>` is inequality. -/
+@[step]
+theorem core.option.Option.Insts.CoreCmpPartialEqOption.ne.spec {T : Type _}
+  (partialEqInst : core.cmp.PartialEq T T) (x y : Option T)
+  (hEq : ∀ l r, x = some l → y = some r → partialEqInst.eq l r ⦃ b => b ↔ l = r ⦄) :
+  core.cmp.PartialEq.ne.trait_default
+    (core.option.Option.Insts.CoreCmpPartialEqOption partialEqInst) x y ⦃ b => b ↔ x ≠ y ⦄ :=
+  core.cmp.PartialEq.ne.trait_default.spec _ x y
+    (core.option.Option.Insts.CoreCmpPartialEqOption.eq.spec partialEqInst x y hEq)
+
 end Aeneas.Std

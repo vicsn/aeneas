@@ -542,4 +542,105 @@ def test_clone_from_scalar : Result Unit := do
 /- Unit test for [option_methods::test_clone_from_scalar] -/
 #guard (test_clone_from_scalar).reducesTo ()
 
+/-- [option_methods::eq_scalar]:
+    Source: 'tests/src/option-methods.rs', lines 219:0-221:1
+    Visibility: public -/
+def eq_scalar (x : Option Std.U32) (y : Option Std.U32) : Result Bool := do
+  core.option.Option.Insts.CoreCmpPartialEqOption.eq core.cmp.PartialEqU32 x y
+
+/-- [option_methods::test_eq_scalar]:
+    Source: 'tests/src/option-methods.rs', lines 224:0-230:1
+    Visibility: public -/
+def test_eq_scalar : Result Unit := do
+  let b ← eq_scalar (some 1#u32) (some 1#u32)
+  massert b
+  let b1 ← eq_scalar (some 1#u32) (some 2#u32)
+  massert (¬ b1)
+  let b2 ← eq_scalar (some 1#u32) none
+  massert (¬ b2)
+  let b3 ← eq_scalar none (some 1#u32)
+  massert (¬ b3)
+  let b4 ← eq_scalar none none
+  massert b4
+
+/- Unit test for [option_methods::test_eq_scalar] -/
+#guard (test_eq_scalar).reducesTo ()
+
+/-- [option_methods::ne_scalar]:
+    Source: 'tests/src/option-methods.rs', lines 233:0-235:1
+    Visibility: public -/
+def ne_scalar (x : Option Std.U32) (y : Option Std.U32) : Result Bool := do
+  core.cmp.PartialEq.ne.trait_default
+    (core.option.Option.Insts.CoreCmpPartialEqOption core.cmp.PartialEqU32) x y
+
+/-- [option_methods::test_ne_scalar]:
+    Source: 'tests/src/option-methods.rs', lines 238:0-243:1
+    Visibility: public -/
+def test_ne_scalar : Result Unit := do
+  let b ← ne_scalar (some 1#u32) (some 1#u32)
+  massert (¬ b)
+  let b1 ← ne_scalar (some 1#u32) (some 2#u32)
+  massert b1
+  let b2 ← ne_scalar none (some 1#u32)
+  massert b2
+  let b3 ← ne_scalar none none
+  massert (¬ b3)
+
+/- Unit test for [option_methods::test_ne_scalar] -/
+#guard (test_ne_scalar).reducesTo ()
+
+/-- [option_methods::filter_eq::{closure}]
+    Source: 'tests/src/option-methods.rs', lines 247:13-247:40 -/
+@[reducible]
+def filter_eq.closure := Option Std.U32
+
+/-- [option_methods::filter_eq::{impl core::ops::function::FnOnce<(&'_1 u32,), bool> for option_methods::filter_eq::{closure}<'_0>}::call_once]:
+    Source: 'tests/src/option-methods.rs', lines 247:13-247:40 -/
+def filter_eq.closure.Insts.CoreOpsFunctionFnOnceTupleShared1U32Bool.call_once
+  (c : filter_eq.closure) (tupled_args : Std.U32) : Result Bool := do
+  core.option.Option.Insts.CoreCmpPartialEqOption.eq core.cmp.PartialEqU32 c
+    (some tupled_args)
+
+/-- Trait implementation: [option_methods::filter_eq::{impl core::ops::function::FnOnce<(&'_1 u32,), bool> for option_methods::filter_eq::{closure}<'_0>}]
+    Source: 'tests/src/option-methods.rs', lines 247:13-247:40 -/
+@[reducible]
+def filter_eq.closure.Insts.CoreOpsFunctionFnOnceTupleShared1U32Bool :
+  core.ops.function.FnOnce filter_eq.closure Std.U32 Bool := {
+  call_once :=
+    filter_eq.closure.Insts.CoreOpsFunctionFnOnceTupleShared1U32Bool.call_once
+}
+
+/-- [option_methods::filter_eq]:
+    Source: 'tests/src/option-methods.rs', lines 246:0-248:1
+    Visibility: public -/
+def filter_eq
+  (d : Option Std.U32) (w : Option Std.U32) : Result (Option Std.U32) := do
+  core.option.Option.filter
+    filter_eq.closure.Insts.CoreOpsFunctionFnOnceTupleShared1U32Bool d w
+
+/-- [option_methods::test_filter_eq]:
+    Source: 'tests/src/option-methods.rs', lines 251:0-256:1
+    Visibility: public -/
+def test_filter_eq : Result Unit := do
+  let o ← filter_eq (some 1#u32) (some 1#u32)
+  let b ←
+    match o with
+    | none => ok false
+    | some i => match i with
+                | 1#uscalar => ok true
+                | _ => ok false
+  massert b
+  let o1 ← filter_eq (some 1#u32) (some 2#u32)
+  let b1 := core.option.Option.is_none o1
+  massert b1
+  let o2 ← filter_eq (some 1#u32) none
+  let b2 := core.option.Option.is_none o2
+  massert b2
+  let o3 ← filter_eq none (some 1#u32)
+  let b3 := core.option.Option.is_none o3
+  massert b3
+
+/- Unit test for [option_methods::test_filter_eq] -/
+#guard (test_filter_eq).reducesTo ()
+
 end option_methods

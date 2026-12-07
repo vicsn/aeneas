@@ -215,6 +215,46 @@ pub fn test_clone_from_scalar() {
     assert!(matches!(x, Some(3)));
 }
 
+/// `==` on options.
+pub fn eq_scalar(x: Option<u32>, y: Option<u32>) -> bool {
+    x == y
+}
+
+#[verify::test]
+pub fn test_eq_scalar() {
+    assert!(eq_scalar(Some(1), Some(1)));
+    assert!(!eq_scalar(Some(1), Some(2)));
+    assert!(!eq_scalar(Some(1), None));
+    assert!(!eq_scalar(None, Some(1)));
+    assert!(eq_scalar(None, None));
+}
+
+/// `!=` on options: the default method of `PartialEq`.
+pub fn ne_scalar(x: Option<u32>, y: Option<u32>) -> bool {
+    x != y
+}
+
+#[verify::test]
+pub fn test_ne_scalar() {
+    assert!(!ne_scalar(Some(1), Some(1)));
+    assert!(ne_scalar(Some(1), Some(2)));
+    assert!(ne_scalar(None, Some(1)));
+    assert!(!ne_scalar(None, None));
+}
+
+/// `filter` with `==` on options in the predicate.
+pub fn filter_eq(d: Option<u32>, w: Option<u32>) -> Option<u32> {
+    d.filter(|digest| w == Some(*digest))
+}
+
+#[verify::test]
+pub fn test_filter_eq() {
+    assert!(matches!(filter_eq(Some(1), Some(1)), Some(1)));
+    assert!(filter_eq(Some(1), Some(2)).is_none());
+    assert!(filter_eq(Some(1), None).is_none());
+    assert!(filter_eq(None, Some(1)).is_none());
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -235,5 +275,8 @@ mod tests {
         test_clone_scalar();
         test_clone_pair();
         test_clone_from_scalar();
+        test_eq_scalar();
+        test_ne_scalar();
+        test_filter_eq();
     }
 }

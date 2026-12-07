@@ -1101,6 +1101,11 @@ let lean_builtin_funs =
     mk_fun
       "core::option::{core::clone::Clone<core::option::Option<@T>>}::clone_from"
       "core.option.Option.Insts.CoreCloneClone.clone_from";
+    (* file: "Aeneas/Std/Core/CoreOption.lean", line: 469 *)
+    mk_fun
+      "core::option::{core::cmp::PartialEq<core::option::Option<@T>, \
+       core::option::Option<@T>>}::eq"
+      "core.option.Option.Insts.CoreCmpPartialEqOption.eq";
     (* file: "Aeneas/Std/Core/CoreOption.lean", line: 310 *)
     mk_fun "core::option::{core::option::Option<&'0 @T>}::copied"
       "core.option.OptionShared0T.copied" ~can_fail:false ~lift:false;
@@ -1699,6 +1704,10 @@ let lean_builtin_trait_impls =
       ~keep_params:(Some [ true; true; false; false ]);
     (* file: "Aeneas/Std/Core/Cmp.lean", line: 240 *)
     mk_trait_impl "core::cmp::PartialEq<bool, bool>" "core.cmp.PartialEqBool";
+    (* file: "Aeneas/Std/Core/CoreOption.lean", line: 499 *)
+    mk_trait_impl
+      "core::cmp::PartialEq<core::option::Option<@T>, core::option::Option<@T>>"
+      "core.option.Option.Insts.CoreCmpPartialEqOption";
     (* file: "Aeneas/Std/Core/Cmp.lean", line: 287 *)
     mk_trait_impl "core::cmp::PartialOrd<&'a @A, &'b @B>"
       "core.cmp.PartialOrdShared";

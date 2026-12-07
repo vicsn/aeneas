@@ -178,4 +178,27 @@ theorem clone_from_scalar_none (y : Option U32) : clone_from_scalar none y ⦃ z
   unfold clone_from_scalar
   cases y <;> step*
 
+/-! Proofs for the `PartialEq` examples. -/
+
+theorem eq_scalar_spec (x y : Option U32) : eq_scalar x y ⦃ b => b ↔ x = y ⦄ := by
+  unfold eq_scalar
+  step*
+
+theorem ne_scalar_spec (x y : Option U32) : ne_scalar x y ⦃ b => b ↔ x ≠ y ⦄ := by
+  unfold ne_scalar
+  step*
+
+attribute [local step_simps]
+  filter_eq.closure.Insts.CoreOpsFunctionFnOnceTupleShared1U32Bool.call_once
+
+/-- `filter` with `==`: the payload is kept if it is the one of `w`. -/
+theorem filter_eq_some (v : U32) (w : Option U32) :
+    filter_eq (some v) w ⦃ y => y = if w = some v then some v else none ⦄ := by
+  unfold filter_eq
+  step*
+
+theorem filter_eq_none (w : Option U32) : filter_eq none w ⦃ y => y = none ⦄ := by
+  unfold filter_eq
+  step*
+
 end option_methods
