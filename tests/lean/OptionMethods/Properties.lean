@@ -104,4 +104,10 @@ theorem unwrap_or_default_example_some (v : U32) :
   unfold unwrap_or_default_example
   step*
 
+/-! Proofs for the `Option::copied` example. -/
+
+theorem copied_example_spec (x : Option U32) : copied_example x ⦃ y => y = x ⦄ := by
+  unfold copied_example
+  step*
+
 end option_methods

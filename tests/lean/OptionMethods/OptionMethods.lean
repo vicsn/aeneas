@@ -327,4 +327,29 @@ def test_unwrap_or_default_example : Result Unit := do
 /- Unit test for [option_methods::test_unwrap_or_default_example] -/
 #guard (test_unwrap_or_default_example).reducesTo ()
 
+/-- [option_methods::copied_example]:
+    Source: 'tests/src/option-methods.rs', lines 144:0-146:1
+    Visibility: public -/
+def copied_example (opt_x : Option Std.U32) : Result (Option Std.U32) := do
+  ok (core.option.OptionShared0T.copied core.marker.CopyU32 opt_x)
+
+/-- [option_methods::test_copied_example]:
+    Source: 'tests/src/option-methods.rs', lines 149:0-153:1
+    Visibility: public -/
+def test_copied_example : Result Unit := do
+  let o ← copied_example (some 12#u32)
+  let b ←
+    match o with
+    | none => ok false
+    | some i => match i with
+                | 12#uscalar => ok true
+                | _ => ok false
+  massert b
+  let o1 ← copied_example none
+  let b1 := core.option.Option.is_none o1
+  massert b1
+
+/- Unit test for [option_methods::test_copied_example] -/
+#guard (test_copied_example).reducesTo ()
+
 end option_methods

@@ -1094,6 +1094,9 @@ let lean_builtin_funs =
     (* file: "Aeneas/Std/Core/Iter.lean", line: 655 *)
     mk_fun "core::ops::range::{core::ops::range::RangeInclusive<@Idx>}::new"
       "core.ops.range.RangeInclusive.new";
+    (* file: "Aeneas/Std/Core/CoreOption.lean", line: 310 *)
+    mk_fun "core::option::{core::option::Option<&'0 @T>}::copied"
+      "core.option.OptionShared0T.copied" ~can_fail:false ~lift:false;
     (* file: "Aeneas/Std/Core/CoreOption.lean", line: 183 *)
     mk_fun "core::option::{core::option::Option<@T>}::as_deref_mut"
       "core.option.Option.as_deref_mut";

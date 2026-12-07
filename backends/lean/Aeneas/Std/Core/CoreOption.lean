@@ -303,4 +303,12 @@ theorem core.option.Option.unwrap_or_default.spec {T : Type _}
   | some a => simp [core.option.Option.unwrap_or_default]
   | none => exact hd rfl
 
+/-- Model of `Option::copied` (<https://doc.rust-lang.org/std/option/enum.Option.html#method.copied>).
+    A shared borrow `&T` is `T` in the extracted code, so `Option<&T>` is `Option T`, and the
+    model is the identity: `copied` copies the payload without calling `clone`. Like `as_ref`, it
+    is pure and in `step_simps`. -/
+@[expose, simp, step_simps, rust_fun "core::option::{core::option::Option<&'0 @T>}::copied" -canFail -lift]
+def core.option.OptionShared0T.copied {T : Type _} (_copyInst : core.marker.Copy T) (x : Option T) :
+  Option T := x
+
 end Aeneas.Std

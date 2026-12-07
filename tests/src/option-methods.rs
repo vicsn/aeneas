@@ -140,6 +140,18 @@ pub fn test_unwrap_or_default_example() {
     assert!(unwrap_or_default_example(Some(12)) == 12);
 }
 
+/// The example of the documentation of `copied`.
+pub fn copied_example(opt_x: Option<&u32>) -> Option<u32> {
+    opt_x.copied()
+}
+
+#[verify::test]
+pub fn test_copied_example() {
+    let x = 12;
+    assert!(matches!(copied_example(Some(&x)), Some(12)));
+    assert!(copied_example(None).is_none());
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -154,5 +166,6 @@ mod tests {
         test_get_or_insert_with_example();
         test_get_or_insert_with_some();
         test_unwrap_or_default_example();
+        test_copied_example();
     }
 }

@@ -18,19 +18,7 @@ set_option maxHeartbeats 1000000
 /- You can set the `maxRecDepth` value with the `-max-recdepth` CLI option -/
 set_option maxRecDepth 2048
 
-/- You can remove the following line by using the CLI option `-all-computable`: -/
-noncomputable section
-
 namespace iter_adapters
-
-/-- [core::option::{core::option::Option<&'_0 T>}::copied]:
-    Source: '/rustc/library/core/src/option.rs', lines 2135:4-2137:16
-    Name pattern: [core::option::{core::option::Option<&'0 @T>}::copied]
-    Visibility: public -/
-@[rust_fun "core::option::{core::option::Option<&'0 @T>}::copied"]
-axiom core.option.OptionShared0T.copied
-  {T : Type _} (markerCopyInst : core.marker.Copy T) :
-  Option T → Result (Option T)
 
 /-- Trait implementation: [core::slice::iter::{impl core::iter::traits::double_ended::DoubleEndedIterator<&'_ T> for core::slice::iter::Iter<'a, T>}]
     Source: '/rustc/library/core/src/slice/iter/macros.rs', lines 431:8-431:56; this code is generated from a macro invocation at: '/rustc/library/core/src/slice/iter.rs', lines 140:0-148:2
@@ -1298,7 +1286,7 @@ def take_while_lt_ten (v : Slice Std.U32) : Result (Option Std.U32) := do
       (core.iter.traits.iterator.IteratorSliceIter Std.U32)
       take_while_lt_ten.closure.Insts.CoreOpsFunctionFnMutTupleShared2Shared1U32Bool
       it
-  core.option.OptionShared0T.copied core.marker.CopyU32 o
+  ok (core.option.OptionShared0T.copied core.marker.CopyU32 o)
 
 /-- [iter_adapters::take_while_twice::{closure}]
     Source: 'tests/src/iter_adapters.rs', lines 403:37-403:49 -/
@@ -1362,13 +1350,13 @@ def take_while_twice
       (core.iter.traits.iterator.IteratorSliceIter Std.U32)
       take_while_twice.closure.Insts.CoreOpsFunctionFnMutTupleShared2Shared1U32Bool
       it
-  let a ← core.option.OptionShared0T.copied core.marker.CopyU32 o
+  let a := core.option.OptionShared0T.copied core.marker.CopyU32 o
   let (o1, _) ←
     core.iter.adapters.take_while.TakeWhile.Insts.CoreIterTraitsIteratorIterator.next
       (core.iter.traits.iterator.IteratorSliceIter Std.U32)
       take_while_twice.closure.Insts.CoreOpsFunctionFnMutTupleShared2Shared1U32Bool
       it1
-  let b ← core.option.OptionShared0T.copied core.marker.CopyU32 o1
+  let b := core.option.OptionShared0T.copied core.marker.CopyU32 o1
   ok (a, b)
 
 /-- [iter_adapters::test_rev_slice]:
