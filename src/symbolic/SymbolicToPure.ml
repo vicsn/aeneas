@@ -221,7 +221,26 @@ let translate_trait_decl (ctx : Contexts.decls_ctx) (trait_decl : A.trait_decl)
     match_name_find_opt ctx trait_decl.item_meta.name
       (ExtractBuiltin.builtin_trait_decls_map ())
   in
-  if (not (T.AssocTypeId.Map.is_empty types)) && builtin_info = None then
+  (* We do not support associated types with parameters (GATs) or implied
+     clauses: we ignore them rather than the whole trait declaration. The items
+     which refer to such a type fail to translate on their own. *)
+  let types =
+    List.filter_map
+      (fun ((type_id, t) : T.AssocTypeId.id * A.trait_assoc_ty T.binder) ->
+        let ignore (reason : string) =
+          [%save_error] span
+            ("Ignoring the associated type '" ^ t.binder_value.name
+           ^ "' of the trait '" ^ name ^ "': Aeneas can not extract " ^ reason);
+          None
+        in
+        if t.binder_params <> TypesUtils.empty_generic_params then
+          ignore "trait associated types with parameters"
+        else if t.binder_value.implied_clauses <> [] then
+          ignore "trait associated types with implied trait clauses"
+        else Some (type_id, t.binder_value.name))
+      (T.AssocTypeId.Map.to_list types)
+  in
+  if types <> [] && builtin_info = None then
     (* Most associated types are removed by Charon's `--remove-associated-types`. *)
     [%warn] span
       ("Found an associated type in a trait declaration; trait associated \
@@ -232,18 +251,6 @@ let translate_trait_decl (ctx : Contexts.decls_ctx) (trait_decl : A.trait_decl)
      ^ Errors.span_to_string span
       ^ Contexts.compute_local_uses_error_message ctx
           (IdTraitDecl trait_decl.def_id));
-  let types =
-    List.map
-      (fun ((type_id, t) : T.AssocTypeId.id * A.trait_assoc_ty T.binder) ->
-        [%cassert] span
-          (t.binder_params = TypesUtils.empty_generic_params)
-          "Can not extract trait associated types with parameters";
-        let t = t.binder_value in
-        [%cassert] span (t.implied_clauses = [])
-          "Can not extract trait associated types with implied trait clauses";
-        (type_id, t.name))
-      (T.AssocTypeId.Map.to_list types)
-  in
   let consts =
     List.map
       (fun ((const_id, c) : T.AssocConstId.id * A.trait_assoc_const) ->

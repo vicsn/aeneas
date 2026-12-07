@@ -184,7 +184,8 @@ let rec translate_sty (span : Meta.span option) (ty : T.ty) : ty =
       let trait_ref = translate_strait_ref span trait_ref in
       [%cassert_opt_span] span
         (generics = TypesUtils.empty_generic_args)
-        "Unimplemented";
+        "Generic associated types (associated types with parameters) are not \
+         supported";
       TTraitType (trait_ref, type_name)
   | TFnDef _ | TFnPtr _ ->
       [%craise_opt_span] span "Arrow types are not supported yet"
@@ -391,7 +392,8 @@ let rec translate_fwd_ty (span : Meta.span option) (decls_ctx : C.decls_ctx)
   | TTraitType (trait_ref, type_name, generics) ->
       [%cassert_opt_span] span
         (generics = TypesUtils.empty_generic_args)
-        "Unimplemented";
+        "Generic associated types (associated types with parameters) are not \
+         supported";
       let trait_ref = translate_fwd_trait_ref span decls_ctx trait_ref in
       TTraitType (trait_ref, type_name)
   | TFnDef { binder_regions; binder_value = { kind; generics }; _ } -> (
@@ -534,7 +536,8 @@ and compute_back_ty_num_levels (span : Meta.span option)
           (TypesUtils.trait_ref_kind_is_local_clause_or_builtin trait_ref.kind);
         [%cassert_opt_span] span
           (generics = TypesUtils.empty_generic_args)
-          "Unimplemented";
+          "Generic associated types (associated types with parameters) are not \
+           supported";
         save_count outer_regions
     | TFnDef _ | TFnPtr _ ->
         [%craise_opt_span] span "Arrow types are not supported yet"
@@ -669,7 +672,8 @@ and translate_back_ty_aux (span : Meta.span option) (decls_ctx : C.decls_ctx)
           (TypesUtils.trait_ref_kind_is_local_clause_or_builtin trait_ref.kind);
         [%cassert_opt_span] span
           (generics = TypesUtils.empty_generic_args)
-          "Unimplemented";
+          "Generic associated types (associated types with parameters) are not \
+           supported";
         stop outer_regions ty
     | TFnDef _ | TFnPtr _ ->
         [%craise_opt_span] span "Arrow types are not supported yet"
