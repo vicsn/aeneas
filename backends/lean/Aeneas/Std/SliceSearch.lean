@@ -136,4 +136,62 @@ theorem core.slice.Slice.binary_search_by.spec {T F : Type _}
           · subst hkb; exact hgt
           · exact (hmono base k hb hk (by scalar_tac)).1 hgt
 
+/-! # `slice::binary_search` -/
+
+/-- The closure `|p| p.cmp(x)` of `slice::binary_search`: its state is `x`. -/
+@[expose]
+def core.slice.Slice.binary_search.closure {T : Type _} (inst : core.cmp.Ord T) :
+    core.ops.function.FnMut T T Ordering := {
+  FnOnceInst := { call_once := fun x p => inst.cmp p x }
+  call_mut := fun x p => do
+    let o ← inst.cmp p x
+    ok (o, x)
+}
+
+/-- Model of `slice::binary_search`
+    (<https://doc.rust-lang.org/std/primitive.slice.html#method.binary_search>): as in Rust,
+    `binary_search_by` with the comparator `|p| p.cmp(x)`. -/
+@[expose, rust_fun "core::slice::{[@T]}::binary_search"]
+def core.slice.Slice.binary_search {T : Type _} (inst : core.cmp.Ord T) (s : Slice T) (x : T) :
+    Result (core.result.Result Usize Usize) :=
+  core.slice.Slice.binary_search_by (core.slice.Slice.binary_search.closure inst) s x
+
+/-- `core::slice::{[@T]}::binary_search`, for an `Ord` instance whose `cmp` is a lawful
+    comparison `cmp`, on a strictly sorted slice: `Ok i` iff `s[i] = x`, and `Err i` is the
+    index where `x` can be inserted. -/
+@[step]
+theorem core.slice.Slice.binary_search.spec {T : Type _} (inst : core.cmp.Ord T)
+    (cmp : T → T → Ordering) [_root_.Std.TransCmp cmp] [_root_.Std.LawfulEqCmp cmp]
+    (hcmp : ∀ a b, inst.cmp a b = ok (cmp a b)) (s : Slice T) (x : T)
+    (hsorted : ∀ i j (hi : i < s.length) (hj : j < s.length), i < j →
+      cmp s.val[i] s.val[j] = .lt) :
+    core.slice.Slice.binary_search inst s x ⦃ r => match r with
+      | .Ok i => ∃ (h : i.val < s.length), s.val[i.val] = x
+      | .Err i => i.val ≤ s.length ∧ x ∉ s.val ∧
+        (∀ k (hk : k < s.length), k < i.val → cmp s.val[k] x = .lt) ∧
+        (∀ k (hk : k < s.length), i.val ≤ k → cmp s.val[k] x = .gt) ⦄ := by
+  unfold binary_search
+  apply WP.spec_mono (binary_search_by.spec _ s x (fun y => cmp y x)
+    (by intro y _; simp [binary_search.closure, hcmp]) ?_)
+  · rintro (i | i) h
+    · obtain ⟨hi, h⟩ := h
+      exact ⟨hi, _root_.Std.LawfulEqCmp.eq_of_compare h⟩
+    · obtain ⟨hi, hlt, hgt⟩ := h
+      refine ⟨hi, ?_, hlt, hgt⟩
+      intro hmem
+      obtain ⟨k, hk, hkx⟩ := List.getElem_of_mem hmem
+      by_cases hki : k < i.val
+      · have := hlt k hk hki
+        simp [hkx, _root_.Std.ReflCmp.compare_self] at this
+      · have := hgt k hk (by scalar_tac)
+        simp [hkx, _root_.Std.ReflCmp.compare_self] at this
+  · intro i j hi hj hij
+    have hij' := hsorted i j hi hj hij
+    constructor
+    · intro h
+      rw [_root_.Std.OrientedCmp.gt_iff_lt] at h ⊢
+      exact _root_.Std.TransCmp.lt_trans h hij'
+    · intro h
+      exact _root_.Std.TransCmp.lt_trans hij' h
+
 end Aeneas.Std
