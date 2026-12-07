@@ -352,6 +352,32 @@ let make_subst_from_generics_for_trait (params : generic_params)
   let tr_subst = make_trait_subst params.trait_clauses args.trait_refs in
   { ty_subst; cg_subst; tr_subst; tr_self }
 
+(** Check whether generic arguments are the generic parameters themselves, in
+    the same order *)
+let generic_args_are_identity (params : generic_params) (args : generic_args) :
+    bool =
+  let for_all2 f l0 l1 =
+    List.length l0 = List.length l1 && List.for_all2 f l0 l1
+  in
+  for_all2
+    (fun (p : type_param) (ty : ty) ->
+      match ty with
+      | TVar (Free id) -> id = p.index
+      | _ -> false)
+    params.types args.types
+  && for_all2
+       (fun (p : const_generic_param) (cg : const_generic) ->
+         match cg with
+         | CgVar (Free id) -> id = p.index
+         | _ -> false)
+       params.const_generics args.const_generics
+  && for_all2
+       (fun (p : trait_param) (tr : trait_ref) ->
+         match tr.trait_id with
+         | Clause (Free id) -> id = p.clause_id
+         | _ -> false)
+       params.trait_clauses args.trait_refs
+
 let make_subst_from_generics (params : generic_params) (args : generic_args) :
     subst =
   make_subst_from_generics_for_trait params

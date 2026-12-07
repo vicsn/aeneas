@@ -1450,6 +1450,14 @@ let fun_decl_kind_to_qualif (kind : decl_kind) : string option =
       | Declared -> Some "axiom")
   | HOL4 -> None
 
+(** If [true], we prove the monotonicity of the recursive Lean definitions with
+    the [aeneas_monotonicity] tactic rather than with the default one.
+
+    The default tactic fails when a recursive call is an argument of a function
+    which is not known to be monotone, for instance in a trait instance given to
+    a generic function. [aeneas_monotonicity] unfolds such functions. *)
+let use_monotonicity_tactic : bool ref = ref false
+
 (** Compute the qualifier to add after the definition. *)
 let fun_decl_kind_to_post_qualif (kind : decl_kind) : string option =
   match backend () with
@@ -1458,7 +1466,9 @@ let fun_decl_kind_to_post_qualif (kind : decl_kind) : string option =
       match kind with
       | SingleNonRec | Builtin | Declared -> None
       | SingleRec | MutRecFirst | MutRecInner | MutRecLast ->
-          Some "partial_fixpoint")
+          if !use_monotonicity_tactic then
+            Some "partial_fixpoint monotonicity by aeneas_monotonicity"
+          else Some "partial_fixpoint")
 
 (** The type of types.
 

@@ -1108,6 +1108,97 @@ let export_trait_impl (fmt : Format.formatter) (_config : gen_config)
     Extract.extract_trait_impl ctx fmt ~is_rec trait_impl;
     EmitJson.record_trait_impl_if_enabled ctx trait_impl)
 
+(** The declarations of a translated function, with its loops *)
+let pure_fun_translation_decls (f : pure_fun_translation) : Pure.fun_decl list =
+  List.append (f.loops @ f.bodies) [ f.f ]
+
+(** Compute the methods of trait implementations which refer to their own
+    implementation, for instance because they call a generic function bounded by
+    the implemented trait on [self].
+
+    Charon ignores the references from a method to its implementation when
+    ordering the declarations: such a method is ordered before its
+    implementation. We extract it as a recursive function, where the
+    implementation is replaced by a structure literal which refers to the method
+    itself (see {!ExtractTypes.inlined_trait_impls}).
+
+    We ignore the implementations whose fields refer to the implementation
+    itself (for instance through a default method): we could not print their
+    structure literal. *)
+let compute_self_referencing_methods (ctx : gen_ctx) :
+    Pure.trait_impl_id FunDeclId.TreeMap.t =
+  let refers_to (impl : Pure.trait_impl) =
+    object
+      inherit [_] Pure.iter_expr as super
+
+      method! visit_TraitImpl found id generics =
+        if
+          id = impl.def_id
+          && PureUtils.generic_args_are_identity impl.generics generics
+        then found := true
+        else super#visit_TraitImpl found id generics
+    end
+  in
+  let impl_refers_to_itself (impl : Pure.trait_impl) : bool =
+    let found = ref false in
+    let visitor = refers_to impl in
+    List.iter (visitor#visit_trait_ref found) impl.parent_trait_refs;
+    List.iter (fun (_, _, ty) -> visitor#visit_ty found ty) impl.types;
+    List.iter
+      (fun (_, _, (gref : Pure.global_decl_ref)) ->
+        visitor#visit_generic_args found gref.global_generics)
+      impl.consts;
+    List.iter
+      (fun (_, _, (fn : Pure.fun_decl_ref Pure.binder)) ->
+        visitor#visit_generic_args found fn.binder_value.fun_generics)
+      impl.methods;
+    !found
+  in
+  let fun_refers_to (impl : Pure.trait_impl) (f : pure_fun_translation) : bool =
+    let found = ref false in
+    let visitor = refers_to impl in
+    List.iter
+      (fun (d : Pure.fun_decl) ->
+        Option.iter
+          (fun (body : Pure.fun_body) -> visitor#visit_texpr found body.body)
+          d.body)
+      (pure_fun_translation_decls f);
+    !found
+  in
+  TraitImplId.Map.fold
+    (fun id (impl : Pure.trait_impl) methods ->
+      if trait_impl_is_builtin ctx id || impl_refers_to_itself impl then methods
+      else
+        List.fold_left
+          (fun methods (_, _, (fn : Pure.fun_decl_ref Pure.binder)) ->
+            let fid = fn.binder_value.fun_id in
+            match ExtractBase.ctx_lookup_fun_decl_info ctx fid with
+            | Some f when fun_refers_to impl f ->
+                FunDeclId.TreeMap.add fid id methods
+            | _ -> methods)
+          methods impl.methods)
+    ctx.trans_trait_impls FunDeclId.TreeMap.empty
+
+(** Check whether a translated function calls one of the given functions *)
+let pure_fun_calls (ids : FunDeclId.TreeSet.t) (f : pure_fun_translation) : bool
+    =
+  let found = ref false in
+  let visitor =
+    object
+      inherit [_] Pure.iter_expr
+
+      method! visit_fun_decl_id found id =
+        if FunDeclId.TreeSet.mem id ids then found := true
+    end
+  in
+  List.iter
+    (fun (d : Pure.fun_decl) ->
+      Option.iter
+        (fun (body : Pure.fun_body) -> visitor#visit_texpr found body.body)
+        d.body)
+    (pure_fun_translation_decls f);
+  !found
+
 (** A generic utility to generate the extracted definitions: as we may want to
     split the definitions between different files (or not), we can control what
     is precisely extracted. *)
@@ -1128,6 +1219,108 @@ let extract_definitions (fmt : Format.formatter) (config : gen_config)
     export_trait_decl fmt config ctx id false true
   in
   let export_trait_impl ~is_rec = export_trait_impl fmt config ctx ~is_rec in
+
+  (* The methods which refer to their own trait implementation, and the
+     functions which call them, must be extracted after the other methods of
+     the implementation, in a recursive group where the implementation is
+     replaced by a structure literal: we postpone their extraction until we
+     reach the implementation. See {!compute_self_referencing_methods}. *)
+  let self_referencing_methods =
+    if
+      Config.backend () = Lean
+      && config.extract_fun_decls && config.extract_trait_impls
+      && config.extract_transparent
+    then compute_self_referencing_methods ctx
+    else FunDeclId.TreeMap.empty
+  in
+  (* The postponed functions, in the order in which we found them *)
+  let postponed : (TraitImplId.id * pure_fun_translation list) list ref =
+    ref []
+  in
+  let postponed_ids : TraitImplId.id FunDeclId.TreeMap.t ref =
+    ref FunDeclId.TreeMap.empty
+  in
+  (* Postpone a group of functions if necessary. Returns [true] if we did. *)
+  let postpone_functions_group (pure_funs : pure_fun_translation list) : bool =
+    let impl =
+      List.find_map
+        (fun (f : pure_fun_translation) ->
+          FunDeclId.TreeMap.find_opt f.f.def_id self_referencing_methods)
+        pure_funs
+    in
+    (* The functions which call a postponed function must be postponed as well *)
+    let impl =
+      match impl with
+      | Some _ -> impl
+      | None ->
+          List.find_map
+            (fun (f : pure_fun_translation) ->
+              FunDeclId.TreeMap.fold
+                (fun fid impl found ->
+                  match found with
+                  | Some _ -> found
+                  | None ->
+                      if pure_fun_calls (FunDeclId.TreeSet.singleton fid) f then
+                        Some impl
+                      else None)
+                !postponed_ids None)
+            pure_funs
+    in
+    match impl with
+    | None -> false
+    | Some impl ->
+        postponed := !postponed @ [ (impl, pure_funs) ];
+        List.iter
+          (fun (f : pure_fun_translation) ->
+            postponed_ids :=
+              FunDeclId.TreeMap.add f.f.def_id impl !postponed_ids)
+          pure_funs;
+        true
+  in
+  (* Extract the functions postponed until the trait implementation [impl_id]
+     (if [Some]), or all the remaining ones (if [None]) *)
+  let export_postponed_functions (impl_id : TraitImplId.id option) : unit =
+    let funs, remaining =
+      List.partition
+        (fun (id, _) ->
+          match impl_id with
+          | None -> true
+          | Some impl_id -> id = impl_id)
+        !postponed
+    in
+    postponed := remaining;
+    let funs = List.concat_map snd funs in
+    if funs <> [] then (
+      List.iter
+        (fun (f : pure_fun_translation) ->
+          postponed_ids := FunDeclId.TreeMap.remove f.f.def_id !postponed_ids)
+        funs;
+      let inlined =
+        match impl_id with
+        | None -> []
+        | Some impl_id ->
+            [ (impl_id, TraitImplId.Map.find impl_id ctx.trans_trait_impls) ]
+      in
+      ExtractTypes.inlined_trait_impls := TraitImplId.Map.of_list inlined;
+      ExtractBase.use_monotonicity_tactic := true;
+      Fun.protect
+        ~finally:(fun () ->
+          ExtractTypes.inlined_trait_impls := TraitImplId.Map.of_list [];
+          ExtractBase.use_monotonicity_tactic := false)
+        (fun () ->
+          (* The methods may refer to each other through the structure
+             literal: we put all the declarations in one recursive group *)
+          let decls = List.concat_map pure_fun_translation_decls funs in
+          export_functions_group_scc fmt config ctx true decls;
+          List.iter
+            (fun (f : pure_fun_translation) ->
+              Extract.extract_unit_test_if_marked ctx fmt f.f)
+            funs))
+  in
+  let export_functions_group (pure_funs : pure_fun_translation list) : unit =
+    if not (postpone_functions_group pure_funs) then
+      export_functions_group pure_funs
+  in
 
   let export_decl_group (dg : declaration_group) : unit =
     match dg with
@@ -1218,9 +1411,11 @@ let extract_definitions (fmt : Format.formatter) (config : gen_config)
           export_trait_decl_group id;
           export_trait_decl_group_extra_info id)
     | TraitImplGroup (NonRecGroup id) ->
+        export_postponed_functions (Some id);
         if config.extract_trait_impls && config.extract_transparent then
           export_trait_impl ~is_rec:false id
     | TraitImplGroup (RecGroup ids) ->
+        List.iter (fun id -> export_postponed_functions (Some id)) ids;
         (* Only print the warning if we extract the impl group *)
         let extract =
           config.extract_trait_impls && config.extract_transparent
@@ -1274,7 +1469,10 @@ let extract_definitions (fmt : Format.formatter) (config : gen_config)
       with CFailure _ ->
         (* An exception was raised: ignore it *)
         ())
-    (Option.get ctx.crate.declarations)
+    (Option.get ctx.crate.declarations);
+  (* The functions postponed until a trait implementation which we didn't
+     reach (this should not happen) *)
+  try export_postponed_functions None with CFailure _ -> ()
 
 type extract_file_info = {
   filename : string;

@@ -332,6 +332,25 @@ let extract_ty_errors (fmt : F.formatter) : unit =
   | Lean -> F.pp_print_string fmt "sorry"
   | HOL4 -> F.pp_print_string fmt "(* ERROR: could not generate the code *)"
 
+(** Trait implementations which we refer to with a structure literal rather than
+    with their name.
+
+    A method of a trait implementation may refer to the implementation itself,
+    for instance when it calls a generic function bounded by the implemented
+    trait on [self]. Such a method is extracted before the implementation, so
+    the name of the implementation is not available yet: we print the fields of
+    the implementation instead (see [Translate.extract_definitions]). We only do
+    so for references which use the generic parameters of the implementation,
+    which are the references which can appear in its methods. *)
+let inlined_trait_impls : trait_impl TraitImplId.Map.t ref =
+  ref (TraitImplId.Map.of_list [])
+
+(** The printer for the trait implementations in {!inlined_trait_impls}. It is
+    defined in [Extract]. *)
+let extract_inlined_trait_impl :
+    (Meta.span -> extraction_ctx -> F.formatter -> trait_impl -> unit) ref =
+  ref (fun span _ _ _ -> [%craise] span "Uninitialized printer")
+
 let rec extract_ty (span : Meta.span) (ctx : extraction_ctx) (fmt : F.formatter)
     (no_params_tys : TypeDeclId.TreeSet.t) ~(inside : bool) (ty : ty) : unit =
   [%ldebug "ty: " ^ ty_to_string ctx ty];
@@ -624,6 +643,12 @@ and extract_trait_instance_id (span : Meta.span) (ctx : extraction_ctx)
           F.pp_print_space fmt ();
           F.pp_print_string fmt "/- Unexpected occurrence of Self -/"
       | _ -> F.pp_print_string fmt "ERROR(\"Unexpected Self\")")
+  | TraitImpl (id, generics)
+    when match TraitImplId.Map.find_opt id !inlined_trait_impls with
+         | None -> false
+         | Some impl -> generic_args_are_identity impl.generics generics ->
+      let impl = TraitImplId.Map.find id !inlined_trait_impls in
+      !extract_inlined_trait_impl span ctx fmt impl
   | TraitImpl (id, generics) ->
       let name = ctx_get_trait_impl span id ctx in
       (* Lookup the the information about the explicit/implicit parameters. *)

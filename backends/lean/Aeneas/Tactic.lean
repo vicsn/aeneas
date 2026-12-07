@@ -2,6 +2,7 @@ module
 public import Aeneas.Tactic.Conv
 public import Aeneas.Tactic.Elab
 public import Aeneas.Tactic.Misc
+public import Aeneas.Tactic.Monotonicity
 public import Aeneas.Tactic.RustAttributes
 public import Aeneas.Tactic.Setup
 public import Aeneas.Tactic.Simp
