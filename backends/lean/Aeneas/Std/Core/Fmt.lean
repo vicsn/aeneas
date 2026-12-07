@@ -192,4 +192,40 @@ def core.fmt.rt.Argument.new_display
   -- TODO: we should at least call the `fmt` method somewhere
   fun _ => Result.ok ()
 
+/-- Model of `<&T as Display>::fmt` (<https://doc.rust-lang.org/std/fmt/trait.Display.html>): the
+    standard library forwards to `<T as Display>::fmt`. -/
+@[expose, rust_fun "core::fmt::{core::fmt::Display<&'0 @T>}::fmt"]
+def core.fmt.DisplayShared.fmt {T : Type _} (DisplayInst : core.fmt.Display T) (x : T)
+  (fmt : core.fmt.Formatter) :
+  Result (core.result.Result Unit core.fmt.Error × core.fmt.Formatter) :=
+  DisplayInst.fmt x fmt
+
+@[expose, reducible, rust_trait_impl "core::fmt::Display<&'0 @T>"]
+def core.fmt.DisplayShared {T : Type _} (DisplayInst : core.fmt.Display T) :
+  core.fmt.Display T := {
+  fmt := core.fmt.DisplayShared.fmt DisplayInst
+}
+
+/-- Model of `<str as Display>::fmt`: the standard library pads the string (`Formatter::pad`),
+    which the model of the formatter doesn't track, like `Formatter::write_str`. -/
+@[expose, rust_fun "core::fmt::{core::fmt::Display<str>}::fmt"]
+def core.fmt.DisplayStr.fmt (s : Str) (fmt : core.fmt.Formatter) :
+  Result (core.result.Result Unit core.fmt.Error × core.fmt.Formatter) :=
+  core.fmt.Formatter.write_str fmt s
+
+@[expose, reducible, rust_trait_impl "core::fmt::Display<str>"]
+def core.fmt.DisplayStr : core.fmt.Display Str := {
+  fmt := core.fmt.DisplayStr.fmt
+}
+
+@[step]
+theorem core.fmt.DisplayShared.fmt.spec {T : Type _} (DisplayInst : core.fmt.Display T) (x : T)
+    (fmt : core.fmt.Formatter) {P : _ → Prop} (h : DisplayInst.fmt x fmt ⦃ P ⦄) :
+    core.fmt.DisplayShared.fmt DisplayInst x fmt ⦃ P ⦄ := h
+
+@[step]
+theorem core.fmt.DisplayStr.fmt.spec (s : Str) (fmt : core.fmt.Formatter) :
+    core.fmt.DisplayStr.fmt s fmt ⦃ r => r = (.Ok (), fmt) ⦄ := by
+  simp [core.fmt.DisplayStr.fmt, core.fmt.Formatter.write_str, WP.spec_ok]
+
 end Aeneas.Std

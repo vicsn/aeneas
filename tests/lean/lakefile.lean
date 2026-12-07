@@ -40,6 +40,7 @@ package «tests» {}
 @[default_target] lean_lib Deref
 @[default_target] lean_lib Derive
 @[default_target] lean_lib Discriminant
+@[default_target] lean_lib DisplayRef
 @[default_target] lean_lib Drop
 @[default_target] lean_lib DropBug
 @[default_target] lean_lib Dyn

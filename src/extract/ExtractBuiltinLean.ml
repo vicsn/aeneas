@@ -631,6 +631,11 @@ let lean_builtin_funs =
     mk_fun "core::fmt::{core::fmt::Debug<()>}::fmt" "core.fmt.DebugUnit.fmt";
     (* file: "Aeneas/Std/Core/Fmt.lean", line: 104 *)
     mk_fun "core::fmt::{core::fmt::Debug<bool>}::fmt" "core.fmt.DebugBool.fmt";
+    (* file: "Aeneas/Std/Core/Fmt.lean", line: 197 *)
+    mk_fun "core::fmt::{core::fmt::Display<&'0 @T>}::fmt"
+      "core.fmt.DisplayShared.fmt";
+    (* file: "Aeneas/Std/Core/Fmt.lean", line: 211 *)
+    mk_fun "core::fmt::{core::fmt::Display<str>}::fmt" "core.fmt.DisplayStr.fmt";
     (* file: "Aeneas/Std/Core/Fmt.lean", line: 127 *)
     mk_fun "core::fmt::{core::fmt::Formatter<'a>}::debug_struct_field1_finish"
       "core.fmt.Formatter.debug_struct_field1_finish";
@@ -1917,6 +1922,10 @@ let lean_builtin_trait_impls =
     mk_trait_impl "core::fmt::Debug<u8>" "core.fmt.DebugU8";
     (* file: "Aeneas/Std/Scalar/Fmt.lean", line: 75 *)
     mk_trait_impl "core::fmt::Debug<usize>" "core.fmt.DebugUsize";
+    (* file: "Aeneas/Std/Core/Fmt.lean", line: 203 *)
+    mk_trait_impl "core::fmt::Display<&'0 @T>" "core.fmt.DisplayShared";
+    (* file: "Aeneas/Std/Core/Fmt.lean", line: 216 *)
+    mk_trait_impl "core::fmt::Display<str>" "core.fmt.DisplayStr";
     (* file: "Aeneas/Std/Core/Iter.lean", line: 533 *)
     mk_trait_impl "core::iter::range::Step<i128>" "core.iter.range.StepI128";
     (* file: "Aeneas/Std/Core/Iter.lean", line: 494 *)
