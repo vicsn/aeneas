@@ -130,6 +130,13 @@ let () =
         Arg.Set split_files,
         " Split the definitions between different files for types, functions, \
          etc." );
+      ( "-abstract-externals",
+        Arg.String (fun p -> abstract_externals := !abstract_externals @ [ p ]),
+        " Abstract the opaque functions which match a name pattern: instead of \
+         generating axioms, make them fields of a structure which the \
+         definitions using them take as an explicit parameter. Can be \
+         repeated. Only meaningful if the functions are deterministic \
+         functions of their visible arguments." );
       ( "-checks",
         Arg.Set sanity_checks,
         " Activate extensive sanity checks (warning: causes a ~100 times slow \
