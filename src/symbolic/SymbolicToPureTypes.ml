@@ -341,6 +341,29 @@ let translate_type_id (span : Meta.span option) (tref : T.type_decl_ref) :
     (both cases happen, actually).
 
     TODO: factor out the various translation functions. *)
+(** The parsed patterns of {!Config.opaque_returns_self} *)
+let opaque_returns_self_patterns : NameMatcher.pattern list Lazy.t =
+  lazy (List.map NameMatcher.parse_pattern !Config.opaque_returns_self)
+
+(** Is the name of a function matched by the patterns of
+    {!Config.opaque_returns_self}? *)
+let fun_decl_matches_returns_self (decls_ctx : C.decls_ctx)
+    (decl : LlbcAst.fun_decl) : bool =
+  !Config.opaque_returns_self <> []
+  && List.exists
+       (fun p -> ExtractName.match_name decls_ctx.crate p decl.item_meta.name)
+       (Lazy.force opaque_returns_self_patterns)
+
+(** Did the user declare that a function returns a reborrow of its argument
+    (see {!Config.opaque_returns_self})? We only consider opaque functions. *)
+let fun_returns_self (decls_ctx : C.decls_ctx) (fun_id : fn_ptr_kind) : bool =
+  match fun_id with
+  | FunId fid when !Config.opaque_returns_self <> [] -> (
+      match FunDeclId.Map.find_opt fid decls_ctx.crate.fun_decls with
+      | Some ({ body = StructuredBody _; _ } : LlbcAst.fun_decl) | None -> false
+      | Some decl -> fun_decl_matches_returns_self decls_ctx decl)
+  | _ -> false
+
 let rec translate_fwd_ty (span : Meta.span option) (decls_ctx : C.decls_ctx)
     (ty : T.ty) : ty =
   let translate = translate_fwd_ty span decls_ctx in
@@ -932,6 +955,7 @@ and translate_inst_fun_sig_to_decomposed_fun_type (span : Meta.span option)
       ^ "\n- inputs: " ^ inputs ^ "\n- back outputs: " ^ outputs];
     outputs
   in
+  let returns_self = fun_returns_self decls_ctx fun_id in
   let compute_back_info_for_group (rg : T.region_group) :
       RegionGroupId.id * back_sg_info =
     let gid = rg.id in
@@ -968,7 +992,18 @@ and translate_inst_fun_sig_to_decomposed_fun_type (span : Meta.span option)
     let filter =
       !Config.simplify_merged_fwd_backs && inputs = [] && outputs = []
     in
-    let info = { inputs; outputs; effect_info = back_effect_info; filter } in
+    (* The backward function is the identity if the function returns a reborrow
+       of its argument: it then has one input and one output, of the same type *)
+    let identity =
+      returns_self
+      &&
+      match (inputs, outputs) with
+      | [ (_, [ (_, ty) ]) ], [ (_, [ (_, ty') ]) ] -> ty = ty'
+      | _ -> false
+    in
+    let info =
+      { inputs; outputs; effect_info = back_effect_info; filter; identity }
+    in
     (gid, info)
   in
   let back_sg =
@@ -1135,9 +1170,31 @@ and translate_fun_sigs_from_decl (decls_ctx : C.decls_ctx)
           (LlbcAstUtils.fun_body_get_input_vars body)
     | _ -> List.map (fun _ -> None) fdef.signature.inputs
   in
-  translate_fun_sigs (Some span) decls_ctx (FunId fdef.def_id)
-    (bound_fun_sig_of_decl fdef)
-    input_names
+  let sigs =
+    translate_fun_sigs (Some span) decls_ctx (FunId fdef.def_id)
+      (bound_fun_sig_of_decl fdef)
+      input_names
+  in
+  (* Check the functions which are declared to return a reborrow of their
+     argument *)
+  (if fun_decl_matches_returns_self decls_ctx fdef then
+     match fdef.body with
+     | StructuredBody _ ->
+         [%save_error] span
+           "The option -opaque-returns-self only applies to opaque functions: \
+            ignoring it for this function"
+     | _ ->
+         if
+           not
+             (List.exists
+                (fun (info : back_sg_info) -> info.identity)
+                (RegionGroupId.Map.values sigs.dsg.fun_ty.back_sg))
+         then
+           [%save_error] span
+             "The option -opaque-returns-self only applies to functions with \
+              a signature of the shape `fn f<'a>(&'a mut T, ...) -> &'a mut \
+              T`");
+  sigs
 
 and mk_output_ty_from_effect_info (effect_info : fun_effect_info) (ty : ty) : ty
     =
@@ -1179,7 +1236,12 @@ and compute_back_tys_with_info (dsg : Pure.decomposed_fun_type) :
     (RegionGroupId.Map.values dsg.back_sg)
 
 and compute_back_tys (dsg : Pure.decomposed_fun_type) : ty option list =
-  List.map (Option.map snd) (compute_back_tys_with_info dsg)
+  List.map
+    (fun x ->
+      match x with
+      | Some ((back_sg : back_sg_info), ty) when not back_sg.identity -> Some ty
+      | _ -> None)
+    (compute_back_tys_with_info dsg)
 
 (** Compute the output type of a function, from a decomposed signature (the
     output type contains the type of the value returned by the forward function

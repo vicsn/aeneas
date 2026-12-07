@@ -611,6 +611,19 @@ let all_computable = ref false
     exist in the model, leading to code which does not typecheck. *)
 let filter_trait_impl_methods = ref false
 
+(** The name patterns of the opaque functions which the user declared to return
+    a reborrow of their [self] argument, that is functions with a signature of
+    the shape [fn f<'a>(&'a mut T, ...) -> &'a mut T] (typically, the methods of
+    builders: [transcript.commit(a).commit(b)]).
+
+    The backward function of such a function is the identity: we don't return it
+    from the forward function, and we give back the final value of the output
+    borrow to the input borrow. This allows reasoning about the calls to such
+    functions, which would otherwise return an uninterpreted backward function.
+    This is sound only if the functions do return a reborrow of the whole value
+    referred to by their argument. *)
+let opaque_returns_self : string list ref = ref []
+
 (** Do not attempt to extract loops to recursive functions *)
 let no_recursive_loops = ref false
 

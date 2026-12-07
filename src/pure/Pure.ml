@@ -1639,6 +1639,11 @@ type back_sg_info = {
           - [[result (T * T)]] *)
   effect_info : fun_effect_info;
   filter : bool;  (** Should we filter this backward function? *)
+  identity : bool;
+      (** Is this backward function the identity? This happens for the opaque
+          functions declared to return a reborrow of their argument (see
+          {!Config.opaque_returns_self}): we don't return the backward function
+          from the forward function, and we inline it at the call sites. *)
 }
 [@@deriving show]
 

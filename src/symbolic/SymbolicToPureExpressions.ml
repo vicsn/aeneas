@@ -465,6 +465,10 @@ and translate_function_call_aux (call : S.call) (e : S.expr) (ctx : bs_ctx) :
                  (fun ty ->
                    match ty with
                    | None -> None
+                   | Some ((back_sg : back_sg_info), _) when back_sg.identity ->
+                       (* The backward function is not returned by the forward
+                          function: we inline it below *)
+                       None
                    | Some (_back_sg, ty) ->
                        (* We insert a name for the variable only if the type
                           is an arrow type. If it is not, it means the backward
@@ -482,20 +486,43 @@ and translate_function_call_aux (call : S.call) (e : S.expr) (ctx : bs_ctx) :
             List.filter_map (Option.map (mk_tpat_from_fvar None)) back_vars
           in
 
+          (* Compute the backward functions: the variables we introduced, or
+             the identity if the function returns a reborrow of its argument
+             (see {!Config.opaque_returns_self}) *)
+          let ctx, back_infos =
+            List.fold_left_map
+              (fun ctx (ty, fv) ->
+                match (ty, fv) with
+                | _, Some fv ->
+                    let fvar = mk_texpr_from_fvar fv in
+                    (ctx, Some { fvar; can_fail = false })
+                | Some ((back_sg : back_sg_info), _), None when back_sg.identity
+                  ->
+                    let ty =
+                      match back_sg.inputs with
+                      | [ (_, [ (_, ty) ]) ] -> ty
+                      | _ -> [%internal_error] ctx.span
+                    in
+                    let ctx, x = fresh_var (Some "x") ty ctx in
+                    let fvar =
+                      mk_closed_lambda_from_fvar ctx.span x None
+                        (mk_texpr_from_fvar x)
+                    in
+                    (ctx, Some { fvar; can_fail = false })
+                | _ -> (ctx, None))
+              ctx
+              (List.combine back_tys back_vars)
+          in
           (* Update the information about the backward functions *)
           let ctx =
             let backs, ignored =
               List.partition
                 (fun (_, v) -> Option.is_some v)
-                (List.combine call.abstractions back_vars)
+                (List.combine call.abstractions back_infos)
             in
             let ignored = List.map fst ignored in
             let backs =
-              List.map
-                (fun (aid, fv) ->
-                  let fvar = mk_texpr_from_fvar (Option.get fv) in
-                  (aid, { fvar; can_fail = false }))
-                backs
+              List.map (fun (aid, info) -> (aid, Option.get info)) backs
             in
             let ctx =
               {

@@ -222,6 +222,13 @@ let () =
          absent from the model of the trait declaration in the target backend \
          (e.g., Lean). Trait declarations which have no model are not \
          affected." );
+      ( "-opaque-returns-self",
+        Arg.String
+          (fun s -> opaque_returns_self := !opaque_returns_self @ [ s ]),
+        " Declare that the opaque functions matching the name pattern return a \
+         reborrow of their first argument (they must have a signature of the \
+         shape `fn f<'a>(&'a mut T, ...) -> &'a mut T`): their backward \
+         function is the identity. Can be given several times." );
       ( "-all-computable",
         Arg.Set all_computable,
         " For Lean: do not insert `noncomputable section` at the top of the \
