@@ -82,6 +82,7 @@ let run_aeneas (env : runner_env) (case : Input.t) (backend : Backend.t) =
      where that would be too noisy. *)
   let abort_on_error =
     match action with
+    | _ when not per_backend.abort_on_error -> []
     | KnownFailure when backend = Backend.BorrowCheck -> []
     | _ -> [ "-abort-on-error" ]
   in
@@ -117,7 +118,20 @@ let run_aeneas (env : runner_env) (case : Input.t) (backend : Backend.t) =
       in
       let cmd = { cmd with redirect_out = Some out } in
       Command.run_command_expecting_failure cmd;
-      Unix.close out
+      Unix.close out;
+      (* Remove the execution time, which changes from one run to the next *)
+      if check_output then (
+        let lines = Utils.read_lines output_file in
+        let lines =
+          List.filter
+            (fun line ->
+              not
+                (Str.string_match (Str.regexp ".*Total execution time:") line 0))
+            lines
+        in
+        let oc = open_out output_file in
+        List.iter (fun line -> output_string oc (line ^ "\n")) lines;
+        close_out oc)
 
 (* Run Charon on a specific input with the given options *)
 let run_charon (env : runner_env) (case : Input.t) =
