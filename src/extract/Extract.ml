@@ -3082,9 +3082,12 @@ let extract_trait_decl_method_items (ctx : extraction_ctx) (fmt : F.formatter)
     F.pp_print_space fmt ();
     extract_admit fmt
 
-(** Extract a trait declaration *)
-let extract_trait_decl (ctx : extraction_ctx) (fmt : F.formatter)
-    (decl : trait_decl) : unit =
+(** Extract a trait declaration.
+
+    [universes] gives the explicit universe parameters of the structure, if
+    there are any (see {!ExtractTypes.explicit_universes}). *)
+let extract_trait_decl_aux (ctx : extraction_ctx) (fmt : F.formatter)
+    (decl : trait_decl) (universes : string list) : unit =
   (* Retrieve the trait name *)
   let decl_name = ctx_get_trait_decl decl.item_meta.span decl.def_id ctx in
   (* Add a break before *)
@@ -3170,6 +3173,8 @@ let extract_trait_decl (ctx : extraction_ctx) (fmt : F.formatter)
   F.pp_print_string fmt qualif;
   F.pp_print_space fmt ();
   F.pp_print_string fmt decl_name;
+  if universes <> [] then
+    F.pp_print_string fmt (".{" ^ String.concat ", " universes ^ "}");
   (* Print the generics *)
   let generics = decl.generics in
   (* Add the type and const generic params - note that we need those bindings only for the
@@ -3302,6 +3307,36 @@ let extract_trait_decl (ctx : extraction_ctx) (fmt : F.formatter)
   F.pp_close_box fmt ();
   (* Add breaks to insert new lines between definitions *)
   F.pp_print_break fmt 0 0
+
+(** Extract a trait declaration *)
+let extract_trait_decl (ctx : extraction_ctx) (fmt : F.formatter)
+    (decl : trait_decl) : unit =
+  if backend () <> Lean then extract_trait_decl_aux ctx fmt decl []
+  else
+    Fun.protect
+      ~finally:(fun () -> explicit_universes := None)
+      (fun () ->
+        (* Count the universes we need with a dry run: the universe parameters
+           are printed before the items which use them. *)
+        let counters = { params = 0; methods = 0 } in
+        explicit_universes := Some counters;
+        let errors = (!error_list, !unique_errors) in
+        let null_fmt = F.make_formatter (fun _ _ _ -> ()) (fun () -> ()) in
+        (try extract_trait_decl_aux ctx null_fmt decl [] with _ -> ());
+        error_list := fst errors;
+        unique_errors := snd errors;
+        let num_methods = counters.methods in
+        if num_methods = 0 then (
+          explicit_universes := None;
+          extract_trait_decl_aux ctx fmt decl [])
+        else (
+          Hashtbl.replace trait_decl_method_universes decl.def_id num_methods;
+          let universes =
+            List.init counters.params (fun i -> "u" ^ string_of_int i)
+            @ List.init num_methods (fun i -> "v" ^ string_of_int i)
+          in
+          explicit_universes := Some { params = 0; methods = 0 };
+          extract_trait_decl_aux ctx fmt decl universes))
 
 (** Generate the [Arguments] instructions for the trait declarationsin Coq, so
     that we don't have to provide the implicit arguments when projecting the

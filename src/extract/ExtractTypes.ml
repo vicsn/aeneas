@@ -350,6 +350,62 @@ let inlined_trait_impls : trait_impl TraitImplId.Map.t ref =
 let extract_inlined_trait_impl :
     (Meta.span -> extraction_ctx -> F.formatter -> trait_impl -> unit) ref =
   ref (fun span _ _ _ -> [%craise] span "Uninitialized printer")
+(** The explicit universe parameters of trait structures (Lean only).
+
+    A type parameter of a trait method is quantified inside a field of the trait
+    structure, where Lean can't infer the universe of [Type _]. We give such a
+    parameter its own universe parameter of the structure (a "method universe").
+    The field of a structure which refers to a structure with method universes
+    must give them explicitly (Lean can't infer them either): we introduce fresh
+    method universes in the referring structure for this purpose. When a
+    structure has method universes, we name all its universe parameters: the
+    universes of the type parameters ([u0], [u1], ...) come first, then the
+    method universes ([v0], [v1], ...).
+
+    [trait_decl_method_universes] gives the number of method universes of the
+    trait declarations extracted so far. *)
+let trait_decl_method_universes : (trait_decl_id, int) Hashtbl.t =
+  Hashtbl.create 16
+
+type universe_counters = { mutable params : int; mutable methods : int }
+
+(** The universe counters of the trait declaration with method universes we are
+    extracting, if there is one *)
+let explicit_universes : universe_counters option ref = ref None
+
+let fresh_param_universe (c : universe_counters) : string =
+  let i = c.params in
+  c.params <- i + 1;
+  "u" ^ string_of_int i
+
+let fresh_method_universe (c : universe_counters) : string =
+  let i = c.methods in
+  c.methods <- i + 1;
+  "v" ^ string_of_int i
+
+(** The number of method universes of a trait declaration *)
+let get_trait_decl_method_universes (id : trait_decl_id) : int =
+  Option.value ~default:0 (Hashtbl.find_opt trait_decl_method_universes id)
+
+(** Print the explicit universe arguments of a reference to a trait declaration,
+    if we are inside a trait structure with method universes and the referenced
+    trait has method universes. *)
+let extract_trait_decl_universe_args (ctx : extraction_ctx) (fmt : F.formatter)
+    (id : trait_decl_id) : unit =
+  match !explicit_universes with
+  | None -> ()
+  | Some c -> (
+      let n = get_trait_decl_method_universes id in
+      if n > 0 then
+        match TraitDeclId.Map.find_opt id ctx.trans_trait_decls with
+        | None -> ()
+        | Some decl ->
+            (* The universes of the type parameters are determined by the
+               type arguments *)
+            let params = List.map (fun _ -> "_") decl.generics.types in
+            let methods = List.init n (fun _ -> fresh_method_universe c) in
+            F.pp_print_string fmt
+              (".{" ^ String.concat ", " (params @ methods) ^ "}"))
 
 let rec extract_ty (span : Meta.span) (ctx : extraction_ctx) (fmt : F.formatter)
     (no_params_tys : TypeDeclId.TreeSet.t) ~(inside : bool) (ty : ty) : unit =
@@ -560,6 +616,7 @@ and extract_trait_decl_ref (span : Meta.span) (ctx : extraction_ctx)
   let name = ctx_get_trait_decl span tr.trait_decl_id ctx in
   if use_brackets then F.pp_print_string fmt "(";
   F.pp_print_string fmt name;
+  extract_trait_decl_universe_args ctx fmt tr.trait_decl_id;
   (* Lookup the information about the implicit/explicit parameters *)
   let explicit =
     match TraitDeclId.Map.find_opt tr.trait_decl_id ctx.trans_trait_decls with
@@ -766,6 +823,7 @@ and extract_trait_clause_type (span : Meta.span) (ctx : extraction_ctx)
     (clause : trait_param) : unit =
   let trait_name = ctx_get_trait_decl span clause.trait_id ctx in
   F.pp_print_string fmt trait_name;
+  extract_trait_decl_universe_args ctx fmt clause.trait_id;
   (* let span = (TraitDeclId.Map.find clause.trait_id ctx.trans_trait_decls).span in
    *)
   extract_generic_args span ctx fmt no_params_tys clause.generics
@@ -1406,10 +1464,17 @@ let extract_generic_params (span : Meta.span) (ctx : extraction_ctx)
               F.pp_print_space fmt ();
               F.pp_print_string fmt ":";
               F.pp_print_space fmt ();
-              (* Generic trait-method parameters are bound inside a structure
-                 field, where Lean can't infer a universe for [Type _]: they
-                 stay in [Type]. *)
-              F.pp_print_string fmt (type_keyword ~poly:(origin = Item) span);
+              (* Inside a trait structure with method universes, we name the
+                 universes explicitly (see {!explicit_universes}). *)
+              (match (backend (), !explicit_universes) with
+              | Lean, Some c ->
+                  let u =
+                    match origin with
+                    | Item -> fresh_param_universe c
+                    | Method -> fresh_method_universe c
+                  in
+                  F.pp_print_string fmt ("Type " ^ u)
+              | _ -> F.pp_print_string fmt (type_keyword ~poly:true span));
               (* ) *)
               right_bracket expl)
             type_params;

@@ -27,8 +27,8 @@ structure From (Self : Type _) (T : Type _) where
 
 /-- Trait declaration: [from_to::To]
     Source: 'tests/src/from_to.rs', lines 7:0-11:1 -/
-structure To (Self : Type _) where
-  «to» : forall {T : Type} (FromInst : From T Self), Self → Result T
+structure To.{u0, v0} (Self : Type u0) where
+  «to» : forall {T : Type v0} (FromInst : From T Self), Self → Result T
 
 /-- [from_to::{impl from_to::From<u32> for u32}::from]:
     Source: 'tests/src/from_to.rs', lines 14:4-16:5 -/
@@ -54,7 +54,7 @@ def U32.Insts.From_toTo.to
     Source: 'tests/src/from_to.rs', lines 19:0-23:1 -/
 @[reducible]
 def U32.Insts.From_toTo : To Std.U32 := {
-  «to» := fun {T : Type} (FromPU32Inst : From T Std.U32) =>
+  «to» := fun {T : Type _} (FromPU32Inst : From T Std.U32) =>
     U32.Insts.From_toTo.to FromPU32Inst
 }
 

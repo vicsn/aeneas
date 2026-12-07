@@ -206,8 +206,9 @@ def U64.Insts.TraitsToTypeBool : ToType Std.U64 Bool := {
 /-- Trait declaration: [traits::OfType]
     Source: 'tests/src/traits.rs', lines 100:0-104:1
     Visibility: public -/
-structure OfType (Self : Type _) where
-  of_type : forall {T : Type} (ToTypeInst : ToType T Self), T → Result Self
+structure OfType.{u0, v0} (Self : Type u0) where
+  of_type : forall {T : Type v0} (ToTypeInst : ToType T Self), T → Result
+    Self
 
 /-- [traits::h3]:
     Source: 'tests/src/traits.rs', lines 106:0-108:1
