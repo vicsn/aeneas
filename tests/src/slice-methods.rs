@@ -2,12 +2,15 @@
 //@ [lean] subdir=SliceMethods
 #![feature(register_tool)]
 #![register_tool(verify)]
-//! Tests for the Lean models of slice methods (`slice::first`, `slice::split_first`).
+//! Tests for the Lean models of slice methods (`slice::first`, `slice::split_first`,
+//! `slice::split_last`).
 //!
 //! `test_first` runs the examples of the documentation of `slice::first`
 //! (<https://doc.rust-lang.org/std/primitive.slice.html#method.first>).
 //! `test_split_first` runs the examples of the documentation of `slice::split_first`
 //! (<https://doc.rust-lang.org/std/primitive.slice.html#method.split_first>).
+//! `test_split_last` runs the examples of the documentation of `slice::split_last`
+//! (<https://doc.rust-lang.org/std/primitive.slice.html#method.split_last>).
 
 pub fn first_of(s: &[i32]) -> Option<i32> {
     match s.first() {
@@ -69,6 +72,22 @@ pub fn test_split_first_sum() {
     assert!(split_first_sum(&[5, 6, 7]) == 7);
 }
 
+/// The last element and the length of the rest.
+pub fn split_last_parts(s: &[i32]) -> Option<(i32, usize)> {
+    match s.split_last() {
+        Some((last, rest)) => Some((*last, rest.len())),
+        None => None,
+    }
+}
+
+#[verify::test]
+pub fn test_split_last() {
+    let x = [0, 1, 2];
+    assert!(matches!(split_last_parts(&x), Some((2, 2))));
+    let none: &[i32] = &[];
+    assert!(split_last_parts(none).is_none());
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -79,5 +98,6 @@ mod tests {
         test_first_or();
         test_split_first();
         test_split_first_sum();
+        test_split_last();
     }
 }

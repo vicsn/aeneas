@@ -49,4 +49,18 @@ theorem split_first_sum_spec (s : Slice Std.U64) (h : ∀ x ∈ s.val, x.val + s
   step*
   simp_all
 
+/-! Proofs for `slice::split_last` examples. -/
+
+/-- `split_last` is the last element of the slice and the length of the rest. -/
+theorem split_last_parts_spec (s : Slice Std.I32) :
+    split_last_parts s ⦃ r => match r with
+      | none => s.val = []
+      | some (x, n) => s.val.getLast? = some x ∧ n.val = s.length - 1 ⦄ := by
+  unfold split_last_parts
+  step*
+  obtain ⟨x, init⟩ := p
+  obtain ⟨hs, hl⟩ := o_post1 x init ‹_›
+  step*
+  simp_all
+
 end slice_methods
