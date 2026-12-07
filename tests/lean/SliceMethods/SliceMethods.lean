@@ -21,7 +21,7 @@ set_option maxRecDepth 2048
 namespace slice_methods
 
 /-- [slice_methods::first_of]:
-    Source: 'tests/src/slice-methods.rs', lines 15:0-20:1
+    Source: 'tests/src/slice-methods.rs', lines 18:0-23:1
     Visibility: public -/
 def first_of (s : Slice Std.I32) : Result (Option Std.I32) := do
   let o ← core.slice.Slice.first s
@@ -30,7 +30,7 @@ def first_of (s : Slice Std.I32) : Result (Option Std.I32) := do
   | some _ => ok o
 
 /-- [slice_methods::test_first]:
-    Source: 'tests/src/slice-methods.rs', lines 23:0-28:1
+    Source: 'tests/src/slice-methods.rs', lines 26:0-31:1
     Visibility: public -/
 def test_first : Result Unit := do
   let s ←
@@ -52,7 +52,7 @@ def test_first : Result Unit := do
 #guard (test_first).reducesTo ()
 
 /-- [slice_methods::first_or]:
-    Source: 'tests/src/slice-methods.rs', lines 31:0-36:1
+    Source: 'tests/src/slice-methods.rs', lines 34:0-39:1
     Visibility: public -/
 def first_or (s : Slice Std.U32) (default : Std.U32) : Result Std.U32 := do
   let o ← core.slice.Slice.first s
@@ -61,7 +61,7 @@ def first_or (s : Slice Std.U32) (default : Std.U32) : Result Std.U32 := do
   | some x => ok x
 
 /-- [slice_methods::test_first_or]:
-    Source: 'tests/src/slice-methods.rs', lines 39:0-42:1
+    Source: 'tests/src/slice-methods.rs', lines 42:0-45:1
     Visibility: public -/
 def test_first_or : Result Unit := do
   let s ← lift (Array.to_slice (Std.Array.empty Std.U32))
@@ -75,7 +75,7 @@ def test_first_or : Result Unit := do
 #guard (test_first_or).reducesTo ()
 
 /-- [slice_methods::split_first_parts]:
-    Source: 'tests/src/slice-methods.rs', lines 45:0-50:1
+    Source: 'tests/src/slice-methods.rs', lines 48:0-53:1
     Visibility: public -/
 def split_first_parts
   (s : Slice Std.I32) : Result (Option (Std.I32 × Std.Usize)) := do
@@ -88,7 +88,7 @@ def split_first_parts
     ok (some (first, i))
 
 /-- [slice_methods::test_split_first]:
-    Source: 'tests/src/slice-methods.rs', lines 53:0-58:1
+    Source: 'tests/src/slice-methods.rs', lines 56:0-61:1
     Visibility: public -/
 def test_split_first : Result Unit := do
   let s ← lift (Array.to_slice (Array.make 3#usize [ 0#i32, 1#i32, 2#i32 ]))
@@ -113,7 +113,7 @@ def test_split_first : Result Unit := do
 #guard (test_split_first).reducesTo ()
 
 /-- [slice_methods::split_first_sum]:
-    Source: 'tests/src/slice-methods.rs', lines 61:0-67:1
+    Source: 'tests/src/slice-methods.rs', lines 64:0-70:1
     Visibility: public -/
 def split_first_sum (v : Slice Std.U64) : Result Std.U64 := do
   let o ← core.slice.Slice.split_first v
@@ -126,7 +126,7 @@ def split_first_sum (v : Slice Std.U64) : Result Std.U64 := do
     f + i1
 
 /-- [slice_methods::test_split_first_sum]:
-    Source: 'tests/src/slice-methods.rs', lines 70:0-73:1
+    Source: 'tests/src/slice-methods.rs', lines 73:0-76:1
     Visibility: public -/
 def test_split_first_sum : Result Unit := do
   let s ← lift (Array.to_slice (Std.Array.empty Std.U64))
@@ -140,7 +140,7 @@ def test_split_first_sum : Result Unit := do
 #guard (test_split_first_sum).reducesTo ()
 
 /-- [slice_methods::split_last_parts]:
-    Source: 'tests/src/slice-methods.rs', lines 76:0-81:1
+    Source: 'tests/src/slice-methods.rs', lines 79:0-84:1
     Visibility: public -/
 def split_last_parts
   (s : Slice Std.I32) : Result (Option (Std.I32 × Std.Usize)) := do
@@ -152,7 +152,7 @@ def split_last_parts
               ok (some (last, i))
 
 /-- [slice_methods::test_split_last]:
-    Source: 'tests/src/slice-methods.rs', lines 84:0-89:1
+    Source: 'tests/src/slice-methods.rs', lines 87:0-92:1
     Visibility: public -/
 def test_split_last : Result Unit := do
   let s ← lift (Array.to_slice (Array.make 3#usize [ 0#i32, 1#i32, 2#i32 ]))
@@ -175,5 +175,87 @@ def test_split_last : Result Unit := do
 
 /- Unit test for [slice_methods::test_split_last] -/
 #guard (test_split_last).reducesTo ()
+
+/-- [slice_methods::copy_within_range]:
+    Source: 'tests/src/slice-methods.rs', lines 95:0-97:1
+    Visibility: public -/
+def copy_within_range
+  (s : Slice Std.U8) (start : Std.Usize) («end» : Std.Usize)
+  (dest : Std.Usize) :
+  Result (Slice Std.U8)
+  := do
+  core.slice.Slice.copy_within (core.ops.range.RangeBoundsRange Std.Usize)
+    core.marker.CopyU8 s { start, «end» } dest
+
+/-- [slice_methods::test_copy_within]:
+    Source: 'tests/src/slice-methods.rs', lines 100:0-112:1
+    Visibility: public -/
+def test_copy_within : Result Unit := do
+  let (s, to_slice_mut_back) ←
+    lift (Array.to_slice_mut
+      (Array.make 13#usize [
+        72#u8, 101#u8, 108#u8, 108#u8, 111#u8, 44#u8, 32#u8, 87#u8, 111#u8,
+        114#u8, 108#u8, 100#u8, 33#u8
+        ]))
+  let s1 ← copy_within_range s 1#usize 5#usize 8#usize
+  let bytes := to_slice_mut_back s1
+  let i ← Array.index_usize bytes 0#usize
+  massert (i = 72#u8)
+  let i1 ← Array.index_usize bytes 7#usize
+  massert (i1 = 87#u8)
+  let i2 ← Array.index_usize bytes 8#usize
+  massert (i2 = 101#u8)
+  let i3 ← Array.index_usize bytes 9#usize
+  massert (i3 = 108#u8)
+  let i4 ← Array.index_usize bytes 10#usize
+  massert (i4 = 108#u8)
+  let i5 ← Array.index_usize bytes 11#usize
+  massert (i5 = 111#u8)
+  let i6 ← Array.index_usize bytes 12#usize
+  massert (i6 = 33#u8)
+
+/- Unit test for [slice_methods::test_copy_within] -/
+#guard (test_copy_within).reducesTo ()
+
+/-- [slice_methods::strip_header]:
+    Source: 'tests/src/slice-methods.rs', lines 115:0-119:1
+    Visibility: public -/
+def strip_header
+  (restored : alloc.vec.Vec Std.U8) (data_len : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut restored)
+  let i ← 4#usize + data_len
+  let s1 ←
+    core.slice.Slice.copy_within (core.ops.range.RangeBoundsRange Std.Usize)
+      core.marker.CopyU8 s { start := 4#usize, «end» := i } 0#usize
+  let restored1 := deref_mut_back s1
+  alloc.vec.Vec.truncate restored1 data_len
+
+/-- [slice_methods::test_strip_header]:
+    Source: 'tests/src/slice-methods.rs', lines 122:0-135:1
+    Visibility: public -/
+def test_strip_header : Result Unit := do
+  let v ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.U8) 0#u8
+  let v1 ← alloc.vec.Vec.push v 0#u8
+  let v2 ← alloc.vec.Vec.push v1 0#u8
+  let v3 ← alloc.vec.Vec.push v2 2#u8
+  let v4 ← alloc.vec.Vec.push v3 7#u8
+  let v5 ← alloc.vec.Vec.push v4 9#u8
+  let v6 ← alloc.vec.Vec.push v5 5#u8
+  let v7 ← strip_header v6 2#usize
+  let i := alloc.vec.Vec.len v7
+  massert (i = 2#usize)
+  let i1 ←
+    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) v7
+      0#usize
+  massert (i1 = 7#u8)
+  let i2 ←
+    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U8) v7
+      1#usize
+  massert (i2 = 9#u8)
+
+/- Unit test for [slice_methods::test_strip_header] -/
+#guard (test_strip_header).reducesTo ()
 
 end slice_methods

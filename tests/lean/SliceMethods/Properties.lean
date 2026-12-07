@@ -63,4 +63,26 @@ theorem split_last_parts_spec (s : Slice Std.I32) :
   step*
   simp_all
 
+/-! Proofs for `slice::copy_within` examples. -/
+
+/-- `copy_within` writes the elements `start..end` from `dest` on. -/
+theorem copy_within_range_spec (s : Slice Std.U8) (start «end» dest : Std.Usize)
+    (h0 : start.val ≤ «end».val) (h1 : «end».val ≤ s.length)
+    (h2 : dest.val + («end».val - start.val) ≤ s.length) :
+    copy_within_range s start «end» dest ⦃ s' =>
+      s'.val = s.val.setSlice! dest.val ((s.val.drop start.val).take («end».val - start.val)) ⦄ := by
+  unfold copy_within_range
+  step*
+
+/-- Moving the bytes after a 4-byte header to the front, then truncating, keeps these bytes. -/
+theorem strip_header_spec (v : alloc.vec.Vec Std.U8) (n : Std.Usize) (h : 4 + n.val ≤ v.length) :
+    strip_header v n ⦃ v' => v'.val = (v.val.drop 4).take n.val ⦄ := by
+  unfold strip_header
+  step*
+  · simp_all
+    scalar_tac
+  · have hn : n.val ≤ v.val.length - 4 := by scalar_tac
+    have hm : min n.val v.val.length = n.val := by scalar_tac
+    simp_all [List.setSlice!]
+
 end slice_methods
