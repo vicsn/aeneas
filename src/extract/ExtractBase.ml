@@ -945,6 +945,10 @@ let unop_name (unop : unop) : string =
       match backend () with
       | Lean -> "Std.Array.to_slice"
       | _ -> "array_to_slice")
+  | SliceLen -> (
+      match backend () with
+      | Lean -> "Slice.len"
+      | _ -> "slice_len")
   | Cast _ ->
       (* We never directly use the unop name in this case *)
       raise (Failure "Unsupported")

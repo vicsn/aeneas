@@ -364,6 +364,25 @@ let rec copy_value (span : Meta.span) (allow_adt_copy : bool) (config : config)
     function parameters. Still, it is better for soundness purposes, and
     corresponds to what we do in the formalization (because we don't enforce the
     same constraints as MIR in the formalization). *)
+(** If an operand reads the metadata of a pointer to a slice, return the place
+    of the slice. We only support the metadata of pointers to slices, which is
+    the length of the slice. *)
+let slice_of_ptr_metadata_operand (span : Meta.span) (op : operand) :
+    place option =
+  match op with
+  | Copy ({ kind = PlaceProjection (ptr, PtrMetadata); _ }, _)
+  | Read { kind = PlaceProjection (ptr, PtrMetadata); _ }
+  | Move { kind = PlaceProjection (ptr, PtrMetadata); _ } -> (
+      match ptr.ty with
+      | TRef (_, (TSlice _ as ty), _)
+      | TAdt { builtin = Some TBox; generics = { types = [ (TSlice _ as ty) ]; _ }; _ }
+        -> Some { kind = PlaceProjection (ptr, Deref); ty }
+      | _ ->
+          [%craise] span
+            "Unsupported: reading the metadata of a pointer which is not a \
+             pointer to a slice")
+  | _ -> None
+
 let prepare_eval_operand_reorganize (config : config) (span : Meta.span)
     (op : operand) : cm_fun =
  fun ctx ->
@@ -371,6 +390,12 @@ let prepare_eval_operand_reorganize (config : config) (span : Meta.span)
   | Constant _ ->
       (* No need to reorganize the context *)
       (ctx, fun e -> e)
+  | (Copy _ | Read _ | Move _)
+    when Option.is_some (slice_of_ptr_metadata_operand span op) ->
+      (* We read the length of a slice: we need to read the slice *)
+      let slice = Option.get (slice_of_ptr_metadata_operand span op) in
+      let greedy_expand = false in
+      access_rplace_reorganize config span greedy_expand Read slice ctx
   | Copy (p, _) | Read p ->
       (* Access the value *)
       let access = Read in
@@ -393,6 +418,27 @@ let eval_operand_no_reorganize (config : config) (span : Meta.span)
     ^ eval_ctx_to_string ~span:(Some span) ctx];
   (* Evaluate *)
   match op with
+  | (Copy _ | Read _ | Move _)
+    when Option.is_some (slice_of_ptr_metadata_operand span op) ->
+      (* We read the length of a slice: introduce a fresh symbolic value for
+         the length, and remember that it is the length of the slice *)
+      let slice = Option.get (slice_of_ptr_metadata_operand span op) in
+      [%cassert] span
+        (config.mode = SymbolicMode)
+        "Unsupported: reading the length of a slice in concrete mode";
+      let _, slice_v, _ = read_place_check span Read slice ctx in
+      let ty =
+        match op with
+        | Copy (p, _) | Read p | Move p -> p.ty
+        | Constant _ -> [%internal_error] span
+      in
+      let len = mk_fresh_symbolic_value span ctx ty in
+      let cf =
+        SynthesizeSymbolic.synthesize_slice_len span ctx slice_v
+          (Some (SynthesizeSymbolic.mk_mplace span slice ctx))
+          len
+      in
+      (mk_tvalue_from_symbolic_value len, ctx, cf)
   | Constant cv -> begin
       [%ldebug "constant of type: " ^ ty_to_string ctx cv.ty];
       match cv.kind with

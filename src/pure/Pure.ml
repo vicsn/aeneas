@@ -1214,6 +1214,7 @@ type unop =
   | Neg of integer_type
   | Cast of cast_kind
   | ArrayToSlice
+  | SliceLen  (** The length of a slice *)
 
 and cast_kind =
   | CastLit of literal_type * literal_type

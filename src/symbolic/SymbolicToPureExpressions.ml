@@ -636,6 +636,13 @@ and translate_function_call_aux (call : S.call) (e : S.expr) (ctx : bs_ctx) :
         let dest = mk_tpat_from_fvar dest_mplace dest in
         (ctx, Unop (Cast kind), effect_info, args, [], dest)
       end
+    | S.SliceLen ->
+        let effect_info =
+          { can_fail = false; can_diverge = false; is_rec = false }
+        in
+        let ctx, dest = fresh_var_for_symbolic_value call.dest ctx in
+        let dest = mk_tpat_from_fvar dest_mplace dest in
+        (ctx, Unop SliceLen, effect_info, args, [], dest)
     | S.Unop (E.VTableLookup _) ->
         (* We shouldn't get there: the interpreter fails on vtable lookups *)
         [%internal_error] ctx.span

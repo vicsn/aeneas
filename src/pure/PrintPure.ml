@@ -909,6 +909,7 @@ let unop_to_string (env : fmt_env) (unop : unop) : string =
   | Neg _ -> "-"
   | Cast kind -> cast_kind_to_string env kind
   | ArrayToSlice -> "array_to_slice"
+  | SliceLen -> "slice_len"
 
 let binop_to_string (env : fmt_env) (binop : binop) =
   let int_ty_to_string int_ty = "::<" ^ integer_type_to_string int_ty ^ ">" in

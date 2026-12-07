@@ -751,7 +751,13 @@ and eval_statement_raw (config : config) (st : statement) : stl_cm_fun =
                 | Aggregate _
                 | RawPtr _ ->
                     let p = S.mk_mplace st.span p ctx in
-                    let rp = rvalue_get_place rvalue in
+                    let rp =
+                      match rvalue_get_place rvalue with
+                      (* The metadata of a pointer has no meaningful place *)
+                      | Some { kind = PlaceProjection (_, PtrMetadata); _ } ->
+                          None
+                      | rp -> rp
+                    in
                     let rp =
                       Option.map (fun rp -> S.mk_mplace st.span rp ctx) rp
                     in

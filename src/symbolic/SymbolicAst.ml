@@ -40,6 +40,9 @@ type call_id =
           operation) *)
   | Unop of unop
   | Binop of binop
+  | SliceLen
+      (** Read the length of a slice (i.e., the metadata of a pointer to a
+          slice) *)
 [@@deriving show, ord]
 
 type call = {

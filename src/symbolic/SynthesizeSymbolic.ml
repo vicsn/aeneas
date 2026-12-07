@@ -32,6 +32,10 @@ let mk_opt_mplace (span : Meta.span) (p : place option)
 let mk_opt_place_from_op (span : Meta.span) (op : operand)
     (ctx : Contexts.eval_ctx) : mplace option =
   match op with
+  (* The metadata of a pointer has no meaningful place *)
+  | Copy ({ kind = PlaceProjection (_, PtrMetadata); _ }, _)
+  | Read { kind = PlaceProjection (_, PtrMetadata); _ }
+  | Move { kind = PlaceProjection (_, PtrMetadata); _ } -> None
   | Copy (p, _) | Read p | Move p -> Some (mk_mplace span p ctx)
   | Constant _ -> None
 
@@ -156,6 +160,12 @@ let synthesize_unary_op (span : Meta.span) (ctx : Contexts.eval_ctx)
   let generics = empty_generic_args in
   synthesize_function_call span (Unop unop) ctx None [] generics [ arg ]
     [ arg_place ] dest dest_place e
+
+let synthesize_slice_len (span : Meta.span) (ctx : Contexts.eval_ctx)
+    (slice : tvalue) (slice_place : mplace option) (dest : symbolic_value)
+    (e : expr) : expr =
+  synthesize_function_call span SliceLen ctx None [] empty_generic_args
+    [ slice ] [ slice_place ] dest None e
 
 let synthesize_binary_op (span : Meta.span) (ctx : Contexts.eval_ctx)
     (binop : binop) (arg0 : tvalue) (arg0_place : mplace option) (arg1 : tvalue)

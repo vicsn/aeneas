@@ -887,6 +887,104 @@ let remove_shallow_borrows_storage_live_dead (crate : crate) (f : fun_decl) :
     ^ Print.fun_decl_to_string env "" " " f];
   f
 
+(** Remove the raw pointers which are only introduced to read the metadata of a
+    pointer.
+
+    Rust lowers the length check of a slice pattern on a mutable slice to:
+    {[
+      tmp = &raw const ( *s) with_metadata(read s.metadata)
+      len = copy tmp.metadata
+    ]}
+
+    We do not support raw pointers, so when a raw pointer is used only by the
+    statement which immediately follows its creation, and this statement reads
+    its metadata, we replace the pair of statements with:
+    {[
+      len = read s.metadata
+    ]}
+
+    The metadata of the raw pointer is the metadata given at its creation, so
+    the transformation preserves the semantics. *)
+let remove_raw_ptrs_for_metadata (crate : crate) (f : fun_decl) : fun_decl =
+  let f0 = f in
+  let removed = ref LocalId.Set.empty in
+  let is_metadata_of (tmp : local_id) (op : operand) : bool =
+    match op with
+    | Copy
+        ( { kind = PlaceProjection ({ kind = PlaceLocal l; _ }, PtrMetadata); _ },
+          _ )
+    | Read
+        { kind = PlaceProjection ({ kind = PlaceLocal l; _ }, PtrMetadata); _ }
+      -> l = tmp
+    | _ -> false
+  in
+  let rec update_statements (sts : statement list) : statement list =
+    match sts with
+    | ({
+         kind =
+           Assign ({ kind = PlaceLocal tmp; _ }, RawPtr (_, RShared, metadata));
+         _;
+       } as st0)
+      :: ({ kind = Assign (dest, Use (op, retag)); _ } as st1)
+      :: sts
+      when is_metadata_of tmp op ->
+        removed := LocalId.Set.add tmp !removed;
+        {
+          st1 with
+          kind = Assign (dest, Use (metadata, retag));
+          span = st0.span;
+        }
+        :: update_statements sts
+    | st :: sts -> st :: update_statements sts
+    | [] -> []
+  in
+  let update_visitor =
+    object
+      inherit [_] map_statement_base as super
+
+      method! visit_block env b =
+        let b = super#visit_block env b in
+        { b with statements = update_statements b.statements }
+    end
+  in
+  let remove_storage (st : statement) : statement list =
+    match st.kind with
+    | (StorageLive l | StorageDead l) when LocalId.Set.mem l !removed -> []
+    | _ -> [ st ]
+  in
+  (* Check that the removed variables have completely disappeared from the body *)
+  let disappeared (body : block) : bool =
+    let found = ref false in
+    let visitor =
+      object
+        inherit [_] iter_statement
+
+        method! visit_local_id _ id =
+          if LocalId.Set.mem id !removed then found := true
+      end
+    in
+    visitor#visit_block () body;
+    not !found
+  in
+  let body =
+    match f.body with
+    | StructuredBody body ->
+        let new_body = update_visitor#visit_block () body.body in
+        let new_body = map_statement remove_storage new_body in
+        if LocalId.Set.is_empty !removed || not (disappeared new_body) then
+          f.body
+        else StructuredBody { body with body = new_body }
+    | other -> other
+  in
+  let f = { f with body } in
+  [%ldebug
+    let env = Print.crate_to_fmt_env crate in
+    "Before/after [remove_raw_ptrs_for_metadata]:\n"
+    ^ Print.fun_decl_to_string env "" " " f0
+    ^ "\n\n"
+    ^ Print.fun_decl_to_string env "" " " f];
+  f
+
 (** Strip unnecessary [PeTarget] suffixes from function and type names.
 
     Multi-target extraction appends [PeTarget] to per-target item names to
@@ -2420,6 +2518,7 @@ let apply_passes (crate : crate) : crate =
       ("remove_useless_joins", remove_useless_joins);
       ( "remove_shallow_borrows_storage_live_dead",
         remove_shallow_borrows_storage_live_dead );
+      ("remove_raw_ptrs_for_metadata", remove_raw_ptrs_for_metadata);
       ("simplify_panics", simplify_panics);
       ("decompose_global_accesses", decompose_global_accesses);
       ("refresh_statement_ids", refresh_statement_ids);
