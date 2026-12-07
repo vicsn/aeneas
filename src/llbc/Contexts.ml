@@ -614,12 +614,27 @@ let ctx_map_abs (f : abs -> abs) (ctx : eval_ctx) : eval_ctx =
 let ctx_filter_abs (f : abs -> bool) (ctx : eval_ctx) : eval_ctx =
   { ctx with env = env_filter_abs f ctx.env }
 
+(** Raise an error if a type declaration is opaque: we can not build or inspect
+    the values of such a type, because we do not know its fields. *)
+let check_type_decl_not_opaque (span : Meta.span) (ctx : eval_ctx)
+    (def : type_decl) : unit =
+  match def.kind with
+  | Opaque ->
+      [%craise] span
+        ("Can not access the fields of the type '"
+        ^ Charon.Print.name_to_string
+            (Charon.Print.crate_to_fmt_env ctx.crate)
+            def.item_meta.name
+        ^ "' because its definition is opaque")
+  | _ -> ()
+
 (** Return the types of the properly instantiated ADT's variant, provided a
     context. *)
 let ctx_type_get_instantiated_variants_fields_types (span : Meta.span)
     (ctx : eval_ctx) (def_id : TypeDeclId.id) (generics : generic_args) :
     (VariantId.id option * ty list) list =
   let def = ctx_lookup_type_decl span ctx def_id in
+  check_type_decl_not_opaque span ctx def;
   Substitute.type_decl_get_instantiated_variants_fields_types span def generics
 
 (** Same as [ctx_type_get_instantiated_variants_fields_types], but also erases
@@ -640,6 +655,7 @@ let ctx_type_get_instantiated_field_types (span : Meta.span) (ctx : eval_ctx)
     (def_id : TypeDeclId.id) (opt_variant_id : VariantId.id option)
     (generics : generic_args) : ty list =
   let def = ctx_lookup_type_decl span ctx def_id in
+  check_type_decl_not_opaque span ctx def;
   Substitute.type_decl_get_instantiated_field_types def opt_variant_id generics
 
 (** Same as [ctx_type_get_instantiated_field_types] but also erases the regions
