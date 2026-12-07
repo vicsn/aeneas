@@ -55,4 +55,23 @@ theorem split_off_at_spec (v : alloc.vec.Vec Std.U32) (at' : Std.Usize) (h : at'
   unfold split_off_at
   step*
 
+/-! Proofs for `Default for Vec` examples. -/
+
+/-- `Vec::default` is the empty vector… -/
+theorem default_vec_spec : default_vec ⦃ v => v.val = [] ⦄ := by
+  unfold default_vec
+  step*
+
+/-- …also through a generic function… -/
+theorem default_generic_vec_spec : default_generic_vec ⦃ v => v.val = [] ⦄ := by
+  unfold default_generic_vec default_generic
+  step*
+
+/-- …and through `derive(Default)`. -/
+theorem default_buffer_spec : default_buffer ⦃ b => b.data.val = [] ∧ b.count = 0#u32 ⦄ := by
+  unfold default_buffer Buffer.Insts.CoreDefaultDefault.default
+  step*
+  simp_all
+  rfl
+
 end vec_methods
