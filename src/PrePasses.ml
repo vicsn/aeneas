@@ -502,16 +502,24 @@ let update_loops (crate : crate) (f : fun_decl) : fun_decl =
          - the list of statements to put after and that are yet to be updated
            (the reason is that we might have moved some of those statements
            inside the current statement).
+
+         [cont]: the statements executed after the current block, when we exit
+         it by reaching its end (those are the statements which come after the
+         statements enclosing the block). This is empty for the body of the
+         function and the bodies of loops.
       *)
-      method update_statement (depth : int) (st : statement)
-          (after : statement list) : statement list * statement list =
+      method update_statement ((depth, cont) : int * statement list)
+          (st : statement) (after : statement list) :
+          statement list * statement list =
         match st.kind with
         | Loop loop -> (
             (* Recursively update the loop.
 
                Note that doing this will raise an exception if we find a loop with
                an early return. *)
-            try ([ { st with kind = self#visit_Loop (depth + 1) loop } ], after)
+            try
+              ( [ { st with kind = self#visit_Loop (depth + 1, []) loop } ],
+                after )
             with FoundStatement return_st ->
               (* An exception was raised: it means we found a return in the loop: attempt
                  to replace it with a break.
@@ -539,7 +547,7 @@ let update_loops (crate : crate) (f : fun_decl) : fun_decl =
                 let block_replace (b : block) : block =
                   let visitor =
                     object
-                      inherit [_] map_statement
+                      inherit [_] map_statement as super
                       method! visit_Loop i loop = super#visit_Loop (i + 1) loop
 
                       method! visit_Return i =
@@ -552,7 +560,7 @@ let update_loops (crate : crate) (f : fun_decl) : fun_decl =
                 in
                 let loop = block_replace loop in
                 let loop : statement = { st with kind = Loop loop } in
-                let loop = super#visit_statement depth loop in
+                let loop = super#visit_statement (depth, []) loop in
                 let return : statement =
                   {
                     span = st.span;
@@ -565,7 +573,11 @@ let update_loops (crate : crate) (f : fun_decl) : fun_decl =
                 ([ loop; return ], after)
               else
                 (* Transformations 2 and 3 *)
-                (* Check if the statements after the loop end with a return or a panic.
+                (* Check if the statements executed after the loop end with a return
+                   or a panic. Those are the statements which come after the loop
+                   in its block, followed by the statements which come after the
+                   blocks enclosing the loop (for instance, if the loop is inside
+                   a branch of a match, the statements after the match).
                    We output the statements with which to replace breaks.
                 *)
                 let rec decompose_after (after : statement list) :
@@ -580,7 +592,22 @@ let update_loops (crate : crate) (f : fun_decl) : fun_decl =
                       | Panic _ | UnwindTerminate | UndefinedBehavior -> [ st ]
                       | _ -> st :: decompose_after after)
                 in
-                let after = decompose_after after in
+                (* The statements we copy inside the loop may contain returns (for
+                   instance inside the branches of an [if then else]): we replace
+                   them with breaks exiting the loop. *)
+                let returns_to_breaks (stl : statement list) : statement list =
+                  let visitor =
+                    object
+                      inherit [_] map_statement as super
+                      method! visit_Loop i loop = super#visit_Loop (i + 1) loop
+                      method! visit_Return i = Break i
+                    end
+                  in
+                  List.map (visitor#visit_statement 0) stl
+                in
+                let after =
+                  returns_to_breaks (decompose_after (after @ cont))
+                in
                 let replace (st : statement) : statement list =
                   match st.kind with
                   | Return ->
@@ -619,29 +646,31 @@ let update_loops (crate : crate) (f : fun_decl) : fun_decl =
 
                 let loop = block_visitor#visit_block 0 loop in
                 let loop : statement = { st with kind = Loop loop } in
-                let loop = super#visit_statement depth loop in
+                let loop = super#visit_statement (depth, []) loop in
+                (* The statements after the loop in this block are not reachable
+                   anymore: we copied them before the breaks *)
                 ([ loop; return_st ], []))
-        | _ -> ([ self#visit_statement depth st ], after)
+        | _ -> ([ self#visit_statement (depth, after @ cont) st ], after)
 
-      method! visit_block depth (block : block) : block =
+      method! visit_block env (block : block) : block =
         let rec update (stl : statement list) : statement list =
           match stl with
           | [] -> []
           | st :: stl ->
-              let stl0, stl1 = self#update_statement depth st stl in
+              let stl0, stl1 = self#update_statement env st stl in
               stl0 @ update stl1
         in
         { block with statements = update block.statements }
 
-      method! visit_Break depth i =
+      method! visit_Break env i =
         [%cassert] span (i = 0) "Breaks to outer loops are not supported yet";
-        super#visit_Break depth i
+        super#visit_Break env i
 
-      method! visit_Continue depth i =
+      method! visit_Continue env i =
         [%cassert] span (i = 0) "Continue to outer loops are not supported yet";
-        super#visit_Continue depth i
+        super#visit_Continue env i
 
-      method! visit_statement depth st =
+      method! visit_statement ((depth, _) as env) st =
         match st.kind with
         | Return ->
             [%cassert] span (depth <= 1)
@@ -651,7 +680,7 @@ let update_loops (crate : crate) (f : fun_decl) : fun_decl =
                Note that raising an exception containing the full return
                statement allows us to use its span when moving it after the loop. *)
             if depth = 1 then raise (FoundStatement st) else st
-        | _ -> super#visit_statement depth st
+        | _ -> super#visit_statement env st
 
       method! visit_Return _ =
         (* The Return case should have been caught by the [visit_statement] method *)
@@ -663,7 +692,8 @@ let update_loops (crate : crate) (f : fun_decl) : fun_decl =
   let body =
     match f.body with
     | StructuredBody body ->
-        StructuredBody { body with body = visitor#visit_block 0 body.body }
+        StructuredBody
+          { body with body = visitor#visit_block (0, []) body.body }
     | other -> other
   in
 
