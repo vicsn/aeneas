@@ -1594,6 +1594,19 @@ let decompose_global_accesses (crate : crate) (f : fun_decl) : fun_decl =
 
           let kind =
             match st.kind with
+            | Assign
+                ( _,
+                  Use
+                    ( ( Copy
+                          ( { kind = PlaceGlobal _; ty = TRef (_, _, RShared) },
+                            _ )
+                      | Read { kind = PlaceGlobal _; ty = TRef (_, _, RShared) }
+                        ),
+                      _ ) ) ->
+                (* The interpreter directly reads the globals which are shared
+                   references: introducing an intermediate reference would
+                   lead to a reference to a reference *)
+                st.kind
             | Assign (lv, rv) -> Assign (lv, visitor#visit_rvalue mk_unit_ty rv)
             | Assert (({ cond; _ } as assertion), on_failure, on_unwind) ->
                 let cond = visitor#visit_operand mk_unit_ty cond in

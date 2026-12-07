@@ -56,6 +56,7 @@ package «tests» {}
 @[default_target] lean_lib Issue1141ImplFnRef
 @[default_target] lean_lib Issue1206LoopBreak
 @[default_target] lean_lib Issue1207ClosureSignatureRegions
+@[default_target] lean_lib Issue1234StaticSliceSelect
 @[default_target] lean_lib Issue1250AnonymousConst
 @[default_target] lean_lib Issue1260EliminateSharedLoans
 @[default_target] lean_lib Issue134LoopSharedBorrows

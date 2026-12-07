@@ -816,6 +816,16 @@ and eval_rvalue_global (config : config) (span : Meta.span) (dest : place)
   match rv with
   | RvRef ({ kind = PlaceGlobal gref; ty = _ }, BShared, _) ->
       eval_global_ref config span dest gref RShared ctx
+  | Use
+      ( ( Copy ({ kind = PlaceGlobal gref; ty = TRef (_, _, RShared) }, _)
+        | Read { kind = PlaceGlobal gref; ty = TRef (_, _, RShared) } ),
+        _ )
+    when config.mode = SymbolicMode ->
+      (* The global is a static shared reference: its value is a shared borrow
+         of a loan in a region abstraction owning the static region *)
+      let ctx, v, _, cf = eval_global_as_fresh_symbolic_value span gref ctx in
+      let ctx, cc = assign_to_place config span v dest ctx in
+      ([ (ctx, Unit) ], cc_singleton __FILE__ __LINE__ span (cc_comp cf cc))
   | _ ->
       [%craise] span
         ("Unsupported case of rvalue accessing a global:\n"
