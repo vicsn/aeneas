@@ -1428,6 +1428,9 @@ let lean_builtin_funs =
     mk_fun "core::slice::{[@T]}::iter_mut" "core.slice.Slice.iter_mut";
     (* file: "Aeneas/Std/Slice.lean", line: 52 *)
     mk_fun "core::slice::{[@T]}::len" "Slice.len" ~can_fail:false ~lift:false;
+    (* file: "Aeneas/Std/SliceSearch.lean", line: 216 *)
+    mk_fun "core::slice::{[@T]}::partition_point"
+      "core.slice.Slice.partition_point";
     (* file: "Aeneas/Std/Slice.lean", line: 342 *)
     mk_fun "core::slice::{[@T]}::reverse" "core.slice.Slice.reverse"
       ~can_fail:false;

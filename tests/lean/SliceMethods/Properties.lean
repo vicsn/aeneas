@@ -143,4 +143,24 @@ theorem digest_at_spec (positions : Slice Std.U64) (pos : Std.U64) (digests : Sl
   unfold digest_at
   step*
 
+/-! Proofs for `slice::partition_point` examples. -/
+
+/-- On a sorted slice, `partition_point` counts the elements below `x`. -/
+theorem count_below_spec (s : Slice Std.U32) (x : Std.U32)
+    (hsorted : ∀ i j (hi : i < s.length) (hj : j < s.length), i < j →
+      s.val[i].val ≤ s.val[j].val) :
+    count_below s x ⦃ n => n.val = (s.val.takeWhile (fun y => decide (y < x))).length ⦄ := by
+  have hf : ∀ y ∈ s.val,
+      count_below.closure.Insts.CoreOpsFunctionFnMutTupleShared2U32Bool.call_mut x y =
+        ok (decide (y < x), x) := by
+    simp [count_below.closure.Insts.CoreOpsFunctionFnMutTupleShared2U32Bool.call_mut]
+  have hpart : ∀ i j (hi : i < s.length) (hj : j < s.length), i < j →
+      decide (s.val[j] < x) = true → decide (s.val[i] < x) = true := by
+    intro i j hi hj hij h
+    have := hsorted i j hi hj hij
+    simp only [decide_eq_true_eq] at h ⊢
+    scalar_tac
+  unfold count_below
+  step*
+
 end slice_methods

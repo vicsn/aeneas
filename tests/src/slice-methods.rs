@@ -4,7 +4,7 @@
 #![register_tool(verify)]
 //! Tests for the Lean models of slice methods (`slice::first`, `slice::split_first`,
 //! `slice::split_last`, `slice::copy_within`, `slice::binary_search_by`,
-//! `slice::binary_search`).
+//! `slice::binary_search`, `slice::partition_point`).
 //!
 //! `test_first` runs the examples of the documentation of `slice::first`
 //! (<https://doc.rust-lang.org/std/primitive.slice.html#method.first>).
@@ -19,6 +19,9 @@
 //! (<https://doc.rust-lang.org/std/primitive.slice.html#method.binary_search_by>).
 //! `test_search` runs the examples of the documentation of `slice::binary_search`
 //! (<https://doc.rust-lang.org/std/primitive.slice.html#method.binary_search>).
+//! `test_count_below` runs the examples of the documentation of `slice::partition_point`
+//! (<https://doc.rust-lang.org/std/primitive.slice.html#method.partition_point>), but the one
+//! which inserts into a `Vec`.
 
 pub fn first_of(s: &[i32]) -> Option<i32> {
     match s.first() {
@@ -189,6 +192,20 @@ pub fn test_digest_at() {
     assert!(digest_at(&positions, 6, &digests).is_none());
 }
 
+/// The number of elements below `x` at the start of `s`.
+pub fn count_below(s: &[u32], x: u32) -> usize {
+    s.partition_point(|&y| y < x)
+}
+
+#[verify::test]
+pub fn test_count_below() {
+    let v = [1, 2, 3, 3, 5, 6, 7];
+    assert!(count_below(&v, 5) == 4);
+    let a = [2, 4, 8];
+    assert!(count_below(&a, 100) == 3);
+    assert!(count_below(&[], 100) == 0);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -205,5 +222,6 @@ mod tests {
         test_search_by();
         test_search();
         test_digest_at();
+        test_count_below();
     }
 }

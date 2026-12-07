@@ -194,4 +194,96 @@ theorem core.slice.Slice.binary_search.spec {T : Type _} (inst : core.cmp.Ord T)
     · intro h
       exact _root_.Std.TransCmp.lt_trans hij' h
 
+/-! # `slice::partition_point` -/
+
+/-- The closure `|x| if pred(x) { Less } else { Greater }` of `slice::partition_point`: its
+    state is `pred`. -/
+@[expose]
+def core.slice.Slice.partition_point.closure {T P : Type _}
+    (inst : core.ops.function.FnMut P T Bool) : core.ops.function.FnMut P T Ordering := {
+  FnOnceInst := { call_once := fun p x => do
+    let b ← inst.FnOnceInst.call_once p x
+    ok (if b then .lt else .gt) }
+  call_mut := fun p x => do
+    let (b, p) ← inst.call_mut p x
+    ok (if b then .lt else .gt, p)
+}
+
+/-- Model of `slice::partition_point`
+    (<https://doc.rust-lang.org/std/primitive.slice.html#method.partition_point>): as in Rust,
+    `binary_search_by` with the comparator `|x| if pred(x) { Less } else { Greater }`, and the
+    index of its result. -/
+@[expose, rust_fun "core::slice::{[@T]}::partition_point"]
+def core.slice.Slice.partition_point {T P : Type _} (inst : core.ops.function.FnMut P T Bool)
+    (s : Slice T) (pred : P) : Result Usize := do
+  let r ← core.slice.Slice.binary_search_by (core.slice.Slice.partition_point.closure inst) s pred
+  match r with
+  | .Ok i => ok i
+  | .Err i => ok i
+
+/-- The prefix of the elements which satisfy `p` has length `i` if the elements before `i`
+    satisfy `p` and the others do not. -/
+theorem List.length_takeWhile_eq_of_getElem {α : Type _} (p : α → Bool) (l : List α) (i : Nat)
+    (hi : i ≤ l.length) (h1 : ∀ k (hk : k < l.length), k < i → p l[k] = true)
+    (h2 : ∀ k (hk : k < l.length), i ≤ k → p l[k] = false) :
+    (l.takeWhile p).length = i := by
+  induction l generalizing i with
+  | nil => simp_all
+  | cons a l ih =>
+    rcases i with _ | i
+    · have := h2 0 (by simp) (le_refl _)
+      simp_all
+    · have ha := h1 0 (by simp) (by scalar_tac)
+      simp only [List.getElem_cons_zero] at ha
+      simp only [List.takeWhile_cons, ha, ↓reduceIte, List.length_cons]
+      have h1' : ∀ k (hk : k < l.length), k < i → p l[k] = true := fun k hk hk' =>
+        h1 (k + 1) (by simp; scalar_tac) (by scalar_tac)
+      have h2' : ∀ k (hk : k < l.length), i ≤ k → p l[k] = false := fun k hk hk' =>
+        h2 (k + 1) (by simp; scalar_tac) (by scalar_tac)
+      rw [ih i (by simp at hi; scalar_tac) h1' h2']
+
+/-- `core::slice::{[@T]}::partition_point`, for a predicate which returns `p x` and does not
+    change its state, on a slice partitioned by `p` (the elements which satisfy `p` come first):
+    the length of the longest prefix of the slice which satisfies `p`. -/
+@[step]
+theorem core.slice.Slice.partition_point.spec {T P : Type _}
+    (inst : core.ops.function.FnMut P T Bool) (s : Slice T) (pred : P) (p : T → Bool)
+    (hf : ∀ x ∈ s.val, inst.call_mut pred x = ok (p x, pred))
+    (hpart : ∀ i j (hi : i < s.length) (hj : j < s.length), i < j →
+      p s.val[j] = true → p s.val[i] = true) :
+    core.slice.Slice.partition_point inst s pred ⦃ r =>
+      r.val = (s.val.takeWhile p).length ∧ r.val ≤ s.length ⦄ := by
+  unfold partition_point
+  apply spec_bind (binary_search_by.spec _ s pred (fun x => if p x then .lt else .gt)
+    (by intro x hx; simp [partition_point.closure, hf x hx]) ?_)
+  · rintro (i | i) h
+    · obtain ⟨_, h⟩ := h
+      split at h <;> simp at h
+    · obtain ⟨hi, hlt, hgt⟩ := h
+      simp only [spec_ok]
+      refine ⟨?_, hi⟩
+      symm
+      apply List.length_takeWhile_eq_of_getElem p s.val i.val hi
+      · intro k hk hk'
+        have := hlt k hk hk'
+        split at this <;> simp_all
+      · intro k hk hk'
+        have := hgt k hk hk'
+        split at this <;> simp_all
+  · intro i j hi hj hij
+    constructor
+    · intro h
+      split at h
+      · simp at h
+      · rename_i hpi
+        have : p s.val[j] = false := by
+          by_contra hpj
+          exact hpi (hpart i j hi hj hij (by simpa using hpj))
+        simp [this]
+    · intro h
+      split at h
+      · rename_i hpj
+        simp [hpart i j hi hj hij hpj]
+      · simp at h
+
 end Aeneas.Std
