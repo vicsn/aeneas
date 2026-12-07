@@ -647,6 +647,32 @@ let lookup_loan (span : Meta.span) (ek : exploration_kind) (l : BorrowId.id)
 let ctx_lookup_loan_opt span ek l ctx = lookup_loan_opt span ek l ctx.env
 let ctx_lookup_loan span ek l ctx = lookup_loan span ek l ctx.env
 
+(** A shared borrow of an unmarked loan in a frozen abstraction cannot connect
+    abstractions being merged by a join. The loan and the concrete borrow must
+    both remain in the context: the latter is still used when dereferencing the
+    shared value. *)
+let frozen_shared_loans (ctx : eval_ctx) : BorrowId.Set.t =
+  let loans = ref BorrowId.Set.empty in
+  let visitor =
+    object
+      inherit [_] iter_tavalue as super
+
+      method! visit_ASharedLoan env pm bid sv child =
+        if pm = PNone then (
+          loans := BorrowId.Set.add bid !loans;
+          super#visit_ASharedLoan env pm bid sv child)
+
+      method! visit_VSharedLoan env bid sv =
+        loans := BorrowId.Set.add bid !loans;
+        super#visit_VSharedLoan env bid sv
+    end
+  in
+  env_iter_abs
+    (fun abs ->
+      if not abs.can_end then List.iter (visitor#visit_tavalue ()) abs.avalues)
+    ctx.env;
+  !loans
+
 (** Update a loan content.
 
     The loan is referred to by a borrow id.
