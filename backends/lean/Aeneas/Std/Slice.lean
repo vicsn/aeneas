@@ -814,6 +814,23 @@ theorem core.slice.Slice.first.spec {T : Type _} (s : Slice T) :
   unfold first
   split <;> simp_all
 
+/-- Model of `slice::split_first`
+    (<https://doc.rust-lang.org/std/primitive.slice.html#method.split_first>):
+    the first element and the rest of the slice, or `None` if it is empty. -/
+@[expose, rust_fun "core::slice::{[@T]}::split_first"]
+def core.slice.Slice.split_first {T : Type _} (s : Slice T) : Result (Option (T × Slice T)) :=
+  match h : s.val with
+  | x :: tl => ok (some (x, Slice.from tl (by have := s.property; simp only [h] at this; scalar_tac)))
+  | [] => ok none
+
+/-- `core::slice::{[@T]}::split_first`: the slice is the first element followed by the rest. -/
+@[step]
+theorem core.slice.Slice.split_first.spec {T : Type _} (s : Slice T) :
+    core.slice.Slice.split_first s ⦃ r => (r = none ↔ s.val = []) ∧
+      ∀ x tl, r = some (x, tl) → s.val = x :: tl.val ∧ s.length = tl.length + 1 ⦄ := by
+  unfold split_first
+  split <;> simp_all
+
 @[expose, rust_fun "core::slice::{[@T]}::swap"]
 def core.slice.Slice.swap {T : Type _} (s : Slice T) (a b : Usize) : RustM (Slice T) := do
   let av ← Slice.index_usize s a
