@@ -42,4 +42,32 @@ theorem as_mut_incr_none : as_mut_incr { count := none } ⦃ c => c.count = none
   unfold as_mut_incr
   step*
 
+
+/-! Proofs for the `Option::as_deref_mut` examples. -/
+
+attribute [local step_simps] core.ops.deref.DerefMutBoxInst alloc.boxed.Box.deref_mut
+  alloc.vec.Vec.deref_mut
+
+/-- `as_deref_mut` through `DerefMut` for `Box`: the payload is incremented. -/
+theorem as_deref_mut_box_some (v : U32) (h : v.val + 1 ≤ U32.max) :
+    as_deref_mut_box (some v) ⦃ y => ∃ w, y = some w ∧ w.val = v.val + 1 ⦄ := by
+  unfold as_deref_mut_box
+  step*
+
+theorem as_deref_mut_box_none : as_deref_mut_box none ⦃ y => y = none ⦄ := by
+  unfold as_deref_mut_box
+  step*
+
+/-- `as_deref_mut` through `DerefMut` for `Vec`: the first element becomes `7`. -/
+theorem as_deref_mut_vec_some (v : alloc.vec.Vec U32) (h : 0 < v.length) :
+    as_deref_mut_vec (some v) ⦃ y => ∃ w, y = some w ∧ w.val = v.val.set 0 7#u32 ⦄ := by
+  unfold as_deref_mut_vec
+  step*
+  · simp_all [alloc.vec.Vec.val]
+  · simp_all [alloc.vec.Vec.val]
+
+theorem as_deref_mut_vec_none : as_deref_mut_vec none ⦃ y => y = none ⦄ := by
+  unfold as_deref_mut_vec
+  step*
+
 end option_methods

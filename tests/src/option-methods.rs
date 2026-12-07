@@ -60,6 +60,46 @@ pub fn test_as_mut_incr() {
     assert!(d.count.is_none());
 }
 
+/// `as_deref_mut` on a boxed payload, through `DerefMut` for `Box`. The example of the
+/// documentation of `as_deref_mut` uses `String`, which has no model.
+pub fn as_deref_mut_box(x: &mut Option<Box<u32>>) {
+    if let Some(v) = x.as_deref_mut() {
+        *v += 1;
+    }
+}
+
+#[verify::test]
+pub fn test_as_deref_mut_box() {
+    let mut x = Some(Box::new(2));
+    as_deref_mut_box(&mut x);
+    assert!(*x.unwrap() == 3);
+    let mut y: Option<Box<u32>> = None;
+    as_deref_mut_box(&mut y);
+    assert!(y.is_none());
+}
+
+/// `as_deref_mut` on a vector, through `DerefMut` for `Vec`: the payload is a slice.
+pub fn as_deref_mut_vec(x: &mut Option<Vec<u32>>) {
+    if let Some(s) = x.as_deref_mut() {
+        if s.len() > 0 {
+            s[0] = 7;
+        }
+    }
+}
+
+#[verify::test]
+pub fn test_as_deref_mut_vec() {
+    let mut v = Vec::new();
+    v.push(1);
+    v.push(2);
+    let mut x = Some(v);
+    as_deref_mut_vec(&mut x);
+    let v = x.unwrap();
+    assert!(v.len() == 2);
+    assert!(v[0] == 7);
+    assert!(v[1] == 2);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -69,5 +109,7 @@ mod tests {
         test_as_ref_len();
         test_as_mut_example();
         test_as_mut_incr();
+        test_as_deref_mut_box();
+        test_as_deref_mut_vec();
     }
 }

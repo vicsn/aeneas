@@ -142,4 +142,70 @@ def test_as_mut_incr : Result Unit := do
 /- Unit test for [option_methods::test_as_mut_incr] -/
 #guard (test_as_mut_incr).reducesTo ()
 
+/-- [option_methods::as_deref_mut_box]:
+    Source: 'tests/src/option-methods.rs', lines 65:0-69:1
+    Visibility: public -/
+def as_deref_mut_box (x : Option Std.U32) : Result (Option Std.U32) := do
+  let (o, as_deref_mut_back) ←
+    core.option.Option.as_deref_mut (core.ops.deref.DerefMutBoxInst Std.U32) x
+  match o with
+  | none => ok (as_deref_mut_back none)
+  | some v => let v1 ← v + 1#u32
+              ok (as_deref_mut_back (some v1))
+
+/-- [option_methods::test_as_deref_mut_box]:
+    Source: 'tests/src/option-methods.rs', lines 72:0-79:1
+    Visibility: public -/
+def test_as_deref_mut_box : Result Unit := do
+  let x ← as_deref_mut_box (some 2#u32)
+  let i ← core.option.Option.unwrap x
+  massert (i = 3#u32)
+  let y ← as_deref_mut_box none
+  let b := core.option.Option.is_none y
+  massert b
+
+/- Unit test for [option_methods::test_as_deref_mut_box] -/
+#guard (test_as_deref_mut_box).reducesTo ()
+
+/-- [option_methods::as_deref_mut_vec]:
+    Source: 'tests/src/option-methods.rs', lines 82:0-88:1
+    Visibility: public -/
+def as_deref_mut_vec
+  (x : Option (alloc.vec.Vec Std.U32)) :
+  Result (Option (alloc.vec.Vec Std.U32))
+  := do
+  let (o, as_deref_mut_back) ←
+    core.option.Option.as_deref_mut (core.ops.deref.DerefMutVec Std.U32) x
+  match o with
+  | none => ok (as_deref_mut_back none)
+  | some s =>
+    let i := Slice.len s
+    if i > 0#usize
+    then
+      let s1 ← Slice.update s 0#usize 7#u32
+      ok (as_deref_mut_back (some s1))
+    else ok (as_deref_mut_back o)
+
+/-- [option_methods::test_as_deref_mut_vec]:
+    Source: 'tests/src/option-methods.rs', lines 91:0-101:1
+    Visibility: public -/
+def test_as_deref_mut_vec : Result Unit := do
+  let v ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.U32) 1#u32
+  let v1 ← alloc.vec.Vec.push v 2#u32
+  let x ← as_deref_mut_vec (some v1)
+  let v2 ← core.option.Option.unwrap x
+  let i := alloc.vec.Vec.len v2
+  massert (i = 2#usize)
+  let i1 ←
+    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) v2
+      0#usize
+  massert (i1 = 7#u32)
+  let i2 ←
+    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) v2
+      1#usize
+  massert (i2 = 2#u32)
+
+/- Unit test for [option_methods::test_as_deref_mut_vec] -/
+#guard (test_as_deref_mut_vec).reducesTo ()
+
 end option_methods

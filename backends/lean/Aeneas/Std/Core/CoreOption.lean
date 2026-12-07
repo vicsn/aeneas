@@ -176,4 +176,56 @@ theorem core.bool.Bool.then.spec {T F : Type _}
     intro value h
     simp [h]
 
+/-- Model of `Option::as_deref_mut` (<https://doc.rust-lang.org/std/option/enum.Option.html#method.as_deref_mut>).
+    It is the translation of the Rust source, `match self.as_mut() { Some(t) => Some(t.deref_mut()), None => None }`:
+    on `some t`, it calls `deref_mut` on `t`, and the backward function gives back to `deref_mut` the
+    final value of the target, or the unchanged target if the caller replaced the option by `none`. -/
+@[expose, rust_fun "core::option::{core::option::Option<@T>}::as_deref_mut"]
+def core.option.Option.as_deref_mut {T Target : Type _}
+  (derefMutInst : core.ops.deref.DerefMut T Target) (x : Option T) :
+  Result (Option Target × (Option Target → Option T)) :=
+  match x with
+  | some t => do
+    let (target, back) ← derefMutInst.deref_mut t
+    ok (some target, fun o => match o with
+      | some v => some (back v)
+      | none => some (back target))
+  | none => ok (none, fun _ => none)
+
+@[simp, step_simps]
+theorem core.option.Option.as_deref_mut_some {T Target : Type _}
+  (derefMutInst : core.ops.deref.DerefMut T Target) (t : T) :
+  core.option.Option.as_deref_mut derefMutInst (some t) =
+    Std.bind (derefMutInst.deref_mut t) (fun (target, back) =>
+      ok (some target, fun o => match o with
+        | some v => some (back v)
+        | none => some (back target))) := rfl
+
+@[simp, step_simps]
+theorem core.option.Option.as_deref_mut_none {T Target : Type _}
+  (derefMutInst : core.ops.deref.DerefMut T Target) :
+  core.option.Option.as_deref_mut derefMutInst (none : Option T) =
+    ok (none, fun _ => none) := rfl
+
+/-- Step spec for `Option::as_deref_mut`: `post` is the postcondition of `deref_mut`, which `step`
+    can infer with `+inferPost`. -/
+@[step]
+theorem core.option.Option.as_deref_mut.spec {T Target : Type _}
+  (derefMutInst : core.ops.deref.DerefMut T Target) (x : Option T)
+  {post : T → Target × (Target → T) → Prop}
+  (hf : ∀ t, x = some t → derefMutInst.deref_mut t ⦃ post t ⦄) :
+  core.option.Option.as_deref_mut derefMutInst x ⦃ y back =>
+    match x with
+    | none => y = none ∧ ∀ o, back o = none
+    | some t => ∃ target back', post t (target, back') ∧ y = some target ∧
+      back none = some (back' target) ∧ ∀ v, back (some v) = some (back' v) ⦄ := by
+  cases x with
+  | none => simp [core.option.Option.as_deref_mut]
+  | some t =>
+    simp only [core.option.Option.as_deref_mut]
+    apply WP.spec_bind (hf t rfl)
+    rintro ⟨target, back'⟩ h
+    simp
+    exact ⟨back', h, rfl, fun _ => rfl⟩
+
 end Aeneas.Std
