@@ -30,14 +30,6 @@ namespace rust_borrow_check_issues
 @[rust_fun "core::mem::drop"]
 axiom core.mem.drop {T : Type _} : T → Result Unit
 
-/-- [core::option::{core::option::Option<T>}::as_mut]:
-    Source: '/rustc/library/core/src/option.rs', lines 766:4-766:52
-    Name pattern: [core::option::{core::option::Option<@T>}::as_mut]
-    Visibility: public -/
-@[rust_fun "core::option::{core::option::Option<@T>}::as_mut"]
-axiom core.option.Option.as_mut
-  {T : Type _} : Option T → Result ((Option T) × (Option T → Option T))
-
 /-- [rust_borrow_check_issues::unnecessary_error]:
     Source: 'tests/src/rust-borrow-check-issues.rs', lines 13:0-32:1 -/
 def unnecessary_error : Result Unit := do
@@ -140,7 +132,7 @@ def conditional_with_indirection_loop.body
   match p with
   | none => ok (done ())
   | some _ =>
-    let (o, as_mut_back) ← core.option.Option.as_mut p
+    let (o, as_mut_back) := core.option.Option.as_mut p
     let (x, unwrap_option_mut_back) ← unwrap_option_mut o
     ok (cont (x.next,
       fun o1 =>
@@ -175,7 +167,7 @@ def conditional_with_indirection_2_loop.body
   | some _ =>
     if b0
     then
-      let (o, as_mut_back) ← core.option.Option.as_mut p
+      let (o, as_mut_back) := core.option.Option.as_mut p
       let (x, unwrap_option_mut_back) ← unwrap_option_mut o
       ok (cont (x.next,
         fun o1 =>

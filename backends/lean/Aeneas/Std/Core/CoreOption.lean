@@ -117,6 +117,25 @@ theorem core.option.Option.is_some_and.spec {T F : Type _}
     simp only [core.option.Option.is_some_and]
     exact hf value rfl
 
+/-- Model of `Option::as_ref` (<https://doc.rust-lang.org/std/option/enum.Option.html#method.as_ref>).
+    A shared borrow `&T` is `T` in the extracted code, so `Option<&T>` is `Option T`, and the
+    model is the identity. It is pure and in `step_simps`, so `step` goes through it without a
+    spec theorem. -/
+@[expose, simp, step_simps, rust_fun "core::option::{core::option::Option<@T>}::as_ref" -canFail -lift]
+def core.option.Option.as_ref {T : Type _} (x : Option T) : Option T := x
+
+/-- Model of `Option::as_mut` (<https://doc.rust-lang.org/std/option/enum.Option.html#method.as_mut>).
+    It returns the option and the backward function, which gives the updated option from the
+    final value of the returned option: the new payload if `x` is `some`, and `none` if `x` is `none`.
+    If the caller replaced the returned option by `none`, `x` does not change.
+    Like `as_ref`, it is pure and in `step_simps`. -/
+@[expose, simp, step_simps, rust_fun "core::option::{core::option::Option<@T>}::as_mut" -canFail -lift]
+def core.option.Option.as_mut {T : Type _} (x : Option T) :
+  Option T × (Option T → Option T) :=
+  (x, fun o => match x, o with
+    | some _, some v => some v
+    | _, _ => x)
+
 /-- Pure model of `bool::then`: `none` on `false`, and on `true` the result of
     `fnOnce` wrapped in `some`. -/
 @[expose, rust_fun "core::bool::{bool}::then"]

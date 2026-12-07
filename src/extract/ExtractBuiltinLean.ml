@@ -413,7 +413,7 @@ let lean_builtin_funs =
     mk_fun
       "core::array::{core::ops::index::IndexMut<[@T; @N], @I, @O>}::index_mut"
       "core.array.Array.index_mut";
-    (* file: "Aeneas/Std/Core/CoreOption.lean", line: 122 *)
+    (* file: "Aeneas/Std/Core/CoreOption.lean", line: 141 *)
     mk_fun "core::bool::{bool}::then" "core.bool.Bool.then";
     (* file: "Aeneas/Std/Core/Borrow.lean", line: 17 *)
     mk_fun "core::borrow::{core::borrow::Borrow<@T, @T>}::borrow"
@@ -1094,6 +1094,12 @@ let lean_builtin_funs =
     (* file: "Aeneas/Std/Core/Iter.lean", line: 655 *)
     mk_fun "core::ops::range::{core::ops::range::RangeInclusive<@Idx>}::new"
       "core.ops.range.RangeInclusive.new";
+    (* file: "Aeneas/Std/Core/CoreOption.lean", line: 132 *)
+    mk_fun "core::option::{core::option::Option<@T>}::as_mut"
+      "core.option.Option.as_mut" ~can_fail:false ~lift:false;
+    (* file: "Aeneas/Std/Core/CoreOption.lean", line: 124 *)
+    mk_fun "core::option::{core::option::Option<@T>}::as_ref"
+      "core.option.Option.as_ref" ~can_fail:false ~lift:false;
     (* file: "Aeneas/Std/Core/CoreOption.lean", line: 14 *)
     mk_fun "core::option::{core::option::Option<@T>}::expect"
       "core.option.Option.expect";
