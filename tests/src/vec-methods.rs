@@ -2,12 +2,15 @@
 //@ [lean] subdir=VecMethods
 #![feature(register_tool)]
 #![register_tool(verify)]
-//! Tests for the Lean models of `Vec` methods (`Vec::is_empty`, `Vec::truncate`).
+//! Tests for the Lean models of `Vec` methods (`Vec::is_empty`, `Vec::truncate`,
+//! `Vec::split_off`).
 //!
 //! `new_is_empty` and `pushed_is_empty` are the examples of the documentation of
 //! `Vec::is_empty` (<https://doc.rust-lang.org/std/vec/struct.Vec.html#method.is_empty>).
 //! `test_truncate_five` and `truncate_three` are the examples of the documentation of
 //! `Vec::truncate` (<https://doc.rust-lang.org/std/vec/struct.Vec.html#method.truncate>).
+//! `split_off_example` is the example of the documentation of `Vec::split_off`
+//! (<https://doc.rust-lang.org/std/vec/struct.Vec.html#method.split_off>).
 
 pub fn new_is_empty() -> bool {
     let v: Vec<i32> = Vec::new();
@@ -89,6 +92,45 @@ pub fn test_truncate_three() {
     assert!(truncate_three(0).is_empty());
 }
 
+pub fn split_off_example() -> (Vec<char>, Vec<char>) {
+    let mut vec = Vec::new();
+    vec.push('a');
+    vec.push('b');
+    vec.push('c');
+    let vec2 = vec.split_off(1);
+    (vec, vec2)
+}
+
+#[verify::test]
+pub fn test_split_off_example() {
+    let (vec, vec2) = split_off_example();
+    assert!(vec.len() == 1);
+    assert!(vec[0] == 'a');
+    assert!(vec2.len() == 2);
+    assert!(vec2[0] == 'b');
+    assert!(vec2[1] == 'c');
+}
+
+/// `split_off` at the ends: at `0` it moves every element, at `len` it moves none.
+pub fn split_off_at(v: &mut Vec<u32>, at: usize) -> Vec<u32> {
+    v.split_off(at)
+}
+
+#[verify::test]
+pub fn test_split_off_at() {
+    let mut v = Vec::new();
+    v.push(1);
+    v.push(2);
+    let w = split_off_at(&mut v, 2);
+    assert!(w.is_empty());
+    assert!(v.len() == 2);
+    let w = split_off_at(&mut v, 0);
+    assert!(v.is_empty());
+    assert!(w.len() == 2);
+    assert!(w[0] == 1);
+    assert!(w[1] == 2);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -100,5 +142,7 @@ mod tests {
         test_first_or();
         test_truncate_five();
         test_truncate_three();
+        test_split_off_example();
+        test_split_off_at();
     }
 }
