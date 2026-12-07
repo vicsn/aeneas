@@ -497,6 +497,23 @@ theorem alloc.vec.Vec.split_off.spec {T : Type _} (v : alloc.vec.Vec T) (idx : U
   simp only [h, ↓reduceIte, WP.spec_ok]
   refine ⟨?_, ?_, ?_, ?_⟩ <;> simp [*]
 
+/-- Model of `Default for Vec` (<https://doc.rust-lang.org/std/vec/struct.Vec.html#impl-Default-for-Vec%3CT%3E>):
+    the empty vector, as `Vec::new`. -/
+@[expose, rust_fun "alloc::vec::{core::default::Default<alloc::vec::Vec<@T>>}::default"]
+def alloc.vec.DefaultVec.default (T : Type _) : Result (alloc.vec.Vec T) :=
+  ok (alloc.vec.Vec.new T)
+
+@[expose, reducible, rust_trait_impl "core::default::Default<alloc::vec::Vec<@T>>"]
+def core.default.DefaultVec (T : Type _) : core.default.Default (alloc.vec.Vec T) := {
+  default := alloc.vec.DefaultVec.default T
+}
+
+/-- `alloc::vec::Vec::default`: the empty vector. -/
+@[step]
+theorem alloc.vec.DefaultVec.default.spec (T : Type _) :
+    alloc.vec.DefaultVec.default T ⦃ v => v.val = [] ⦄ := by
+  simp [default]
+
 @[simp↓, scalar_tac_simps↓, grind =, agrind =]
 theorem alloc.vec.Vec.set_getElem!_eq α [Inhabited α] (x : alloc.vec.Vec α) (i : Usize) :
   x.set i x[i]! = x := by
