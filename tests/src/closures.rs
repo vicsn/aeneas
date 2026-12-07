@@ -40,6 +40,23 @@ fn call_closure2() -> u32 {
     call_closure(|| 0)
 }
 
+// The closure captures `x`, which is a mutable borrow, by shared borrow: the mutable borrow is
+// below a shared borrow, so the closure can not change `*x` and `call_closure` needs no backward
+// function for it.
+fn call_closure_read_mut(x: &mut u32) -> u32 {
+    call_closure(|| *x)
+}
+
+fn read_generic<T>(_x: &T) -> u32 {
+    0
+}
+
+// The type argument `&mut u32` is below a shared borrow.
+fn call_read_generic(x: &mut u32) -> u32 {
+    let y = &mut *x;
+    read_generic(&y)
+}
+
 fn u8_id(x: u8) -> u8 {
     x
 }
