@@ -2214,8 +2214,31 @@ let translate_crate (filename : string) (dest_dir : string)
     "- filename: " ^ filename ^ "\n- dest_dir: " ^ dest_dir ^ "\n- subdir: "
     ^ Print.option_to_string (fun x -> x) subdir];
 
-  (* Translate the module to the pure AST *)
-  let trans_ctx, trans_crate = translate_crate_to_pure crate marked_ids in
+  (* Translate the module to the pure AST, abstracting the externals if the
+     user requested it. If we fail to abstract the externals, we don't extract
+     anything: the error has already been reported. *)
+  let translated =
+    try
+      let crate, abstract_externals =
+        AbstractExternals.prepare_crate crate !Config.abstract_externals
+      in
+      let trans_ctx, trans_crate = translate_crate_to_pure crate marked_ids in
+      match abstract_externals with
+      | None -> Some (trans_ctx, trans_crate)
+      | Some info ->
+          let type_decls, fun_decls, closure =
+            AbstractExternals.apply trans_ctx info trans_crate.type_decls
+              trans_crate.fun_decls trans_crate.trait_impls
+          in
+          let trans_ctx =
+            AbstractExternals.hide_abstracted_funs trans_ctx info closure
+          in
+          Some (trans_ctx, { trans_crate with type_decls; fun_decls })
+    with CFailure _ when !Config.abstract_externals <> [] -> None
+  in
 
-  extract_translated_crate filename dest_dir subdir crate trans_ctx trans_crate
-    extracted_opaque
+  match translated with
+  | None -> ()
+  | Some (trans_ctx, trans_crate) ->
+      extract_translated_crate filename dest_dir subdir trans_ctx.crate
+        trans_ctx trans_crate extracted_opaque

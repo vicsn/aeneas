@@ -41,6 +41,7 @@
   domainslib
   ppx_deriving_yojson)
  (modules
+  AbstractExternals
   BorrowCheck
   Collections
   Config

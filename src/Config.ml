@@ -466,6 +466,12 @@ let use_tuple_projectors = ref false
     better projector syntax? *)
 let use_nested_tuple_projectors = ref false
 
+(** Name patterns of the opaque functions to abstract: instead of extracting
+    them as axioms, we make them fields of a generated structure, which the
+    definitions using them take as an explicit parameter. See
+    {!AbstractExternals}. *)
+let abstract_externals : string list ref = ref []
+
 (** Generate name patterns for the external definitions we encounter *)
 let extract_external_name_patterns = ref true
 
