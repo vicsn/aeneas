@@ -1094,6 +1094,13 @@ let lean_builtin_funs =
     (* file: "Aeneas/Std/Core/Iter.lean", line: 655 *)
     mk_fun "core::ops::range::{core::ops::range::RangeInclusive<@Idx>}::new"
       "core.ops.range.RangeInclusive.new";
+    (* file: "Aeneas/Std/Core/CoreOption.lean", line: 394 *)
+    mk_fun "core::option::{core::clone::Clone<core::option::Option<@T>>}::clone"
+      "core.option.Option.Insts.CoreCloneClone.clone";
+    (* file: "Aeneas/Std/Core/CoreOption.lean", line: 416 *)
+    mk_fun
+      "core::option::{core::clone::Clone<core::option::Option<@T>>}::clone_from"
+      "core.option.Option.Insts.CoreCloneClone.clone_from";
     (* file: "Aeneas/Std/Core/CoreOption.lean", line: 310 *)
     mk_fun "core::option::{core::option::Option<&'0 @T>}::copied"
       "core.option.OptionShared0T.copied" ~can_fail:false ~lift:false;
@@ -1673,6 +1680,9 @@ let lean_builtin_trait_impls =
       ~keep_trait_clauses:(Some [ true; false ]);
     (* file: "Aeneas/Std/Core/Core.lean", line: 36 *)
     mk_trait_impl "core::clone::Clone<bool>" "core.clone.CloneBool";
+    (* file: "Aeneas/Std/Core/CoreOption.lean", line: 443 *)
+    mk_trait_impl "core::clone::Clone<core::option::Option<@T>>"
+      "core.option.Option.Insts.CoreCloneClone";
     (* file: "Aeneas/Std/Core/Cmp.lean", line: 255 *)
     mk_trait_impl "core::cmp::PartialEq<&'a @A, &'b @B>"
       "core.cmp.PartialEqShared";

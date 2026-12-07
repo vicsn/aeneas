@@ -144,4 +144,38 @@ theorem sq_then_some (v : U32) :
   have := U32.checked_mul_bv_spec v v
   split <;> simp_all
 
+/-! Proofs for the `Clone` examples. -/
+
+theorem clone_scalar_some (v : U32) : clone_scalar (some v) ⦃ y => y = some v ⦄ := by
+  unfold clone_scalar
+  step*
+
+theorem clone_scalar_none : clone_scalar none ⦃ y => y = none ⦄ := by
+  unfold clone_scalar
+  step*
+
+attribute [local step_simps] core.clone.CloneTuple2.clone
+
+theorem clone_pair_some (v : U32 × Bool) : clone_pair (some v) ⦃ y => y = some v ⦄ := by
+  unfold clone_pair
+  step*
+
+theorem clone_pair_none : clone_pair none ⦃ y => y = none ⦄ := by
+  unfold clone_pair
+  step*
+
+theorem clone_from_scalar_some_some (v w : U32) :
+    clone_from_scalar (some v) (some w) ⦃ z => z = some w ⦄ := by
+  unfold clone_from_scalar
+  step*
+
+theorem clone_from_scalar_some_none (v : U32) :
+    clone_from_scalar (some v) none ⦃ z => z = none ⦄ := by
+  unfold clone_from_scalar
+  step*
+
+theorem clone_from_scalar_none (y : Option U32) : clone_from_scalar none y ⦃ z => z = y ⦄ := by
+  unfold clone_from_scalar
+  cases y <;> step*
+
 end option_methods

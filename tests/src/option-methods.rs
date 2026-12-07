@@ -177,6 +177,44 @@ pub fn test_sq_then() {
     assert!(sq_then(None).is_none());
 }
 
+/// `clone` of an option of a scalar.
+pub fn clone_scalar(x: &Option<u32>) -> Option<u32> {
+    x.clone()
+}
+
+#[verify::test]
+pub fn test_clone_scalar() {
+    assert!(matches!(clone_scalar(&Some(3)), Some(3)));
+    assert!(clone_scalar(&None).is_none());
+}
+
+/// `clone` of an option of a pair: it calls `clone` of the pair.
+pub fn clone_pair(x: &Option<(u32, bool)>) -> Option<(u32, bool)> {
+    x.clone()
+}
+
+#[verify::test]
+pub fn test_clone_pair() {
+    assert!(matches!(clone_pair(&Some((1, true))), Some((1, true))));
+    assert!(clone_pair(&None).is_none());
+}
+
+/// `clone_from`: `x` becomes a clone of `y`.
+pub fn clone_from_scalar(x: &mut Option<u32>, y: &Option<u32>) {
+    x.clone_from(y)
+}
+
+#[verify::test]
+pub fn test_clone_from_scalar() {
+    let mut x = Some(1);
+    clone_from_scalar(&mut x, &Some(2));
+    assert!(matches!(x, Some(2)));
+    clone_from_scalar(&mut x, &None);
+    assert!(x.is_none());
+    clone_from_scalar(&mut x, &Some(3));
+    assert!(matches!(x, Some(3)));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -194,5 +232,8 @@ mod tests {
         test_copied_example();
         test_filter_even();
         test_sq_then();
+        test_clone_scalar();
+        test_clone_pair();
+        test_clone_from_scalar();
     }
 }

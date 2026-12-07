@@ -452,4 +452,94 @@ def test_sq_then : Result Unit := do
 /- Unit test for [option_methods::test_sq_then] -/
 #guard (test_sq_then).reducesTo ()
 
+/-- [option_methods::clone_scalar]:
+    Source: 'tests/src/option-methods.rs', lines 181:0-183:1
+    Visibility: public -/
+def clone_scalar (x : Option Std.U32) : Result (Option Std.U32) := do
+  core.option.Option.Insts.CoreCloneClone.clone core.clone.CloneU32 x
+
+/-- [option_methods::test_clone_scalar]:
+    Source: 'tests/src/option-methods.rs', lines 186:0-189:1
+    Visibility: public -/
+def test_clone_scalar : Result Unit := do
+  let o ← clone_scalar (some 3#u32)
+  let b ←
+    match o with
+    | none => ok false
+    | some i => match i with
+                | 3#uscalar => ok true
+                | _ => ok false
+  massert b
+  let o1 ← clone_scalar none
+  let b1 := core.option.Option.is_none o1
+  massert b1
+
+/- Unit test for [option_methods::test_clone_scalar] -/
+#guard (test_clone_scalar).reducesTo ()
+
+/-- [option_methods::clone_pair]:
+    Source: 'tests/src/option-methods.rs', lines 192:0-194:1
+    Visibility: public -/
+def clone_pair
+  (x : Option (Std.U32 × Bool)) : Result (Option (Std.U32 × Bool)) := do
+  core.option.Option.Insts.CoreCloneClone.clone (core.clone.CloneTuple2
+    core.clone.CloneU32 core.clone.CloneBool) x
+
+/-- [option_methods::test_clone_pair]:
+    Source: 'tests/src/option-methods.rs', lines 197:0-200:1
+    Visibility: public -/
+def test_clone_pair : Result Unit := do
+  let o ← clone_pair (some (1#u32, true))
+  let b ←
+    match o with
+    | none => ok false
+    | some p =>
+      let (i, b1) := p
+      match i with
+      | 1#uscalar => if b1
+                     then ok true
+                     else ok false
+      | _ => ok false
+  massert b
+  let o1 ← clone_pair none
+  let b1 := core.option.Option.is_none o1
+  massert b1
+
+/- Unit test for [option_methods::test_clone_pair] -/
+#guard (test_clone_pair).reducesTo ()
+
+/-- [option_methods::clone_from_scalar]:
+    Source: 'tests/src/option-methods.rs', lines 203:0-205:1
+    Visibility: public -/
+def clone_from_scalar
+  (x : Option Std.U32) (y : Option Std.U32) : Result (Option Std.U32) := do
+  core.option.Option.Insts.CoreCloneClone.clone_from core.clone.CloneU32 x y
+
+/-- [option_methods::test_clone_from_scalar]:
+    Source: 'tests/src/option-methods.rs', lines 208:0-216:1
+    Visibility: public -/
+def test_clone_from_scalar : Result Unit := do
+  let x ← clone_from_scalar (some 1#u32) (some 2#u32)
+  let b ←
+    match x with
+    | none => ok false
+    | some i => match i with
+                | 2#uscalar => ok true
+                | _ => ok false
+  massert b
+  let x1 ← clone_from_scalar x none
+  let b1 := core.option.Option.is_none x1
+  massert b1
+  let x2 ← clone_from_scalar x1 (some 3#u32)
+  let b2 ←
+    match x2 with
+    | none => ok false
+    | some i => match i with
+                | 3#uscalar => ok true
+                | _ => ok false
+  massert b2
+
+/- Unit test for [option_methods::test_clone_from_scalar] -/
+#guard (test_clone_from_scalar).reducesTo ()
+
 end option_methods

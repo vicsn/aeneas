@@ -389,4 +389,79 @@ theorem core.option.Option.and_then.spec {T U F : Type _}
   | none => simp [core.option.Option.and_then]
   | some v => exact hf v rfl
 
+/-- Model of `Clone` for `Option<T>` (<https://doc.rust-lang.org/std/option/enum.Option.html#impl-Clone-for-Option%3CT%3E>):
+    clones the payload. -/
+@[expose, rust_fun "core::option::{core::clone::Clone<core::option::Option<@T>>}::clone"]
+def core.option.Option.Insts.CoreCloneClone.clone {T : Type _}
+  (cloneInst : core.clone.Clone T) (x : Option T) : Result (Option T) :=
+  match x with
+  | some v => do
+    let v' ← cloneInst.clone v
+    ok (some v')
+  | none => ok none
+
+@[simp, step_simps]
+theorem core.option.Option.Insts.CoreCloneClone.clone_some {T : Type _}
+  (cloneInst : core.clone.Clone T) (v : T) :
+  core.option.Option.Insts.CoreCloneClone.clone cloneInst (some v) =
+    Std.bind (cloneInst.clone v) (fun v' => ok (some v')) := rfl
+
+@[simp, step_simps]
+theorem core.option.Option.Insts.CoreCloneClone.clone_none {T : Type _}
+  (cloneInst : core.clone.Clone T) :
+  core.option.Option.Insts.CoreCloneClone.clone cloneInst none = ok none := rfl
+
+/-- Model of `Clone::clone_from` for `Option<T>`: `clone_from` on the payloads if both are `some`, and
+    `clone` of the source otherwise. -/
+@[expose, rust_fun "core::option::{core::clone::Clone<core::option::Option<@T>>}::clone_from"]
+def core.option.Option.Insts.CoreCloneClone.clone_from {T : Type _}
+  (cloneInst : core.clone.Clone T) (self source : Option T) : Result (Option T) :=
+  match self, source with
+  | some dst, some src => do
+    let dst' ← cloneInst.clone_from dst src
+    ok (some dst')
+  | _, _ => core.option.Option.Insts.CoreCloneClone.clone cloneInst source
+
+@[simp, step_simps]
+theorem core.option.Option.Insts.CoreCloneClone.clone_from_some_some {T : Type _}
+  (cloneInst : core.clone.Clone T) (dst src : T) :
+  core.option.Option.Insts.CoreCloneClone.clone_from cloneInst (some dst) (some src) =
+    Std.bind (cloneInst.clone_from dst src) (fun dst' => ok (some dst')) := rfl
+
+@[simp, step_simps]
+theorem core.option.Option.Insts.CoreCloneClone.clone_from_none {T : Type _}
+  (cloneInst : core.clone.Clone T) (source : Option T) :
+  core.option.Option.Insts.CoreCloneClone.clone_from cloneInst none source =
+    core.option.Option.Insts.CoreCloneClone.clone cloneInst source := by
+  cases source <;> rfl
+
+@[simp, step_simps]
+theorem core.option.Option.Insts.CoreCloneClone.clone_from_some_none {T : Type _}
+  (cloneInst : core.clone.Clone T) (dst : T) :
+  core.option.Option.Insts.CoreCloneClone.clone_from cloneInst (some dst) none = ok none := rfl
+
+@[expose, reducible, rust_trait_impl "core::clone::Clone<core::option::Option<@T>>"]
+def core.option.Option.Insts.CoreCloneClone {T : Type _} (cloneInst : core.clone.Clone T) :
+  core.clone.Clone (Option T) := {
+  clone := core.option.Option.Insts.CoreCloneClone.clone cloneInst
+  clone_from := core.option.Option.Insts.CoreCloneClone.clone_from cloneInst
+}
+
+/-- Step spec for `Clone` for `Option<T>`: `post` is the postcondition of the `clone` of `T`. -/
+@[step]
+theorem core.option.Option.Insts.CoreCloneClone.clone.spec {T : Type _}
+  (cloneInst : core.clone.Clone T) (x : Option T) {post : T → T → Prop}
+  (hc : ∀ v, x = some v → cloneInst.clone v ⦃ post v ⦄) :
+  core.option.Option.Insts.CoreCloneClone.clone cloneInst x ⦃ y =>
+    match x with
+    | none => y = none
+    | some v => ∃ v', y = some v' ∧ post v v' ⦄ := by
+  cases x with
+  | none => simp [core.option.Option.Insts.CoreCloneClone.clone]
+  | some v =>
+    simp only [core.option.Option.Insts.CoreCloneClone.clone]
+    apply WP.spec_bind (hc v rfl)
+    intro v' h
+    simp [h]
+
 end Aeneas.Std
