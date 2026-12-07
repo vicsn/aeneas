@@ -3,7 +3,7 @@
 #![feature(register_tool)]
 #![register_tool(verify)]
 //! Tests for the Lean models of `Vec` methods (`Vec::is_empty`, `Vec::truncate`,
-//! `Vec::split_off`).
+//! `Vec::split_off`, `Default for Vec`).
 //!
 //! `new_is_empty` and `pushed_is_empty` are the examples of the documentation of
 //! `Vec::is_empty` (<https://doc.rust-lang.org/std/vec/struct.Vec.html#method.is_empty>).
@@ -11,6 +11,8 @@
 //! `Vec::truncate` (<https://doc.rust-lang.org/std/vec/struct.Vec.html#method.truncate>).
 //! `split_off_example` is the example of the documentation of `Vec::split_off`
 //! (<https://doc.rust-lang.org/std/vec/struct.Vec.html#method.split_off>).
+//! The documentation of `Default for Vec` has no example: `default_vec`, `default_generic_vec`
+//! and `default_buffer` call it directly, through a generic function and through `derive`.
 
 pub fn new_is_empty() -> bool {
     let v: Vec<i32> = Vec::new();
@@ -131,6 +133,37 @@ pub fn test_split_off_at() {
     assert!(w[1] == 2);
 }
 
+pub fn default_vec() -> Vec<u32> {
+    Vec::default()
+}
+
+pub fn default_generic<T: Default>() -> T {
+    T::default()
+}
+
+pub fn default_generic_vec() -> Vec<u32> {
+    default_generic()
+}
+
+#[derive(Default)]
+pub struct Buffer {
+    pub data: Vec<u32>,
+    pub count: u32,
+}
+
+pub fn default_buffer() -> Buffer {
+    Buffer::default()
+}
+
+#[verify::test]
+pub fn test_default_vec() {
+    assert!(default_vec().is_empty());
+    assert!(default_generic_vec().is_empty());
+    let b = default_buffer();
+    assert!(b.data.is_empty());
+    assert!(b.count == 0);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -144,5 +177,6 @@ mod tests {
         test_truncate_three();
         test_split_off_example();
         test_split_off_at();
+        test_default_vec();
     }
 }
