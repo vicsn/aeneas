@@ -478,6 +478,12 @@ let mk_symbolic_fun_call_inst (span : Meta.span) (ctx : eval_ctx)
       instantiate_fun_sig (Some span) ctx inst_generics tr_self signature;
   }
 
+(** [Result::unwrap]: see [translate_function_call_aux] in
+    {!SymbolicToPureExpressions}. *)
+let result_unwrap_pattern =
+  NameMatcher.parse_pattern
+    "core::result::{core::result::Result<@T, @E>}::unwrap"
+
 (** Auxiliary helper for [eval_function_call_symbolic] Instantiate the signature
     and introduce fresh abstractions and region ids while doing so.
 
@@ -544,6 +550,17 @@ let eval_function_call_symbolic_inst (span : Meta.span) (func : fn_ptr)
       (* Lookup the declaration *)
       let def = ctx_lookup_fun_decl span ctx fid in
       let signature = bound_fun_sig_of_decl def in
+      (* The translation handles [Box::new] and [Result::unwrap] when they are
+         instantiated with types which contain mutable borrows: we don't check
+         them. *)
+      let is_box_new = def.item_meta.diagnostic_item = Some "box_new" in
+      let is_result_unwrap =
+        ExtractName.match_name ctx.crate result_unwrap_pattern
+          def.item_meta.name
+      in
+      if (not !Config.borrow_check) && not (is_box_new || is_result_unwrap) then
+        check_no_mut_borrow_in_type_args (Some span) ctx func.generics tr_self
+          signature;
       mk_symbolic_fun_call_inst span ctx ~call_kind:func.kind
         ~call_generics:func.generics ~call_span:def.item_meta.span
         ~inst_generics:func.generics ~tr_self signature
@@ -571,6 +588,9 @@ let eval_function_call_symbolic_inst (span : Meta.span) (func : fn_ptr)
       let inst_generics =
         concat_generic_args trait_decl_ref.generics func.generics
       in
+      if not !Config.borrow_check then
+        check_no_mut_borrow_in_type_args (Some span) ctx inst_generics tr_self
+          signature;
       mk_symbolic_fun_call_inst span ctx ~call_kind:func.kind
         ~call_generics:func.generics ~call_span:meth.item_meta.span
         ~inst_generics ~tr_self signature
