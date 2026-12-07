@@ -3,7 +3,7 @@
 module
 public import Aeneas
 @[expose] public section
-open Aeneas Aeneas.Std Result ControlFlow Error
+open Aeneas Aeneas.Std RustM ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
@@ -24,7 +24,7 @@ namespace trait_method_sig_error
     Source: 'tests/src/trait-method-sig-error.rs', lines 8:0-23:1
     Visibility: public -/
 structure It (Self : Type _) (Self_Item : Type _) where
-  next : Self → Result ((Option Self_Item) × Self)
+  next : Self → RustM ((Option Self_Item) × Self)
 
 /-- [trait_method_sig_error::It::first_copied]:
     Source: 'tests/src/trait-method-sig-error.rs', lines 14:4-22:5
@@ -34,7 +34,7 @@ def It.first_copied.default
   {Self : Type _} {T : Type _} {Clause2_Item : Type _} (ItSelfSharedATInst : It
   Self T) (coremarkerCopyInst : core.marker.Copy T) (ItInst : It Self
   Clause2_Item) (self : Self) :
-  Result (Option T)
+  RustM (Option T)
   := do
   let (o, _) ← ItSelfSharedATInst.next self
   match o with
@@ -51,7 +51,7 @@ structure Once where
     Source: 'tests/src/trait-method-sig-error.rs', lines 32:4-34:5
     Visibility: public -/
 def Once.Insts.Trait_method_sig_errorItSharedAU32.next
-  (self : Once) : Result ((Option Std.U32) × Once) := do
+  (self : Once) : RustM ((Option Std.U32) × Once) := do
   let (o, o1) := core.option.Option.take self.x
   ok (o, { x := o1 })
 
@@ -67,20 +67,20 @@ impl_def Once.Insts.Trait_method_sig_errorItSharedAU32 : It Once Std.U32 := {
     Visibility: public -/
 def next_generic
   {I : Type _} {Clause0_Item : Type _} (ItInst : It I Clause0_Item) (i : I) :
-  Result ((Option Clause0_Item) × I)
+  RustM ((Option Clause0_Item) × I)
   := do
   ItInst.next i
 
 /-- [trait_method_sig_error::next_once]:
     Source: 'tests/src/trait-method-sig-error.rs', lines 41:0-43:1
     Visibility: public -/
-def next_once (i : Once) : Result ((Option Std.U32) × Once) := do
+def next_once (i : Once) : RustM ((Option Std.U32) × Once) := do
   next_generic Once.Insts.Trait_method_sig_errorItSharedAU32 i
 
 /-- [trait_method_sig_error::add]:
     Source: 'tests/src/trait-method-sig-error.rs', lines 45:0-47:1
     Visibility: public -/
-def add (x : Std.U32) (y : Std.U32) : Result Std.U32 := do
+def add (x : Std.U32) (y : Std.U32) : RustM Std.U32 := do
   x + y
 
 end trait_method_sig_error

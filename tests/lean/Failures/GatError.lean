@@ -3,7 +3,7 @@
 module
 public import Aeneas
 @[expose] public section
-open Aeneas Aeneas.Std Result ControlFlow Error
+open Aeneas Aeneas.Std RustM ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
@@ -24,7 +24,7 @@ namespace gat_error
     Source: 'tests/src/gat-error.rs', lines 9:0-11:1
     Visibility: public -/
 structure Chunk (Self : Type _) (D : Type _) where
-  get : Self → Result (Option D)
+  get : Self → RustM (Option D)
 
 /-- [gat_error::Single]
     Source: 'tests/src/gat-error.rs', lines 13:0-13:24
@@ -36,7 +36,7 @@ def Single (D : Type _) := D
     Source: 'tests/src/gat-error.rs', lines 16:4-18:5
     Visibility: public -/
 def Single.Insts.Gat_errorChunk.get
-  {D : Type _} (self : Single D) : Result (Option D) := do
+  {D : Type _} (self : Single D) : RustM (Option D) := do
   ok (some self)
 
 /-- Trait implementation: [gat_error::{impl gat_error::Chunk<D> for gat_error::Single<D>}]
@@ -50,7 +50,7 @@ def Single.Insts.Gat_errorChunk (D : Type _) : Chunk (Single D) D := {
     Source: 'tests/src/gat-error.rs', lines 21:0-27:1
     Visibility: public -/
 structure Family (Self : Type _) where
-  peaks : Std.U64 → Result Std.U64
+  peaks : Std.U64 → RustM Std.U64
 
 /-- [gat_error::Mmr]
     Source: 'tests/src/gat-error.rs', lines 29:0-29:15
@@ -63,14 +63,14 @@ def Mmr := Unit
     Visibility: public -/
 def Mmr.Insts.Gat_errorFamily.pending
   {D : Type _} (coremarkerCopyInst : core.marker.Copy D) (d : D) :
-  Result (Single D)
+  RustM (Single D)
   := do
   ok d
 
 /-- [gat_error::{impl gat_error::Family for gat_error::Mmr}::peaks]:
     Source: 'tests/src/gat-error.rs', lines 34:4-36:5
     Visibility: public -/
-def Mmr.Insts.Gat_errorFamily.peaks (size : Std.U64) : Result Std.U64 := do
+def Mmr.Insts.Gat_errorFamily.peaks (size : Std.U64) : RustM Std.U64 := do
   ok size
 
 /-- Trait implementation: [gat_error::{impl gat_error::Family for gat_error::Mmr}]
@@ -84,13 +84,13 @@ def Mmr.Insts.Gat_errorFamily : Family Mmr := {
     Source: 'tests/src/gat-error.rs', lines 43:0-45:1
     Visibility: public -/
 def uses_peaks
-  {F : Type _} (FamilyInst : Family F) (size : Std.U64) : Result Std.U64 := do
+  {F : Type _} (FamilyInst : Family F) (size : Std.U64) : RustM Std.U64 := do
   FamilyInst.peaks size
 
 /-- [gat_error::mmr_peaks]:
     Source: 'tests/src/gat-error.rs', lines 51:0-53:1
     Visibility: public -/
-def mmr_peaks (size : Std.U64) : Result Std.U64 := do
+def mmr_peaks (size : Std.U64) : RustM Std.U64 := do
   uses_peaks Mmr.Insts.Gat_errorFamily size
 
 end gat_error
