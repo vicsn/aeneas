@@ -473,6 +473,22 @@ theorem alloc.vec.Vec.resize_spec {T} (cloneInst : core.clone.Clone T)
   . simp
   . simp [*]
 
+/-- Model of `Vec::truncate` (<https://doc.rust-lang.org/std/vec/struct.Vec.html#method.truncate>):
+    keeps the first `len` elements and drops the rest; no effect if `len` is at least the length. -/
+@[expose, rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::truncate" (keepParams := [true,false])]
+def alloc.vec.Vec.truncate {T : Type _} (v : alloc.vec.Vec T) (len : Usize) :
+    Result (alloc.vec.Vec T) :=
+  if v.length ≤ len.val then ok v
+  else ok (.from (v.val.take len.val) (by scalar_tac))
+
+/-- `alloc::vec::Vec::truncate`: the first `len` elements of the vector. -/
+@[step]
+theorem alloc.vec.Vec.truncate.spec {T : Type _} (v : alloc.vec.Vec T) (len : Usize) :
+    alloc.vec.Vec.truncate v len ⦃ v' =>
+      v'.val = v.val.take len.val ∧ v'.length = min len.val v.length ⦄ := by
+  unfold truncate
+  split <;> simp_all
+
 @[simp↓, scalar_tac_simps↓, grind =, agrind =]
 theorem alloc.vec.Vec.set_getElem!_eq α [Inhabited α] (x : alloc.vec.Vec α) (i : Usize) :
   x.set i x[i]! = x := by

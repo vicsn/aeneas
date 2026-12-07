@@ -21,13 +21,13 @@ set_option maxRecDepth 2048
 namespace vec_methods
 
 /-- [vec_methods::new_is_empty]:
-    Source: 'tests/src/vec-methods.rs', lines 10:0-13:1
+    Source: 'tests/src/vec-methods.rs', lines 12:0-15:1
     Visibility: public -/
 def new_is_empty : Result Bool := do
   alloc.vec.Vec.is_empty (alloc.vec.Vec.new Std.I32)
 
 /-- [vec_methods::test_new_is_empty]:
-    Source: 'tests/src/vec-methods.rs', lines 16:0-18:1
+    Source: 'tests/src/vec-methods.rs', lines 18:0-20:1
     Visibility: public -/
 def test_new_is_empty : Result Unit := do
   let b ← new_is_empty
@@ -37,14 +37,14 @@ def test_new_is_empty : Result Unit := do
 #guard (test_new_is_empty).reducesTo ()
 
 /-- [vec_methods::pushed_is_empty]:
-    Source: 'tests/src/vec-methods.rs', lines 20:0-24:1
+    Source: 'tests/src/vec-methods.rs', lines 22:0-26:1
     Visibility: public -/
 def pushed_is_empty : Result Bool := do
   let v ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.I32) 1#i32
   alloc.vec.Vec.is_empty v
 
 /-- [vec_methods::test_pushed_is_empty]:
-    Source: 'tests/src/vec-methods.rs', lines 27:0-29:1
+    Source: 'tests/src/vec-methods.rs', lines 29:0-31:1
     Visibility: public -/
 def test_pushed_is_empty : Result Unit := do
   let b ← pushed_is_empty
@@ -54,7 +54,7 @@ def test_pushed_is_empty : Result Unit := do
 #guard (test_pushed_is_empty).reducesTo ()
 
 /-- [vec_methods::first_or]:
-    Source: 'tests/src/vec-methods.rs', lines 32:0-38:1
+    Source: 'tests/src/vec-methods.rs', lines 34:0-40:1
     Visibility: public -/
 def first_or
   (v : alloc.vec.Vec Std.U32) (default : Std.U32) : Result Std.U32 := do
@@ -66,7 +66,7 @@ def first_or
       0#usize
 
 /-- [vec_methods::test_first_or]:
-    Source: 'tests/src/vec-methods.rs', lines 41:0-46:1
+    Source: 'tests/src/vec-methods.rs', lines 43:0-48:1
     Visibility: public -/
 def test_first_or : Result Unit := do
   let left_val ← first_or (alloc.vec.Vec.new Std.U32) 7#u32
@@ -77,5 +77,70 @@ def test_first_or : Result Unit := do
 
 /- Unit test for [vec_methods::test_first_or] -/
 #guard (test_first_or).reducesTo ()
+
+/-- [vec_methods::truncate_vec]:
+    Source: 'tests/src/vec-methods.rs', lines 51:0-54:1
+    Visibility: public -/
+def truncate_vec
+  (v : alloc.vec.Vec Std.I32) (len : Std.Usize) :
+  Result (alloc.vec.Vec Std.I32)
+  := do
+  alloc.vec.Vec.truncate v len
+
+/-- [vec_methods::test_truncate_five]:
+    Source: 'tests/src/vec-methods.rs', lines 57:0-69:1
+    Visibility: public -/
+def test_truncate_five : Result Unit := do
+  let v ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.I32) 1#i32
+  let v1 ← alloc.vec.Vec.push v 2#i32
+  let v2 ← alloc.vec.Vec.push v1 3#i32
+  let v3 ← alloc.vec.Vec.push v2 4#i32
+  let v4 ← alloc.vec.Vec.push v3 5#i32
+  let v5 ← truncate_vec v4 2#usize
+  let left_val := alloc.vec.Vec.len v5
+  massert (left_val = 2#usize)
+  let left_val1 ←
+    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.I32) v5
+      0#usize
+  massert (left_val1 = 1#i32)
+  let left_val2 ←
+    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.I32) v5
+      1#usize
+  massert (left_val2 = 2#i32)
+
+/- Unit test for [vec_methods::test_truncate_five] -/
+#guard (test_truncate_five).reducesTo ()
+
+/-- [vec_methods::truncate_three]:
+    Source: 'tests/src/vec-methods.rs', lines 72:0-79:1
+    Visibility: public -/
+def truncate_three (len : Std.Usize) : Result (alloc.vec.Vec Std.I32) := do
+  let v ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.I32) 1#i32
+  let v1 ← alloc.vec.Vec.push v 2#i32
+  let v2 ← alloc.vec.Vec.push v1 3#i32
+  alloc.vec.Vec.truncate v2 len
+
+/-- [vec_methods::test_truncate_three]:
+    Source: 'tests/src/vec-methods.rs', lines 82:0-90:1
+    Visibility: public -/
+def test_truncate_three : Result Unit := do
+  let v ← truncate_three 8#usize
+  let left_val := alloc.vec.Vec.len v
+  massert (left_val = 3#usize)
+  let left_val1 ←
+    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.I32) v
+      0#usize
+  massert (left_val1 = 1#i32)
+  let left_val2 ←
+    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.I32) v
+      2#usize
+  massert (left_val2 = 3#i32)
+  let v1 ← truncate_three 0#usize
+  let b ← alloc.vec.Vec.is_empty v1
+  massert b
+  ok ()
+
+/- Unit test for [vec_methods::test_truncate_three] -/
+#guard (test_truncate_three).reducesTo ()
 
 end vec_methods

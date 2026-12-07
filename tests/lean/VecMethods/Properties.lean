@@ -26,4 +26,18 @@ theorem first_or_spec (v : alloc.vec.Vec Std.U32) (d : Std.U32) :
   step*
   grind
 
+/-! Proofs for `Vec::truncate` examples. -/
+
+/-- `truncate` keeps the first `len` elements of any vector. -/
+theorem truncate_vec_spec (v : alloc.vec.Vec Std.I32) (len : Std.Usize) :
+    truncate_vec v len ⦃ v' => v'.val = v.val.take len.val ⦄ := by
+  unfold truncate_vec
+  step*
+
+/-- Truncating `[1, 2, 3]` keeps its first `len` elements. -/
+theorem truncate_three_spec (len : Std.Usize) :
+    truncate_three len ⦃ v => v.val = [1#i32, 2#i32, 3#i32].take len.val ⦄ := by
+  unfold truncate_three
+  step*
+
 end vec_methods
