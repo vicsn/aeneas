@@ -40,4 +40,19 @@ theorem truncate_three_spec (len : Std.Usize) :
   unfold truncate_three
   step*
 
+/-! Proofs for `Vec::split_off` examples. -/
+
+/-- `['a', 'b', 'c']` split at `1`: `['a']` stays, `['b', 'c']` is returned. -/
+theorem split_off_example_spec :
+    split_off_example ⦃ vec vec2 => vec.val = ['a'] ∧ vec2.val = ['b', 'c'] ⦄ := by
+  unfold split_off_example
+  step*
+  simp_all
+
+/-- `split_off` returns the elements from `at` on, and the vector keeps the others. -/
+theorem split_off_at_spec (v : alloc.vec.Vec Std.U32) (at' : Std.Usize) (h : at'.val ≤ v.length) :
+    split_off_at v at' ⦃ w v' => w.val = v.val.drop at'.val ∧ v'.val = v.val.take at'.val ⦄ := by
+  unfold split_off_at
+  step*
+
 end vec_methods

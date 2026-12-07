@@ -489,6 +489,29 @@ theorem alloc.vec.Vec.truncate.spec {T : Type _} (v : alloc.vec.Vec T) (len : Us
   unfold truncate
   split <;> simp_all
 
+/-- Model of `Vec::split_off` (<https://doc.rust-lang.org/std/vec/struct.Vec.html#method.split_off>):
+    returns the elements `[idx, len)` and leaves the elements `[0, idx)` in the vector.
+    Panics if `idx > len`. -/
+@[expose, rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::split_off"
+  (keepParams := [true,false]) (keepTraitClauses := [false])]
+def alloc.vec.Vec.split_off {T : Type _} (v : alloc.vec.Vec T) (idx : Usize) :
+    Result (alloc.vec.Vec T × alloc.vec.Vec T) :=
+  if idx.val ≤ v.length then
+    ok (.from (v.val.drop idx.val) (by scalar_tac), .from (v.val.take idx.val) (by scalar_tac))
+  else fail .panic
+
+/-- `alloc::vec::Vec::split_off`: the returned vector holds the elements from `idx` on, and the
+    vector keeps the first `idx` elements. -/
+@[step]
+theorem alloc.vec.Vec.split_off.spec {T : Type _} (v : alloc.vec.Vec T) (idx : Usize)
+    (h : idx.val ≤ v.length) :
+    alloc.vec.Vec.split_off v idx ⦃ other v' =>
+      other.val = v.val.drop idx.val ∧ v'.val = v.val.take idx.val ∧
+      other.length = v.length - idx.val ∧ v'.length = idx.val ⦄ := by
+  unfold split_off
+  simp only [h, ↓reduceIte, WP.spec_ok]
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> simp [*]
+
 @[simp↓, scalar_tac_simps↓, grind =, agrind =]
 theorem alloc.vec.Vec.set_getElem!_eq α [Inhabited α] (x : alloc.vec.Vec α) (i : Usize) :
   x.set i x[i]! = x := by
