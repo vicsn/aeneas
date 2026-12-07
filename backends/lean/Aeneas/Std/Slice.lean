@@ -796,6 +796,21 @@ theorem core.slice.Slice.split_at_mut.spec {T : Type _} (s : Slice T) (n : Usize
       simp [Slice.length, List.splitAt_eq] at *
       exact ⟨by scalar_tac, by scalar_tac⟩
 
+/-- Model of `slice::first` (<https://doc.rust-lang.org/std/primitive.slice.html#method.first>):
+    the first element of the slice, or `None` if it is empty. -/
+@[expose, rust_fun "core::slice::{[@T]}::first"]
+def core.slice.Slice.first {T : Type _} (s : Slice T) : Result (Option T) :=
+  match s.val with
+  | x :: _ => ok (some x)
+  | [] => ok none
+
+/-- `core::slice::{[@T]}::first`: the head of the list of the slice. -/
+@[step]
+theorem core.slice.Slice.first.spec {T : Type _} (s : Slice T) :
+    core.slice.Slice.first s ⦃ o => s.val.head? = o ⦄ := by
+  unfold first
+  split <;> simp_all
+
 @[expose, rust_fun "core::slice::{[@T]}::swap"]
 def core.slice.Slice.swap {T : Type _} (s : Slice T) (a b : Usize) : Result (Slice T) := do
   let av ← Slice.index_usize s a
