@@ -285,7 +285,7 @@ let compute_expanded_symbolic_non_builtin_adt_value (span : Meta.span)
     (List.length generics.regions = List.length def.generics.regions);
   (* Retrieve, for every variant, the list of its instantiated field types *)
   let variants_fields_types =
-    Substitute.type_decl_get_instantiated_variants_fields_types span def
+    Contexts.ctx_type_get_instantiated_variants_fields_types span ctx def_id
       generics
   in
   (* Check if there is strictly more than one variant *)

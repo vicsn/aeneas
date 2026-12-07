@@ -1,0 +1,39 @@
+[[92mInfo[39m ] Imported: tests/llbc/opaque_adt_fields.llbc
+[[91mError[39m] Can not access the fields of the type 'opaque_adt_fields::opaque::S' because its definition is opaque
+Source: 'tests/src/opaque-adt-fields.rs', lines 22:4-22:22
+Compiler source: llbc/Contexts.ml, line 623
+[[93mWarn[39m ] Could not translate the body of function 'opaque_adt_fields::mk_struct because of previous error
+Name pattern: 'opaque_adt_fields::mk_struct'
+Definition span: 'tests/src/opaque-adt-fields.rs', lines 21:0-23:1
+Source: 'tests/src/opaque-adt-fields.rs', lines 22:4-22:22
+Compiler source: interp/Interp.ml, line 686
+
+[[91mError[39m] Can not access the fields of the type 'opaque_adt_fields::opaque::S' because its definition is opaque
+Source: 'tests/src/opaque-adt-fields.rs', lines 26:4-26:32
+Compiler source: llbc/Contexts.ml, line 623
+[[93mWarn[39m ] Could not translate the body of function 'opaque_adt_fields::mk_inline_const because of previous error
+Name pattern: 'opaque_adt_fields::mk_inline_const'
+Definition span: 'tests/src/opaque-adt-fields.rs', lines 25:0-27:1
+Source: 'tests/src/opaque-adt-fields.rs', lines 26:4-26:32
+Compiler source: interp/Interp.ml, line 686
+
+[[91mError[39m] Can not access the fields of the type 'opaque_adt_fields::opaque::E' because its definition is opaque
+Source: 'tests/src/opaque-adt-fields.rs', lines 30:4-30:19
+Compiler source: llbc/Contexts.ml, line 623
+[[93mWarn[39m ] Could not translate the body of function 'opaque_adt_fields::mk_enum because of previous error
+Name pattern: 'opaque_adt_fields::mk_enum'
+Definition span: 'tests/src/opaque-adt-fields.rs', lines 29:0-31:1
+Source: 'tests/src/opaque-adt-fields.rs', lines 30:4-30:19
+Compiler source: interp/Interp.ml, line 686
+
+[[91mError[39m] Can not access the fields of the type 'opaque_adt_fields::opaque::S' because its definition is opaque
+Source: 'tests/src/opaque-adt-fields.rs', lines 34:4-34:7
+Compiler source: llbc/Contexts.ml, line 623
+[[93mWarn[39m ] Could not translate the body of function 'opaque_adt_fields::read_field because of previous error
+Name pattern: 'opaque_adt_fields::read_field'
+Definition span: 'tests/src/opaque-adt-fields.rs', lines 33:0-35:1
+Source: 'tests/src/opaque-adt-fields.rs', lines 34:4-34:7
+Compiler source: interp/Interp.ml, line 686
+
+[[92mInfo[39m ] Generated the partial file (because of 4 errors, including 1 unique errors): tests/lean/Failures/OpaqueAdtFields.lean
+[[93mWarn[39m ] The crate contains extracted external, unknown definitions: we advise using the option -split-files to allow manually providing these definitions in separate files.
