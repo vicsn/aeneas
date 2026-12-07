@@ -85,4 +85,31 @@ theorem strip_header_spec (v : alloc.vec.Vec Std.U8) (n : Std.Usize) (h : 4 + n.
     have hm : min n.val v.val.length = n.val := by scalar_tac
     simp_all [List.setSlice!]
 
+/-! Proofs for `slice::binary_search_by` examples. -/
+
+/-- `binary_search_by` with `|probe| probe.cmp(&seek)` on a strictly sorted slice: `Ok i` iff
+    `s[i] = seek`, and `Err i` is the index where `seek` can be inserted. -/
+theorem search_by_spec (s : Slice Std.U32) (seek : Std.U32)
+    (hsorted : ∀ i j (hi : i < s.length) (hj : j < s.length), i < j → s.val[i].val < s.val[j].val) :
+    search_by s seek ⦃ r => match r with
+      | .Ok i => ∃ (h : i.val < s.length), s.val[i.val] = seek
+      | .Err i => i.val ≤ s.length ∧
+        (∀ k (hk : k < s.length), k < i.val → s.val[k].val < seek.val) ∧
+        (∀ k (hk : k < s.length), i.val ≤ k → seek.val < s.val[k].val) ⦄ := by
+  unfold search_by
+  apply WP.spec_mono (core.slice.Slice.binary_search_by.spec _ s seek (fun y => compare y.val seek.val)
+    (by simp [search_by.closure.Insts.CoreOpsFunctionFnMutTupleShared1U32Ordering.call_mut, lift])
+    (by
+      intro i j hi hj hij
+      have := hsorted i j hi hj hij
+      simp only [Nat.compare_eq_gt, Nat.compare_eq_lt]
+      constructor
+      · intro h; scalar_tac
+      · intro h; scalar_tac))
+  rintro (i | i) h
+  · obtain ⟨hi, h⟩ := h
+    simp only [Nat.compare_eq_eq] at h
+    exact ⟨hi, UScalar.eq_of_val_eq h⟩
+  · simpa [Nat.compare_eq_gt, Nat.compare_eq_lt] using h
+
 end slice_methods

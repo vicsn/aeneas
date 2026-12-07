@@ -3,7 +3,7 @@
 #![feature(register_tool)]
 #![register_tool(verify)]
 //! Tests for the Lean models of slice methods (`slice::first`, `slice::split_first`,
-//! `slice::split_last`, `slice::copy_within`).
+//! `slice::split_last`, `slice::copy_within`, `slice::binary_search_by`).
 //!
 //! `test_first` runs the examples of the documentation of `slice::first`
 //! (<https://doc.rust-lang.org/std/primitive.slice.html#method.first>).
@@ -14,6 +14,8 @@
 //! `test_copy_within` runs the example of the documentation of `slice::copy_within`
 //! (<https://doc.rust-lang.org/std/primitive.slice.html#method.copy_within>), with the bytes of
 //! `b"Hello, World!"` written out.
+//! `test_search_by` runs the examples of the documentation of `slice::binary_search_by`
+//! (<https://doc.rust-lang.org/std/primitive.slice.html#method.binary_search_by>).
 
 pub fn first_of(s: &[i32]) -> Option<i32> {
     match s.first() {
@@ -134,6 +136,24 @@ pub fn test_strip_header() {
     assert!(v[1] == 9);
 }
 
+/// `binary_search_by` with the comparator of the documentation.
+pub fn search_by(s: &[u32], seek: u32) -> Result<usize, usize> {
+    s.binary_search_by(|probe| probe.cmp(&seek))
+}
+
+#[verify::test]
+pub fn test_search_by() {
+    let s = [0, 1, 1, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55];
+    assert!(matches!(search_by(&s, 13), Ok(9)));
+    assert!(matches!(search_by(&s, 4), Err(7)));
+    assert!(matches!(search_by(&s, 100), Err(13)));
+    assert!(match search_by(&s, 1) {
+        Ok(i) => 1 <= i && i <= 4,
+        Err(_) => false,
+    });
+    assert!(matches!(search_by(&[], 1), Err(0)));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -147,5 +167,6 @@ mod tests {
         test_split_last();
         test_copy_within();
         test_strip_header();
+        test_search_by();
     }
 }
