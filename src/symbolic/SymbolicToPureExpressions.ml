@@ -1279,8 +1279,29 @@ and translate_end_abstraction_synth_ret (ectx : C.eval_ctx) (abs : V.abs)
     mk_closed_checked_lets __FILE__ __LINE__ ctx monadic given_back_inputs
       next_e)
   else
-    (* We just ignore *)
-    translate_expr e ctx
+    (* We are ending the abstraction of another region group: this happens for
+       instance when we synthesize the backward function of a region which
+       outlives the region of this abstraction. The values given back by this
+       abstraction are not inputs of the backward function we are synthesizing,
+       but the code which follows may refer to them (for instance as inputs of
+       the backward functions of the function calls we end). Those uses should
+       be dead code: we bind the given back values to placeholders and the
+       micro-passes check that they are eliminated (see
+       [PureUtils.unknown_given_back_value_msg]). *)
+    let ctx, given_back = abs_to_given_back_no_mp abs abs_level ctx in
+    let given_back =
+      List.map
+        (fun (v : tpat) -> (v, mk_unknown_given_back_value ctx.span v.ty))
+        given_back
+    in
+    let ctx, given_back =
+      List.fold_left_map
+        (fun ctx (v, e) -> decompose_let_match ctx v e)
+        ctx given_back
+    in
+    let next_e = translate_expr e ctx in
+    let monadic = false in
+    mk_closed_checked_lets __FILE__ __LINE__ ctx monadic given_back next_e
 
 and translate_end_abstraction_join_or_loop (ectx : C.eval_ctx) (abs : V.abs)
     (abs_level : abs_level) (e : S.expr) (ctx : bs_ctx) : texpr =
