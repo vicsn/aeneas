@@ -309,4 +309,22 @@ def test_get_or_insert_with_some : Result Unit := do
 /- Unit test for [option_methods::test_get_or_insert_with_some] -/
 #guard (test_get_or_insert_with_some).reducesTo ()
 
+/-- [option_methods::unwrap_or_default_example]:
+    Source: 'tests/src/option-methods.rs', lines 133:0-135:1
+    Visibility: public -/
+def unwrap_or_default_example (x : Option Std.U32) : Result Std.U32 := do
+  core.option.Option.unwrap_or_default core.default.DefaultU32 x
+
+/-- [option_methods::test_unwrap_or_default_example]:
+    Source: 'tests/src/option-methods.rs', lines 138:0-141:1
+    Visibility: public -/
+def test_unwrap_or_default_example : Result Unit := do
+  let i ← unwrap_or_default_example none
+  massert (i = 0#u32)
+  let i1 ← unwrap_or_default_example (some 12#u32)
+  massert (i1 = 12#u32)
+
+/- Unit test for [option_methods::test_unwrap_or_default_example] -/
+#guard (test_unwrap_or_default_example).reducesTo ()
+
 end option_methods

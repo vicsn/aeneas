@@ -1133,6 +1133,9 @@ let lean_builtin_funs =
     (* file: "Aeneas/Std/Core/Core.lean", line: 83 *)
     mk_fun "core::option::{core::option::Option<@T>}::unwrap_or"
       "core.option.Option.unwrap_or" ~can_fail:false;
+    (* file: "Aeneas/Std/Core/CoreOption.lean", line: 276 *)
+    mk_fun "core::option::{core::option::Option<@T>}::unwrap_or_default"
+      "core.option.Option.unwrap_or_default";
     (* file: "Aeneas/Std/Core/Panic.lean", line: 27 *)
     mk_fun "core::panicking::assert_failed" "core.panicking.assert_failed";
     (* file: "Aeneas/Std/Core/Panic.lean", line: 15 *)

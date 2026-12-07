@@ -129,6 +129,17 @@ pub fn test_get_or_insert_with_some() {
     assert!(get_or_insert_with_some(&mut x) == 3);
 }
 
+/// The example of the documentation of `unwrap_or_default`.
+pub fn unwrap_or_default_example(x: Option<u32>) -> u32 {
+    x.unwrap_or_default()
+}
+
+#[verify::test]
+pub fn test_unwrap_or_default_example() {
+    assert!(unwrap_or_default_example(None) == 0);
+    assert!(unwrap_or_default_example(Some(12)) == 12);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -142,5 +153,6 @@ mod tests {
         test_as_deref_mut_vec();
         test_get_or_insert_with_example();
         test_get_or_insert_with_some();
+        test_unwrap_or_default_example();
     }
 }

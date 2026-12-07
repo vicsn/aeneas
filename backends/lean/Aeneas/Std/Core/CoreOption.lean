@@ -271,4 +271,36 @@ theorem core.option.Option.get_or_insert_with.spec {T F : Type _}
     intro v h
     simp [h]
 
+/-- Model of `Option::unwrap_or_default` (<https://doc.rust-lang.org/std/option/enum.Option.html#method.unwrap_or_default>):
+    the payload of `some`, and `T::default()` on `none`. -/
+@[expose, rust_fun "core::option::{core::option::Option<@T>}::unwrap_or_default"]
+def core.option.Option.unwrap_or_default {T : Type _}
+  (defaultInst : core.default.Default T) (x : Option T) : Result T :=
+  match x with
+  | some v => ok v
+  | none => defaultInst.default
+
+@[simp, step_simps]
+theorem core.option.Option.unwrap_or_default_some {T : Type _}
+  (defaultInst : core.default.Default T) (v : T) :
+  core.option.Option.unwrap_or_default defaultInst (some v) = ok v := rfl
+
+@[simp, step_simps]
+theorem core.option.Option.unwrap_or_default_none {T : Type _}
+  (defaultInst : core.default.Default T) :
+  core.option.Option.unwrap_or_default defaultInst none = defaultInst.default := rfl
+
+/-- Step spec for `Option::unwrap_or_default`: `post` is the postcondition of `T::default()`. -/
+@[step]
+theorem core.option.Option.unwrap_or_default.spec {T : Type _}
+  (defaultInst : core.default.Default T) (x : Option T) {post : T → Prop}
+  (hd : x = none → defaultInst.default ⦃ post ⦄) :
+  core.option.Option.unwrap_or_default defaultInst x ⦃ v =>
+    match x with
+    | some a => v = a
+    | none => post v ⦄ := by
+  cases x with
+  | some a => simp [core.option.Option.unwrap_or_default]
+  | none => exact hd rfl
+
 end Aeneas.Std

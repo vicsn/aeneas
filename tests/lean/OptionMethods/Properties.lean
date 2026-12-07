@@ -92,4 +92,16 @@ theorem get_or_insert_with_some_some (v : U32) :
   unfold get_or_insert_with_some
   step*
 
+/-! Proofs for the `Option::unwrap_or_default` example. -/
+
+theorem unwrap_or_default_example_none : unwrap_or_default_example none ⦃ r => r = 0#u32 ⦄ := by
+  unfold unwrap_or_default_example
+  step*
+  rfl
+
+theorem unwrap_or_default_example_some (v : U32) :
+    unwrap_or_default_example (some v) ⦃ r => r = v ⦄ := by
+  unfold unwrap_or_default_example
+  step*
+
 end option_methods
