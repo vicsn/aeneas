@@ -125,4 +125,23 @@ theorem filter_even_some (v : I32) :
   unfold filter_even
   step*
 
+/-! Proofs for the `Option::and_then` example. -/
+
+attribute [local step_simps]
+  sq_then.closure.Insts.CoreOpsFunctionFnOnceTupleU32OptionU32.call_once
+
+theorem sq_then_none : sq_then none ⦃ y => y = none ⦄ := by
+  unfold sq_then
+  step*
+
+/-- `and_then` squares the payload, and gives `none` on overflow. -/
+theorem sq_then_some (v : U32) :
+    sq_then (some v) ⦃ y => match y with
+      | some w => w.val = v.val * v.val
+      | none => U32.max < v.val * v.val ⦄ := by
+  unfold sq_then
+  step*
+  have := U32.checked_mul_bv_spec v v
+  split <;> simp_all
+
 end option_methods

@@ -164,6 +164,19 @@ pub fn test_filter_even() {
     assert!(matches!(filter_even(Some(4)), Some(4)));
 }
 
+/// The first example of the documentation of `and_then`, with `checked_mul` in place of
+/// `sq_then_to_string`.
+pub fn sq_then(x: Option<u32>) -> Option<u32> {
+    x.and_then(|x| x.checked_mul(x))
+}
+
+#[verify::test]
+pub fn test_sq_then() {
+    assert!(matches!(sq_then(Some(2)), Some(4)));
+    assert!(sq_then(Some(1_000_000)).is_none());
+    assert!(sq_then(None).is_none());
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -180,5 +193,6 @@ mod tests {
         test_unwrap_or_default_example();
         test_copied_example();
         test_filter_even();
+        test_sq_then();
     }
 }

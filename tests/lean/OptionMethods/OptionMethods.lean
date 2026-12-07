@@ -403,4 +403,53 @@ def test_filter_even : Result Unit := do
 /- Unit test for [option_methods::test_filter_even] -/
 #guard (test_filter_even).reducesTo ()
 
+/-- [option_methods::sq_then::{closure}]
+    Source: 'tests/src/option-methods.rs', lines 170:15-170:35 -/
+@[reducible]
+def sq_then.closure := Unit
+
+/-- [option_methods::sq_then::{impl core::ops::function::FnOnce<(u32,), core::option::Option<u32>> for option_methods::sq_then::{closure}}::call_once]:
+    Source: 'tests/src/option-methods.rs', lines 170:15-170:35 -/
+def sq_then.closure.Insts.CoreOpsFunctionFnOnceTupleU32OptionU32.call_once
+  (c : sq_then.closure) (tupled_args : Std.U32) : Result (Option Std.U32) := do
+  ok (U32.checked_mul tupled_args tupled_args)
+
+/-- Trait implementation: [option_methods::sq_then::{impl core::ops::function::FnOnce<(u32,), core::option::Option<u32>> for option_methods::sq_then::{closure}}]
+    Source: 'tests/src/option-methods.rs', lines 170:15-170:35 -/
+@[reducible]
+def sq_then.closure.Insts.CoreOpsFunctionFnOnceTupleU32OptionU32 :
+  core.ops.function.FnOnce sq_then.closure Std.U32 (Option Std.U32) := {
+  call_once :=
+    sq_then.closure.Insts.CoreOpsFunctionFnOnceTupleU32OptionU32.call_once
+}
+
+/-- [option_methods::sq_then]:
+    Source: 'tests/src/option-methods.rs', lines 169:0-171:1
+    Visibility: public -/
+def sq_then (x : Option Std.U32) : Result (Option Std.U32) := do
+  core.option.Option.and_then
+    sq_then.closure.Insts.CoreOpsFunctionFnOnceTupleU32OptionU32 x ()
+
+/-- [option_methods::test_sq_then]:
+    Source: 'tests/src/option-methods.rs', lines 174:0-178:1
+    Visibility: public -/
+def test_sq_then : Result Unit := do
+  let o ← sq_then (some 2#u32)
+  let b ←
+    match o with
+    | none => ok false
+    | some i => match i with
+                | 4#uscalar => ok true
+                | _ => ok false
+  massert b
+  let o1 ← sq_then (some 1000000#u32)
+  let b1 := core.option.Option.is_none o1
+  massert b1
+  let o2 ← sq_then none
+  let b2 := core.option.Option.is_none o2
+  massert b2
+
+/- Unit test for [option_methods::test_sq_then] -/
+#guard (test_sq_then).reducesTo ()
+
 end option_methods

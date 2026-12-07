@@ -354,4 +354,39 @@ theorem core.option.Option.filter.spec {T P : Type _}
     intro b h
     cases b <;> simp [h]
 
+/-- Model of `Option::and_then` (<https://doc.rust-lang.org/std/option/enum.Option.html#method.and_then>):
+    the result of `f` on the payload of `some`, and `none` on `none`. -/
+@[expose, rust_fun "core::option::{core::option::Option<@T>}::and_then"]
+def core.option.Option.and_then {T U F : Type _}
+  (fnOnceInst : core.ops.function.FnOnce F T (Option U)) (x : Option T) (f : F) :
+  Result (Option U) :=
+  match x with
+  | some v => fnOnceInst.call_once f v
+  | none => ok none
+
+@[simp, step_simps]
+theorem core.option.Option.and_then_some {T U F : Type _}
+  (fnOnceInst : core.ops.function.FnOnce F T (Option U)) (v : T) (f : F) :
+  core.option.Option.and_then fnOnceInst (some v) f = fnOnceInst.call_once f v := rfl
+
+@[simp, step_simps]
+theorem core.option.Option.and_then_none {T U F : Type _}
+  (fnOnceInst : core.ops.function.FnOnce F T (Option U)) (f : F) :
+  core.option.Option.and_then fnOnceInst none f = ok none := rfl
+
+/-- Step spec for `Option::and_then`: `post` is the postcondition of the closure, which `step` can
+    infer with `+inferPost`. -/
+@[step]
+theorem core.option.Option.and_then.spec {T U F : Type _}
+  (fnOnceInst : core.ops.function.FnOnce F T (Option U)) (x : Option T) (f : F)
+  {post : T → Option U → Prop}
+  (hf : ∀ v, x = some v → fnOnceInst.call_once f v ⦃ post v ⦄) :
+  core.option.Option.and_then fnOnceInst x f ⦃ y =>
+    match x with
+    | none => y = none
+    | some v => post v y ⦄ := by
+  cases x with
+  | none => simp [core.option.Option.and_then]
+  | some v => exact hf v rfl
+
 end Aeneas.Std

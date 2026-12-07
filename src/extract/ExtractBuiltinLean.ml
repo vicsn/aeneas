@@ -1097,6 +1097,9 @@ let lean_builtin_funs =
     (* file: "Aeneas/Std/Core/CoreOption.lean", line: 310 *)
     mk_fun "core::option::{core::option::Option<&'0 @T>}::copied"
       "core.option.OptionShared0T.copied" ~can_fail:false ~lift:false;
+    (* file: "Aeneas/Std/Core/CoreOption.lean", line: 359 *)
+    mk_fun "core::option::{core::option::Option<@T>}::and_then"
+      "core.option.Option.and_then";
     (* file: "Aeneas/Std/Core/CoreOption.lean", line: 183 *)
     mk_fun "core::option::{core::option::Option<@T>}::as_deref_mut"
       "core.option.Option.as_deref_mut";
