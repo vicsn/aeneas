@@ -652,6 +652,57 @@ let mk_builtin_funs () : (pattern * Pure.builtin_fun_info) list =
         ^ StringUtils.capitalize_first_letter ty
         ^ "." ^ fn)
       [ (false, "clone"); (false, "clone_from") ]
+  (* Arithmetic and bitwise operators with operands taken by reference
+     (`x op &y`, `&x op y`, `&x op &y` and `x op= &y`): they compute `x op y`.
+     `&x + y` on the unsigned integers has its own model. *)
+  @ List.flatten
+      (List.map
+         (fun (md, tr, op) ->
+           List.flatten
+             (List.map
+                (fun ty ->
+                  let extract_name =
+                    Some
+                      (StringUtils.capitalize_first_letter ty
+                      ^ "." ^ op ^ "_ref")
+                  in
+                  let impl params =
+                    "core::ops::" ^ md ^ "::{core::ops::" ^ md ^ "::" ^ params
+                  in
+                  let shared_lhs =
+                    if tr = "Add" && String.get ty 0 = 'u' then []
+                    else
+                      [
+                        impl
+                          (tr ^ "<&'0 " ^ ty ^ ", " ^ ty ^ ", " ^ ty ^ ">}::"
+                         ^ op);
+                      ]
+                  in
+                  List.map
+                    (fun pat -> mk_fun pat ~extract_name ())
+                    ([
+                       impl
+                         (tr ^ "Assign<" ^ ty ^ ", &'0 " ^ ty ^ ">}::" ^ op
+                        ^ "_assign");
+                       impl
+                         (tr ^ "<" ^ ty ^ ", &'0 " ^ ty ^ ", " ^ ty ^ ">}::"
+                        ^ op);
+                       impl
+                         (tr ^ "<&'1 " ^ ty ^ ", &'0 " ^ ty ^ ", " ^ ty ^ ">}::"
+                        ^ op);
+                     ]
+                    @ shared_lhs))
+                all_int_names))
+         [
+           ("arith", "Add", "add");
+           ("arith", "Sub", "sub");
+           ("arith", "Mul", "mul");
+           ("arith", "Div", "div");
+           ("arith", "Rem", "rem");
+           ("bit", "BitAnd", "bitand");
+           ("bit", "BitOr", "bitor");
+           ("bit", "BitXor", "bitxor");
+         ])
   (* Definitions not for Lean *)
   @ mk_not_lean
       [
