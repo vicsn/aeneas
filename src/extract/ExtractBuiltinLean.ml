@@ -999,12 +999,18 @@ let lean_builtin_funs =
       ~can_fail:false;
     (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 693 *)
     mk_fun "core::num::{u128}::cast_signed" "core.num.U128.cast_signed";
+    (* file: "Aeneas/Std/Scalar/NextPowerOfTwo.lean", line: 105 *)
+    mk_fun "core::num::{u128}::checked_next_power_of_two"
+      "core.num.U128.checked_next_power_of_two" ~can_fail:false;
     (* file: "Aeneas/Std/Scalar/DivCeil.lean", line: 37 *)
     mk_fun "core::num::{u128}::div_ceil" "core.num.U128.div_ceil";
     (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 786 *)
     mk_fun "core::num::{u128}::is_multiple_of" "core.num.U128.is_multiple_of";
     (* file: "Aeneas/Std/Scalar/Pow.lean", line: 29 *)
     mk_fun "core::num::{u128}::is_power_of_two" "core.num.U128.is_power_of_two";
+    (* file: "Aeneas/Std/Scalar/NextPowerOfTwo.lean", line: 102 *)
+    mk_fun "core::num::{u128}::next_power_of_two"
+      "core.num.U128.next_power_of_two";
     (* file: "Aeneas/Std/Scalar/WrappingOps/Shl.lean", line: 40 *)
     mk_fun "core::num::{u128}::wrapping_shl" "core.num.U128.wrapping_shl"
       ~can_fail:false;
@@ -1015,12 +1021,18 @@ let lean_builtin_funs =
     mk_fun "core::num::{u16}::abs_diff" "core.num.U16.abs_diff" ~can_fail:false;
     (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 675 *)
     mk_fun "core::num::{u16}::cast_signed" "core.num.U16.cast_signed";
+    (* file: "Aeneas/Std/Scalar/NextPowerOfTwo.lean", line: 84 *)
+    mk_fun "core::num::{u16}::checked_next_power_of_two"
+      "core.num.U16.checked_next_power_of_two" ~can_fail:false;
     (* file: "Aeneas/Std/Scalar/DivCeil.lean", line: 28 *)
     mk_fun "core::num::{u16}::div_ceil" "core.num.U16.div_ceil";
     (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 777 *)
     mk_fun "core::num::{u16}::is_multiple_of" "core.num.U16.is_multiple_of";
     (* file: "Aeneas/Std/Scalar/Pow.lean", line: 20 *)
     mk_fun "core::num::{u16}::is_power_of_two" "core.num.U16.is_power_of_two";
+    (* file: "Aeneas/Std/Scalar/NextPowerOfTwo.lean", line: 81 *)
+    mk_fun "core::num::{u16}::next_power_of_two"
+      "core.num.U16.next_power_of_two";
     (* file: "Aeneas/Std/Scalar/WrappingOps/Shl.lean", line: 37 *)
     mk_fun "core::num::{u16}::wrapping_shl" "core.num.U16.wrapping_shl"
       ~can_fail:false;
@@ -1031,12 +1043,18 @@ let lean_builtin_funs =
     mk_fun "core::num::{u32}::abs_diff" "core.num.U32.abs_diff" ~can_fail:false;
     (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 681 *)
     mk_fun "core::num::{u32}::cast_signed" "core.num.U32.cast_signed";
+    (* file: "Aeneas/Std/Scalar/NextPowerOfTwo.lean", line: 91 *)
+    mk_fun "core::num::{u32}::checked_next_power_of_two"
+      "core.num.U32.checked_next_power_of_two" ~can_fail:false;
     (* file: "Aeneas/Std/Scalar/DivCeil.lean", line: 31 *)
     mk_fun "core::num::{u32}::div_ceil" "core.num.U32.div_ceil";
     (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 780 *)
     mk_fun "core::num::{u32}::is_multiple_of" "core.num.U32.is_multiple_of";
     (* file: "Aeneas/Std/Scalar/Pow.lean", line: 23 *)
     mk_fun "core::num::{u32}::is_power_of_two" "core.num.U32.is_power_of_two";
+    (* file: "Aeneas/Std/Scalar/NextPowerOfTwo.lean", line: 88 *)
+    mk_fun "core::num::{u32}::next_power_of_two"
+      "core.num.U32.next_power_of_two";
     (* file: "Aeneas/Std/Scalar/WrappingOps/Shl.lean", line: 38 *)
     mk_fun "core::num::{u32}::wrapping_shl" "core.num.U32.wrapping_shl"
       ~can_fail:false;
@@ -1047,12 +1065,18 @@ let lean_builtin_funs =
     mk_fun "core::num::{u64}::abs_diff" "core.num.U64.abs_diff" ~can_fail:false;
     (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 687 *)
     mk_fun "core::num::{u64}::cast_signed" "core.num.U64.cast_signed";
+    (* file: "Aeneas/Std/Scalar/NextPowerOfTwo.lean", line: 98 *)
+    mk_fun "core::num::{u64}::checked_next_power_of_two"
+      "core.num.U64.checked_next_power_of_two" ~can_fail:false;
     (* file: "Aeneas/Std/Scalar/DivCeil.lean", line: 34 *)
     mk_fun "core::num::{u64}::div_ceil" "core.num.U64.div_ceil";
     (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 783 *)
     mk_fun "core::num::{u64}::is_multiple_of" "core.num.U64.is_multiple_of";
     (* file: "Aeneas/Std/Scalar/Pow.lean", line: 26 *)
     mk_fun "core::num::{u64}::is_power_of_two" "core.num.U64.is_power_of_two";
+    (* file: "Aeneas/Std/Scalar/NextPowerOfTwo.lean", line: 95 *)
+    mk_fun "core::num::{u64}::next_power_of_two"
+      "core.num.U64.next_power_of_two";
     (* file: "Aeneas/Std/Scalar/WrappingOps/Shl.lean", line: 39 *)
     mk_fun "core::num::{u64}::wrapping_shl" "core.num.U64.wrapping_shl"
       ~can_fail:false;
@@ -1063,12 +1087,17 @@ let lean_builtin_funs =
     mk_fun "core::num::{u8}::abs_diff" "core.num.U8.abs_diff" ~can_fail:false;
     (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 669 *)
     mk_fun "core::num::{u8}::cast_signed" "core.num.U8.cast_signed";
+    (* file: "Aeneas/Std/Scalar/NextPowerOfTwo.lean", line: 77 *)
+    mk_fun "core::num::{u8}::checked_next_power_of_two"
+      "core.num.U8.checked_next_power_of_two" ~can_fail:false;
     (* file: "Aeneas/Std/Scalar/DivCeil.lean", line: 25 *)
     mk_fun "core::num::{u8}::div_ceil" "core.num.U8.div_ceil";
     (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 774 *)
     mk_fun "core::num::{u8}::is_multiple_of" "core.num.U8.is_multiple_of";
     (* file: "Aeneas/Std/Scalar/Pow.lean", line: 17 *)
     mk_fun "core::num::{u8}::is_power_of_two" "core.num.U8.is_power_of_two";
+    (* file: "Aeneas/Std/Scalar/NextPowerOfTwo.lean", line: 74 *)
+    mk_fun "core::num::{u8}::next_power_of_two" "core.num.U8.next_power_of_two";
     (* file: "Aeneas/Std/Scalar/WrappingOps/Shl.lean", line: 36 *)
     mk_fun "core::num::{u8}::wrapping_shl" "core.num.U8.wrapping_shl"
       ~can_fail:false;
@@ -1080,6 +1109,9 @@ let lean_builtin_funs =
       ~can_fail:false;
     (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 699 *)
     mk_fun "core::num::{usize}::cast_signed" "core.num.Usize.cast_signed";
+    (* file: "Aeneas/Std/Scalar/NextPowerOfTwo.lean", line: 112 *)
+    mk_fun "core::num::{usize}::checked_next_power_of_two"
+      "core.num.Usize.checked_next_power_of_two" ~can_fail:false;
     (* file: "Aeneas/Std/Scalar/DivCeil.lean", line: 40 *)
     mk_fun "core::num::{usize}::div_ceil" "core.num.Usize.div_ceil";
     (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 789 *)
@@ -1087,6 +1119,9 @@ let lean_builtin_funs =
     (* file: "Aeneas/Std/Scalar/Pow.lean", line: 32 *)
     mk_fun "core::num::{usize}::is_power_of_two"
       "core.num.Usize.is_power_of_two";
+    (* file: "Aeneas/Std/Scalar/NextPowerOfTwo.lean", line: 109 *)
+    mk_fun "core::num::{usize}::next_power_of_two"
+      "core.num.Usize.next_power_of_two";
     (* file: "Aeneas/Std/Scalar/WrappingOps/Shl.lean", line: 41 *)
     mk_fun "core::num::{usize}::wrapping_shl" "core.num.Usize.wrapping_shl"
       ~can_fail:false;
