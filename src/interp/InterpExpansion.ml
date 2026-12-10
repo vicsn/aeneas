@@ -679,9 +679,22 @@ let greedy_expand_symbolics_with_borrows (span : Meta.span) : cm_fun =
       inherit [_] iter_eval_ctx
 
       method! visit_VSymbolic _ sv =
+        (* We do not expand the references whose region has ended: such a
+           value is the equivalent of bottom (see [bottom_in_value]). We find
+           one when we end the region of a borrow which is inside a value
+           given back by a region abstraction (for instance a structure
+           which contains a mutable borrow, and which we mutably borrowed to
+           call a function). *)
+        let is_ended_ref =
+          match sv.sv_ty with
+          | TRef (region, _, _) ->
+              Charon.TypesUtils.region_in_set region ctx.ended_regions
+          | _ -> false
+        in
         if
-          ValuesUtils.symbolic_value_is_greedily_expandable (Some span)
-            ctx.type_ctx.type_decls ctx.type_ctx.type_infos sv
+          (not is_ended_ref)
+          && ValuesUtils.symbolic_value_is_greedily_expandable (Some span)
+               ctx.type_ctx.type_decls ctx.type_ctx.type_infos sv
         then raise (FoundSymbolicValue sv)
         else ()
     end
