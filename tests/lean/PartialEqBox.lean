@@ -1,0 +1,1 @@
+import PartialEqBox.Properties
