@@ -3,7 +3,7 @@
 module
 public import Aeneas
 @[expose] public section
-open Aeneas Aeneas.Std Result ControlFlow Error
+open Aeneas Aeneas.Std RustM ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
@@ -32,7 +32,7 @@ structure Cursor where
     Visibility: public -/
 def Cursor.next
   (self : Cursor) :
-  Result ((Option Std.U32) × Cursor × (Cursor → Cursor))
+  RustM ((Option Std.U32) × Cursor × (Cursor → Cursor))
   := do
   let i := alloc.vec.Vec.len self.values
   if self.pos < i
@@ -50,8 +50,7 @@ def Cursor.next
 /-- [loop_break::{loop_break::Cursor<'a>}::finish]:
     Source: 'tests/src/loop-break.rs', lines 20:4-22:5
     Visibility: public -/
-def Cursor.finish
-  (self : Cursor) : Result (Cursor × (Cursor → Cursor)) := do
+def Cursor.finish (self : Cursor) : RustM (Cursor × (Cursor → Cursor)) := do
   let v ← alloc.vec.Vec.push self.values 0#u32
   let back'a := fun self1 => { self with values := self1.values }
   ok ({ self with values := v }, back'a)
@@ -62,7 +61,7 @@ def Cursor.finish
 @[rust_loop_body]
 def loop_match_break_loop.body
   (it : core.slice.iter.Iter Std.U32) (sum : Std.U32) :
-  Result (ControlFlow ((core.slice.iter.Iter Std.U32) × Std.U32) Std.U32)
+  RustM (ControlFlow ((core.slice.iter.Iter Std.U32) × Std.U32) Std.U32)
   := do
   let (o, it1) ← core.slice.iter.IteratorSliceIter.next it
   match o with
@@ -76,7 +75,7 @@ def loop_match_break_loop.body
     Visibility: public -/
 @[rust_loop]
 def loop_match_break_loop
-  (it : core.slice.iter.Iter Std.U32) (sum : Std.U32) : Result Std.U32 := do
+  (it : core.slice.iter.Iter Std.U32) (sum : Std.U32) : RustM Std.U32 := do
   loop
     (fun (it1, sum1) => loop_match_break_loop.body it1 sum1)
     (it, sum)
@@ -84,7 +83,7 @@ def loop_match_break_loop
 /-- [loop_break::loop_match_break]:
     Source: 'tests/src/loop-break.rs', lines 25:0-35:1
     Visibility: public -/
-def loop_match_break (s : Slice Std.U32) : Result Std.U32 := do
+def loop_match_break (s : Slice Std.U32) : RustM Std.U32 := do
   let it ← core.slice.Slice.iter s
   loop_match_break_loop it 0#u32
 
@@ -94,7 +93,7 @@ def loop_match_break (s : Slice Std.U32) : Result Std.U32 := do
 @[rust_loop_body]
 def loop_match_break_cursor_loop.body
   (back : Cursor → alloc.vec.Vec Std.U32) (cursor : Cursor) (sum : Std.U32) :
-  Result (ControlFlow ((Cursor → alloc.vec.Vec Std.U32) × Cursor × Std.U32)
+  RustM (ControlFlow ((Cursor → alloc.vec.Vec Std.U32) × Cursor × Std.U32)
     (Cursor × Std.U32 × (Cursor → alloc.vec.Vec Std.U32)))
   := do
   let (o, cursor1, next_back) ← Cursor.next cursor
@@ -113,7 +112,7 @@ def loop_match_break_cursor_loop.body
 @[rust_loop]
 def loop_match_break_cursor_loop
   (back : Cursor → alloc.vec.Vec Std.U32) (cursor : Cursor) (sum : Std.U32) :
-  Result (Cursor × Std.U32 × (Cursor → alloc.vec.Vec Std.U32))
+  RustM (Cursor × Std.U32 × (Cursor → alloc.vec.Vec Std.U32))
   := do
   loop
     (fun (back1, cursor1, sum1) => loop_match_break_cursor_loop.body back1
@@ -125,7 +124,7 @@ def loop_match_break_cursor_loop
     Visibility: public -/
 def loop_match_break_cursor
   (values : alloc.vec.Vec Std.U32) :
-  Result (Std.U32 × (alloc.vec.Vec Std.U32))
+  RustM (Std.U32 × (alloc.vec.Vec Std.U32))
   := do
   let (cursor, sum, back) ←
     loop_match_break_cursor_loop (fun c => let ⟨ v, _ ⟩ := c
@@ -140,7 +139,7 @@ def loop_match_break_cursor
 @[rust_loop_body]
 def while_break_loop.body
   (s : Slice Std.U32) (max : Std.U32) (i : Std.Usize) :
-  Result (ControlFlow Std.Usize Std.Usize)
+  RustM (ControlFlow Std.Usize Std.Usize)
   := do
   let i1 := Slice.len s
   if i < i1
@@ -157,7 +156,7 @@ def while_break_loop.body
     Visibility: public -/
 @[rust_loop]
 def while_break_loop
-  (s : Slice Std.U32) (max : Std.U32) (i : Std.Usize) : Result Std.Usize := do
+  (s : Slice Std.U32) (max : Std.U32) (i : Std.Usize) : RustM Std.Usize := do
   loop
     (fun i1 => while_break_loop.body s max i1)
     i
@@ -166,7 +165,7 @@ def while_break_loop
     Source: 'tests/src/loop-break.rs', lines 50:0-59:1
     Visibility: public -/
 @[reducible]
-def while_break (s : Slice Std.U32) (max : Std.U32) : Result Std.Usize := do
+def while_break (s : Slice Std.U32) (max : Std.U32) : RustM Std.Usize := do
   while_break_loop s max 0#usize
 
 /-- [loop_break::while_break_continuation]: loop body 0:
@@ -175,7 +174,7 @@ def while_break (s : Slice Std.U32) (max : Std.U32) : Result Std.Usize := do
 @[rust_loop_body]
 def while_break_continuation_loop.body
   (s : Slice Std.U32) (max : Std.U32) (i : Std.Usize) (sum : Std.U32) :
-  Result (ControlFlow (Std.Usize × Std.U32) Std.U32)
+  RustM (ControlFlow (Std.Usize × Std.U32) Std.U32)
   := do
   let i1 := Slice.len s
   if i < i1
@@ -195,7 +194,7 @@ def while_break_continuation_loop.body
 @[rust_loop]
 def while_break_continuation_loop
   (s : Slice Std.U32) (max : Std.U32) (i : Std.Usize) (sum : Std.U32) :
-  Result Std.U32
+  RustM Std.U32
   := do
   loop
     (fun (i1, sum1) => while_break_continuation_loop.body s max i1 sum1)
@@ -205,7 +204,7 @@ def while_break_continuation_loop
     Source: 'tests/src/loop-break.rs', lines 63:0-75:1
     Visibility: public -/
 def while_break_continuation
-  (s : Slice Std.U32) (max : Std.U32) : Result Std.U32 := do
+  (s : Slice Std.U32) (max : Std.U32) : RustM Std.U32 := do
   let sum ← while_break_continuation_loop s max 0#usize 0#u32
   ok (core.num.U32.wrapping_add sum 1#u32)
 
@@ -215,7 +214,7 @@ def while_break_continuation
 @[rust_loop_body]
 def loop_break_value_loop.body
   (s : Slice Std.U32) (i : Std.Usize) :
-  Result (ControlFlow Std.Usize (Option Std.Usize))
+  RustM (ControlFlow Std.Usize (Option Std.Usize))
   := do
   let i1 := Slice.len s
   if i >= i1
@@ -232,7 +231,7 @@ def loop_break_value_loop.body
     Visibility: public -/
 @[rust_loop]
 def loop_break_value_loop
-  (s : Slice Std.U32) (i : Std.Usize) : Result (Option Std.Usize) := do
+  (s : Slice Std.U32) (i : Std.Usize) : RustM (Option Std.Usize) := do
   loop
     (fun i1 => loop_break_value_loop.body s i1)
     i
@@ -240,7 +239,7 @@ def loop_break_value_loop
 /-- [loop_break::loop_break_value]:
     Source: 'tests/src/loop-break.rs', lines 77:0-92:1
     Visibility: public -/
-def loop_break_value (s : Slice Std.U32) : Result Std.Usize := do
+def loop_break_value (s : Slice Std.U32) : RustM Std.Usize := do
   let found ← loop_break_value_loop s 0#usize
   match found with
   | none => ok (Slice.len s)
@@ -252,7 +251,7 @@ def loop_break_value (s : Slice Std.U32) : Result Std.Usize := do
 @[rust_loop_body]
 def while_is_some_loop.body
   (back : Cursor → alloc.vec.Vec Std.U32) (cursor : Cursor) :
-  Result (ControlFlow ((Cursor → alloc.vec.Vec Std.U32) × Cursor) (Cursor ×
+  RustM (ControlFlow ((Cursor → alloc.vec.Vec Std.U32) × Cursor) (Cursor ×
     (Cursor → alloc.vec.Vec Std.U32)))
   := do
   let (o, cursor1, next_back) ← Cursor.next cursor
@@ -271,7 +270,7 @@ def while_is_some_loop.body
 @[rust_loop]
 def while_is_some_loop
   (back : Cursor → alloc.vec.Vec Std.U32) (cursor : Cursor) :
-  Result (Cursor × (Cursor → alloc.vec.Vec Std.U32))
+  RustM (Cursor × (Cursor → alloc.vec.Vec Std.U32))
   := do
   loop
     (fun (back1, cursor1) => while_is_some_loop.body back1 cursor1)
@@ -281,7 +280,7 @@ def while_is_some_loop
     Source: 'tests/src/loop-break.rs', lines 97:0-101:1
     Visibility: public -/
 def while_is_some
-  (values : alloc.vec.Vec Std.U32) : Result (alloc.vec.Vec Std.U32) := do
+  (values : alloc.vec.Vec Std.U32) : RustM (alloc.vec.Vec Std.U32) := do
   let (cursor, back) ←
     while_is_some_loop (fun c => let ⟨ v, _ ⟩ := c
                                  v) { values, pos := 0#usize }
@@ -294,7 +293,7 @@ def while_is_some
 @[rust_loop_body]
 def while_let_some_loop.body
   (back : Cursor → alloc.vec.Vec Std.U32) (cursor : Cursor) (sum : Std.U32) :
-  Result (ControlFlow ((Cursor → alloc.vec.Vec Std.U32) × Cursor × Std.U32)
+  RustM (ControlFlow ((Cursor → alloc.vec.Vec Std.U32) × Cursor × Std.U32)
     (Cursor × Std.U32 × (Cursor → alloc.vec.Vec Std.U32)))
   := do
   let (o, cursor1, next_back) ← Cursor.next cursor
@@ -313,7 +312,7 @@ def while_let_some_loop.body
 @[rust_loop]
 def while_let_some_loop
   (back : Cursor → alloc.vec.Vec Std.U32) (cursor : Cursor) (sum : Std.U32) :
-  Result (Cursor × Std.U32 × (Cursor → alloc.vec.Vec Std.U32))
+  RustM (Cursor × Std.U32 × (Cursor → alloc.vec.Vec Std.U32))
   := do
   loop
     (fun (back1, cursor1, sum1) => while_let_some_loop.body back1 cursor1 sum1)
@@ -324,7 +323,7 @@ def while_let_some_loop
     Visibility: public -/
 def while_let_some
   (values : alloc.vec.Vec Std.U32) :
-  Result (Std.U32 × (alloc.vec.Vec Std.U32))
+  RustM (Std.U32 × (alloc.vec.Vec Std.U32))
   := do
   let (cursor, sum, back) ←
     while_let_some_loop (fun c => let ⟨ v, _ ⟩ := c

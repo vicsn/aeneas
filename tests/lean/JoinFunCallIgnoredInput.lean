@@ -3,7 +3,7 @@
 module
 public import Aeneas
 @[expose] public section
-open Aeneas Aeneas.Std Result ControlFlow Error
+open Aeneas Aeneas.Std RustM ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
@@ -31,11 +31,11 @@ structure Chunk where
     Source: 'tests/src/join-fun-call-ignored-input.rs', lines 14:0-16:1
     Visibility: public -/
 structure Backend (Self : Type _) where
-  same : Self → Std.U32 → Std.U32 → Result Bool
+  same : Self → Std.U32 → Std.U32 → RustM Bool
 
 /-- [join_fun_call_ignored_input::is_zero]:
     Source: 'tests/src/join-fun-call-ignored-input.rs', lines 18:0-20:1 -/
-def is_zero (a : Std.U32) : Result Bool := do
+def is_zero (a : Std.U32) : RustM Bool := do
   ok (a = 0#u32)
 
 /-- [join_fun_call_ignored_input::count_zeros]: loop body 0:
@@ -44,7 +44,7 @@ def is_zero (a : Std.U32) : Result Bool := do
 @[rust_loop_body]
 def count_zeros_loop.body
   (chunks : Slice Chunk) (count : Std.Usize) (i : Std.Usize) :
-  Result (ControlFlow (Std.Usize × Std.Usize) Std.Usize)
+  RustM (ControlFlow (Std.Usize × Std.Usize) Std.Usize)
   := do
   let i1 := Slice.len chunks
   if i < i1
@@ -64,7 +64,7 @@ def count_zeros_loop.body
 @[rust_loop]
 def count_zeros_loop
   (chunks : Slice Chunk) (count : Std.Usize) (i : Std.Usize) :
-  Result Std.Usize
+  RustM Std.Usize
   := do
   loop
     (fun (count1, i1) => count_zeros_loop.body chunks count1 i1)
@@ -74,7 +74,7 @@ def count_zeros_loop
     Source: 'tests/src/join-fun-call-ignored-input.rs', lines 25:0-35:1
     Visibility: public -/
 @[reducible]
-def count_zeros (chunks : Slice Chunk) : Result Std.Usize := do
+def count_zeros (chunks : Slice Chunk) : RustM Std.Usize := do
   count_zeros_loop chunks 0#usize 0#usize
 
 /-- [join_fun_call_ignored_input::count_zeros_tuple]: loop body 0:
@@ -83,7 +83,7 @@ def count_zeros (chunks : Slice Chunk) : Result Std.Usize := do
 @[rust_loop_body]
 def count_zeros_tuple_loop.body
   (chunks : Slice (Std.U32 × Std.U32)) (count : Std.Usize) (i : Std.Usize) :
-  Result (ControlFlow (Std.Usize × Std.Usize) Std.Usize)
+  RustM (ControlFlow (Std.Usize × Std.Usize) Std.Usize)
   := do
   let i1 := Slice.len chunks
   if i < i1
@@ -103,7 +103,7 @@ def count_zeros_tuple_loop.body
 @[rust_loop]
 def count_zeros_tuple_loop
   (chunks : Slice (Std.U32 × Std.U32)) (count : Std.Usize) (i : Std.Usize) :
-  Result Std.Usize
+  RustM Std.Usize
   := do
   loop
     (fun (count1, i1) => count_zeros_tuple_loop.body chunks count1 i1)
@@ -114,7 +114,7 @@ def count_zeros_tuple_loop
     Visibility: public -/
 @[reducible]
 def count_zeros_tuple
-  (chunks : Slice (Std.U32 × Std.U32)) : Result Std.Usize := do
+  (chunks : Slice (Std.U32 × Std.U32)) : RustM Std.Usize := do
   count_zeros_tuple_loop chunks 0#usize 0#usize
 
 /-- [join_fun_call_ignored_input::foreign]: loop body 0:
@@ -124,7 +124,7 @@ def count_zeros_tuple
 def foreign_loop.body
   {B : Type _} (BackendInst : Backend B) (env : B) (root : Std.U32)
   (chunks : Slice Chunk) (count : Std.Usize) (i : Std.Usize) :
-  Result (ControlFlow (Std.Usize × Std.Usize) Std.Usize)
+  RustM (ControlFlow (Std.Usize × Std.Usize) Std.Usize)
   := do
   let i1 := Slice.len chunks
   if i < i1
@@ -145,7 +145,7 @@ def foreign_loop.body
 def foreign_loop
   {B : Type _} (BackendInst : Backend B) (env : B) (root : Std.U32)
   (chunks : Slice Chunk) (count : Std.Usize) (i : Std.Usize) :
-  Result Std.Usize
+  RustM Std.Usize
   := do
   loop
     (fun (count1, i1) => foreign_loop.body BackendInst env root chunks count1
@@ -159,7 +159,7 @@ def foreign_loop
 def foreign
   {B : Type _} (BackendInst : Backend B) (env : B) (root : Std.U32)
   (chunks : Slice Chunk) :
-  Result Std.Usize
+  RustM Std.Usize
   := do
   foreign_loop BackendInst env root chunks 0#usize 0#usize
 
@@ -168,7 +168,7 @@ def foreign
     Visibility: public -/
 def incr_if_zero
   (chunks : Slice Chunk) (i : Std.Usize) (count : Std.Usize) :
-  Result Std.Usize
+  RustM Std.Usize
   := do
   let c ← Slice.index_usize chunks i
   let b ← is_zero c.root

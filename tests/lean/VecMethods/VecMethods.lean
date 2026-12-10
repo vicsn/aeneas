@@ -3,7 +3,7 @@
 module
 public import Aeneas
 @[expose] public section
-open Aeneas Aeneas.Std Result ControlFlow Error
+open Aeneas Aeneas.Std RustM ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
@@ -23,13 +23,13 @@ namespace vec_methods
 /-- [vec_methods::new_is_empty]:
     Source: 'tests/src/vec-methods.rs', lines 17:0-20:1
     Visibility: public -/
-def new_is_empty : Result Bool := do
+def new_is_empty : RustM Bool := do
   alloc.vec.Vec.is_empty (alloc.vec.Vec.new Std.I32)
 
 /-- [vec_methods::test_new_is_empty]:
     Source: 'tests/src/vec-methods.rs', lines 23:0-25:1
     Visibility: public -/
-def test_new_is_empty : Result Unit := do
+def test_new_is_empty : RustM Unit := do
   let b ← new_is_empty
   massert b
 
@@ -39,14 +39,14 @@ def test_new_is_empty : Result Unit := do
 /-- [vec_methods::pushed_is_empty]:
     Source: 'tests/src/vec-methods.rs', lines 27:0-31:1
     Visibility: public -/
-def pushed_is_empty : Result Bool := do
+def pushed_is_empty : RustM Bool := do
   let v ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.I32) 1#i32
   alloc.vec.Vec.is_empty v
 
 /-- [vec_methods::test_pushed_is_empty]:
     Source: 'tests/src/vec-methods.rs', lines 34:0-36:1
     Visibility: public -/
-def test_pushed_is_empty : Result Unit := do
+def test_pushed_is_empty : RustM Unit := do
   let b ← pushed_is_empty
   massert (¬ b)
 
@@ -57,7 +57,7 @@ def test_pushed_is_empty : Result Unit := do
     Source: 'tests/src/vec-methods.rs', lines 39:0-45:1
     Visibility: public -/
 def first_or
-  (v : alloc.vec.Vec Std.U32) (default : Std.U32) : Result Std.U32 := do
+  (v : alloc.vec.Vec Std.U32) (default : Std.U32) : RustM Std.U32 := do
   let b ← alloc.vec.Vec.is_empty v
   if b
   then ok default
@@ -68,7 +68,7 @@ def first_or
 /-- [vec_methods::test_first_or]:
     Source: 'tests/src/vec-methods.rs', lines 48:0-53:1
     Visibility: public -/
-def test_first_or : Result Unit := do
+def test_first_or : RustM Unit := do
   let left_val ← first_or (alloc.vec.Vec.new Std.U32) 7#u32
   massert (left_val = 7#u32)
   let v ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.U32) 3#u32
@@ -83,14 +83,14 @@ def test_first_or : Result Unit := do
     Visibility: public -/
 def truncate_vec
   (v : alloc.vec.Vec Std.I32) (len : Std.Usize) :
-  Result (alloc.vec.Vec Std.I32)
+  RustM (alloc.vec.Vec Std.I32)
   := do
   alloc.vec.Vec.truncate v len
 
 /-- [vec_methods::test_truncate_five]:
     Source: 'tests/src/vec-methods.rs', lines 62:0-74:1
     Visibility: public -/
-def test_truncate_five : Result Unit := do
+def test_truncate_five : RustM Unit := do
   let v ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.I32) 1#i32
   let v1 ← alloc.vec.Vec.push v 2#i32
   let v2 ← alloc.vec.Vec.push v1 3#i32
@@ -114,7 +114,7 @@ def test_truncate_five : Result Unit := do
 /-- [vec_methods::truncate_three]:
     Source: 'tests/src/vec-methods.rs', lines 77:0-84:1
     Visibility: public -/
-def truncate_three (len : Std.Usize) : Result (alloc.vec.Vec Std.I32) := do
+def truncate_three (len : Std.Usize) : RustM (alloc.vec.Vec Std.I32) := do
   let v ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.I32) 1#i32
   let v1 ← alloc.vec.Vec.push v 2#i32
   let v2 ← alloc.vec.Vec.push v1 3#i32
@@ -123,7 +123,7 @@ def truncate_three (len : Std.Usize) : Result (alloc.vec.Vec Std.I32) := do
 /-- [vec_methods::test_truncate_three]:
     Source: 'tests/src/vec-methods.rs', lines 87:0-95:1
     Visibility: public -/
-def test_truncate_three : Result Unit := do
+def test_truncate_three : RustM Unit := do
   let v ← truncate_three 8#usize
   let left_val := alloc.vec.Vec.len v
   massert (left_val = 3#usize)
@@ -138,7 +138,6 @@ def test_truncate_three : Result Unit := do
   let v1 ← truncate_three 0#usize
   let b ← alloc.vec.Vec.is_empty v1
   massert b
-  ok ()
 
 /- Unit test for [vec_methods::test_truncate_three] -/
 #guard (test_truncate_three).reducesTo ()
@@ -147,7 +146,7 @@ def test_truncate_three : Result Unit := do
     Source: 'tests/src/vec-methods.rs', lines 97:0-104:1
     Visibility: public -/
 def split_off_example
-  : Result ((alloc.vec.Vec Char) × (alloc.vec.Vec Char)) := do
+  : RustM ((alloc.vec.Vec Char) × (alloc.vec.Vec Char)) := do
   let vec ← alloc.vec.Vec.push (alloc.vec.Vec.new Char) 'a'
   let vec1 ← alloc.vec.Vec.push vec 'b'
   let vec2 ← alloc.vec.Vec.push vec1 'c'
@@ -157,7 +156,7 @@ def split_off_example
 /-- [vec_methods::test_split_off_example]:
     Source: 'tests/src/vec-methods.rs', lines 107:0-114:1
     Visibility: public -/
-def test_split_off_example : Result Unit := do
+def test_split_off_example : RustM Unit := do
   let (vec, vec2) ← split_off_example
   let i := alloc.vec.Vec.len vec
   massert (i = 1#usize)
@@ -184,14 +183,14 @@ def test_split_off_example : Result Unit := do
     Visibility: public -/
 def split_off_at
   (v : alloc.vec.Vec Std.U32) («at» : Std.Usize) :
-  Result ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32))
+  RustM ((alloc.vec.Vec Std.U32) × (alloc.vec.Vec Std.U32))
   := do
   alloc.vec.Vec.split_off v «at»
 
 /-- [vec_methods::test_split_off_at]:
     Source: 'tests/src/vec-methods.rs', lines 122:0-134:1
     Visibility: public -/
-def test_split_off_at : Result Unit := do
+def test_split_off_at : RustM Unit := do
   let v ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.U32) 1#u32
   let v1 ← alloc.vec.Vec.push v 2#u32
   let (w, v2) ← split_off_at v1 2#usize
@@ -219,7 +218,7 @@ def test_split_off_at : Result Unit := do
 /-- [vec_methods::default_vec]:
     Source: 'tests/src/vec-methods.rs', lines 136:0-138:1
     Visibility: public -/
-def default_vec : Result (alloc.vec.Vec Std.U32) := do
+def default_vec : RustM (alloc.vec.Vec Std.U32) := do
   alloc.vec.DefaultVec.default Std.U32
 
 /-- [vec_methods::default_generic]:
@@ -227,14 +226,14 @@ def default_vec : Result (alloc.vec.Vec Std.U32) := do
     Visibility: public -/
 def default_generic
   {T : Type _} (coredefaultDefaultInst : core.default.Default T) :
-  Result T
+  RustM T
   := do
   coredefaultDefaultInst.default
 
 /-- [vec_methods::default_generic_vec]:
     Source: 'tests/src/vec-methods.rs', lines 144:0-146:1
     Visibility: public -/
-def default_generic_vec : Result (alloc.vec.Vec Std.U32) := do
+def default_generic_vec : RustM (alloc.vec.Vec Std.U32) := do
   default_generic (core.default.DefaultVec Std.U32)
 
 /-- [vec_methods::Buffer]
@@ -247,7 +246,7 @@ structure Buffer where
 /-- [vec_methods::{impl core::default::Default for vec_methods::Buffer}::default]:
     Source: 'tests/src/vec-methods.rs', lines 148:9-148:16
     Visibility: public -/
-def Buffer.Insts.CoreDefaultDefault.default : Result Buffer := do
+def Buffer.Insts.CoreDefaultDefault.default : RustM Buffer := do
   let v ← alloc.vec.DefaultVec.default Std.U32
   ok { data := v, count := (core.default.DefaultU32.default) }
 
@@ -261,13 +260,13 @@ def Buffer.Insts.CoreDefaultDefault : core.default.Default Buffer := {
 /-- [vec_methods::default_buffer]:
     Source: 'tests/src/vec-methods.rs', lines 154:0-156:1
     Visibility: public -/
-def default_buffer : Result Buffer := do
+def default_buffer : RustM Buffer := do
   Buffer.Insts.CoreDefaultDefault.default
 
 /-- [vec_methods::test_default_vec]:
     Source: 'tests/src/vec-methods.rs', lines 159:0-165:1
     Visibility: public -/
-def test_default_vec : Result Unit := do
+def test_default_vec : RustM Unit := do
   let v ← default_vec
   let b ← alloc.vec.Vec.is_empty v
   massert b
@@ -285,14 +284,14 @@ def test_default_vec : Result Unit := do
 /-- [vec_methods::resize_grow_example]:
     Source: 'tests/src/vec-methods.rs', lines 168:0-173:1
     Visibility: public -/
-def resize_grow_example : Result (alloc.vec.Vec Std.U32) := do
+def resize_grow_example : RustM (alloc.vec.Vec Std.U32) := do
   let v ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.U32) 1#u32
   alloc.vec.Vec.resize core.clone.CloneU32 v 3#usize 2#u32
 
 /-- [vec_methods::resize_shrink_example]:
     Source: 'tests/src/vec-methods.rs', lines 176:0-183:1
     Visibility: public -/
-def resize_shrink_example : Result (alloc.vec.Vec Std.U32) := do
+def resize_shrink_example : RustM (alloc.vec.Vec Std.U32) := do
   let v ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.U32) 1#u32
   let v1 ← alloc.vec.Vec.push v 2#u32
   let v2 ← alloc.vec.Vec.push v1 3#u32
@@ -301,7 +300,7 @@ def resize_shrink_example : Result (alloc.vec.Vec Std.U32) := do
 /-- [vec_methods::test_resize_examples]:
     Source: 'tests/src/vec-methods.rs', lines 186:0-195:1
     Visibility: public -/
-def test_resize_examples : Result Unit := do
+def test_resize_examples : RustM Unit := do
   let v ← resize_grow_example
   let i := alloc.vec.Vec.len v
   massert (i = 3#usize)
@@ -333,7 +332,7 @@ def test_resize_examples : Result Unit := do
     Visibility: public -/
 def put_zeros
   (v : alloc.vec.Vec Std.U8) (count : Std.Usize) :
-  Result (alloc.vec.Vec Std.U8)
+  RustM (alloc.vec.Vec Std.U8)
   := do
   let i := alloc.vec.Vec.len v
   let len ← i + count
@@ -344,7 +343,7 @@ def put_zeros
     Visibility: public -/
 def shrink_to
   (v : alloc.vec.Vec Std.U8) (len : Std.Usize) :
-  Result (alloc.vec.Vec Std.U8)
+  RustM (alloc.vec.Vec Std.U8)
   := do
   alloc.vec.Vec.resize core.clone.CloneU8 v len 0#u8
 

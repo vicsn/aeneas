@@ -3,7 +3,7 @@
 module
 public import Aeneas
 @[expose] public section
-open Aeneas Aeneas.Std Result ControlFlow Error
+open Aeneas Aeneas.Std RustM ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
@@ -23,8 +23,7 @@ namespace mem_take
 /-- [mem_take::take_two]:
     Source: 'tests/src/mem-take.rs', lines 14:0-20:1
     Visibility: public -/
-def take_two
-  : Result ((alloc.vec.Vec Std.I32) × (alloc.vec.Vec Std.I32)) := do
+def take_two : RustM ((alloc.vec.Vec Std.I32) × (alloc.vec.Vec Std.I32)) := do
   let v ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.I32) 1#i32
   let v1 ← alloc.vec.Vec.push v 2#i32
   core.mem.take (core.default.DefaultVec Std.I32) v1
@@ -32,7 +31,7 @@ def take_two
 /-- [mem_take::test_take_two]:
     Source: 'tests/src/mem-take.rs', lines 23:0-29:1
     Visibility: public -/
-def test_take_two : Result Unit := do
+def test_take_two : RustM Unit := do
   let (old_v, v) ← take_two
   let i := alloc.vec.Vec.len old_v
   massert (i = 2#usize)
@@ -61,7 +60,7 @@ structure Buffer (T : Type _) where
     Visibility: public -/
 def Buffer.get_and_reset
   {T : Type _} (self : Buffer T) :
-  Result ((alloc.vec.Vec T) × (Buffer T))
+  RustM ((alloc.vec.Vec T) × (Buffer T))
   := do
   let (v, v1) ← core.mem.take (core.default.DefaultVec T) self.buf
   ok (v, { buf := v1 })
@@ -70,7 +69,7 @@ def Buffer.get_and_reset
     Source: 'tests/src/mem-take.rs', lines 42:0-49:1
     Visibility: public -/
 def get_and_reset_example
-  : Result ((alloc.vec.Vec Std.I32) × (Buffer Std.I32)) := do
+  : RustM ((alloc.vec.Vec Std.I32) × (Buffer Std.I32)) := do
   let buf ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.I32) 0#i32
   let buf1 ← alloc.vec.Vec.push buf 1#i32
   Buffer.get_and_reset { buf := buf1 }
@@ -78,7 +77,7 @@ def get_and_reset_example
 /-- [mem_take::test_get_and_reset_example]:
     Source: 'tests/src/mem-take.rs', lines 52:0-58:1
     Visibility: public -/
-def test_get_and_reset_example : Result Unit := do
+def test_get_and_reset_example : RustM Unit := do
   let (old, buffer) ← get_and_reset_example
   let i := alloc.vec.Vec.len old
   massert (i = 2#usize)
@@ -99,13 +98,13 @@ def test_get_and_reset_example : Result Unit := do
 /-- [mem_take::take_u32]:
     Source: 'tests/src/mem-take.rs', lines 61:0-63:1
     Visibility: public -/
-def take_u32 (x : Std.U32) : Result (Std.U32 × Std.U32) := do
+def take_u32 (x : Std.U32) : RustM (Std.U32 × Std.U32) := do
   core.mem.take core.default.DefaultU32 x
 
 /-- [mem_take::test_take_u32]:
     Source: 'tests/src/mem-take.rs', lines 66:0-70:1
     Visibility: public -/
-def test_take_u32 : Result Unit := do
+def test_take_u32 : RustM Unit := do
   let (i, x) ← take_u32 3#u32
   massert (i = 3#u32)
   massert (x = 0#u32)
@@ -118,7 +117,7 @@ def test_take_u32 : Result Unit := do
     Visibility: public -/
 def take_field
   (b : Buffer Std.U64) :
-  Result ((alloc.vec.Vec Std.U64) × (Buffer Std.U64))
+  RustM ((alloc.vec.Vec Std.U64) × (Buffer Std.U64))
   := do
   let (v, v1) ← core.mem.take (core.default.DefaultVec Std.U64) b.buf
   ok (v, { buf := v1 })

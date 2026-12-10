@@ -3,7 +3,7 @@
 module
 public import Aeneas
 @[expose] public section
-open Aeneas Aeneas.Std Result ControlFlow Error
+open Aeneas Aeneas.Std RustM ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
@@ -26,7 +26,7 @@ namespace issue_1604_break_slice_iter
 @[rust_loop_body]
 def sum_until_loop.body
   (count : Std.U32) (iter : core.slice.iter.Iter Std.U32) (n : Std.U32) :
-  Result (ControlFlow ((core.slice.iter.Iter Std.U32) × Std.U32) Std.U32)
+  RustM (ControlFlow ((core.slice.iter.Iter Std.U32) × Std.U32) Std.U32)
   := do
   let (o, iter1) ← core.slice.iter.IteratorSliceIter.next iter
   match o with
@@ -43,7 +43,7 @@ def sum_until_loop.body
 @[rust_loop]
 def sum_until_loop
   (iter : core.slice.iter.Iter Std.U32) (count : Std.U32) (n : Std.U32) :
-  Result Std.U32
+  RustM Std.U32
   := do
   loop
     (fun (iter1, n1) => sum_until_loop.body count iter1 n1)
@@ -52,7 +52,7 @@ def sum_until_loop
 /-- [issue_1604_break_slice_iter::sum_until]:
     Source: 'tests/src/issue-1604-break-slice-iter.rs', lines 7:0-16:1
     Visibility: public -/
-def sum_until (what : Slice Std.U32) (count : Std.U32) : Result Std.U32 := do
+def sum_until (what : Slice Std.U32) (count : Std.U32) : RustM Std.U32 := do
   let iter ←
     SharedSlice.Insts.CoreIterTraitsCollectIntoIteratorSharedIter.into_iter
       what
@@ -65,7 +65,7 @@ def sum_until (what : Slice Std.U32) (count : Std.U32) : Result Std.U32 := do
 def total_len_until_loop.body
   (max : Std.Usize) (iter : core.slice.iter.Iter (alloc.vec.Vec Std.U8))
   (t : Std.Usize) :
-  Result (ControlFlow ((core.slice.iter.Iter (alloc.vec.Vec Std.U8)) ×
+  RustM (ControlFlow ((core.slice.iter.Iter (alloc.vec.Vec Std.U8)) ×
     Std.Usize) Std.Usize)
   := do
   let (o, iter1) ← core.slice.iter.IteratorSliceIter.next iter
@@ -86,7 +86,7 @@ def total_len_until_loop.body
 def total_len_until_loop
   (iter : core.slice.iter.Iter (alloc.vec.Vec Std.U8)) (max : Std.Usize)
   (t : Std.Usize) :
-  Result Std.Usize
+  RustM Std.Usize
   := do
   loop
     (fun (iter1, t1) => total_len_until_loop.body max iter1 t1)
@@ -97,7 +97,7 @@ def total_len_until_loop
     Visibility: public -/
 def total_len_until
   (shards : Slice (alloc.vec.Vec Std.U8)) (max : Std.Usize) :
-  Result Std.Usize
+  RustM Std.Usize
   := do
   let iter ←
     SharedSlice.Insts.CoreIterTraitsCollectIntoIteratorSharedIter.into_iter
@@ -110,8 +110,8 @@ def total_len_until
 @[rust_loop_body]
 def first_zero_loop.body
   (iter : core.slice.iter.Iter Std.U8) (i : Std.Usize) :
-  Result (ControlFlow ((core.slice.iter.Iter Std.U8) × Std.Usize) (Std.Usize
-    × Bool))
+  RustM (ControlFlow ((core.slice.iter.Iter Std.U8) × Std.Usize) (Std.Usize ×
+    Bool))
   := do
   let (o, iter1) ← core.slice.iter.IteratorSliceIter.next iter
   match o with
@@ -128,7 +128,7 @@ def first_zero_loop.body
 @[rust_loop]
 def first_zero_loop
   (iter : core.slice.iter.Iter Std.U8) (i : Std.Usize) :
-  Result (Std.Usize × Bool)
+  RustM (Std.Usize × Bool)
   := do
   loop
     (fun (iter1, i1) => first_zero_loop.body iter1 i1)
@@ -137,7 +137,7 @@ def first_zero_loop
 /-- [issue_1604_break_slice_iter::first_zero]:
     Source: 'tests/src/issue-1604-break-slice-iter.rs', lines 29:0-40:1
     Visibility: public -/
-def first_zero (s : Slice Std.U8) : Result (Option Std.Usize) := do
+def first_zero (s : Slice Std.U8) : RustM (Option Std.Usize) := do
   let iter ← core.slice.Slice.iter s
   let (i, found) ← first_zero_loop iter 0#usize
   if found

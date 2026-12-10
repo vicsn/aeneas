@@ -87,10 +87,10 @@ package «tests» {}
 @[default_target] lean_lib LeanKeywordsClash
 @[default_target] lean_lib ListBorrows
 @[default_target] lean_lib LoopBreak
+@[default_target] lean_lib LoopNestedSharedBorrows
 @[default_target] lean_lib LoopReturnContinuation
 @[default_target] lean_lib Loops
 @[default_target] lean_lib LoopsAdts
-@[default_target] lean_lib LoopNestedSharedBorrows
 @[default_target] lean_lib LoopSharedBorrowProj
 @[default_target] lean_lib LoopSharedLoanInJoin
 @[default_target] lean_lib LoopsIssues
@@ -101,9 +101,9 @@ package «tests» {}
 @[default_target] lean_lib MemTake
 @[default_target] lean_lib MiniTree
 @[default_target] lean_lib MonomorphizeMutBuiltinTrait
-@[default_target] lean_lib MoveBorrowedByStruct
 @[default_target] lean_lib MonomorphizeMutRng
 @[default_target] lean_lib MonomorphizeMutShards
+@[default_target] lean_lib MoveBorrowedByStruct
 @[default_target] lean_lib MultiTarget
 @[default_target] lean_lib MutBorrowInSharedBorrow
 @[default_target] lean_lib Names

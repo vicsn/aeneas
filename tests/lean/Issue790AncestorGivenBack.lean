@@ -3,7 +3,7 @@
 module
 public import Aeneas
 @[expose] public section
-open Aeneas Aeneas.Std Result ControlFlow Error
+open Aeneas Aeneas.Std RustM ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
@@ -24,7 +24,7 @@ namespace issue_790_ancestor_given_back
     Source: 'tests/src/issue-790-ancestor-given-back.rs', lines 11:0-13:1 -/
 def pick
   (v : alloc.vec.Vec Std.U32) :
-  Result (Std.U32 × (Std.U32 → alloc.vec.Vec Std.U32))
+  RustM (Std.U32 × (Std.U32 → alloc.vec.Vec Std.U32))
   := do
   alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice Std.U32) v
     0#usize
@@ -33,7 +33,7 @@ def pick
     Source: 'tests/src/issue-790-ancestor-given-back.rs', lines 15:0-17:1 -/
 def pick_opt
   (v : alloc.vec.Vec Std.U32) :
-  Result ((Option Std.U32) × (Option Std.U32 → alloc.vec.Vec Std.U32))
+  RustM ((Option Std.U32) × (Option Std.U32 → alloc.vec.Vec Std.U32))
   := do
   let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut v)
   let (o, get_mut_back) ←
@@ -45,7 +45,7 @@ def pick_opt
 
 /-- [issue_790_ancestor_given_back::id]:
     Source: 'tests/src/issue-790-ancestor-given-back.rs', lines 19:0-21:1 -/
-def id (x : Std.U32) : Result (Std.U32 × (Std.U32 → Std.U32)) := do
+def id (x : Std.U32) : RustM (Std.U32 × (Std.U32 → Std.U32)) := do
   ok (x, fun x1 => x1)
 
 /-- [issue_790_ancestor_given_back::C]
@@ -60,7 +60,7 @@ structure C where
     Source: 'tests/src/issue-790-ancestor-given-back.rs', lines 31:4-33:5
     Visibility: public -/
 def C.head_mut
-  (self : C) : Result (Std.U32 × (Std.U32 → C) × (C → C)) := do
+  (self : C) : RustM (Std.U32 × (Std.U32 → C) × (C → C)) := do
   let (i, pick_back) ← pick self.e
   let back := fun i1 => let v := pick_back i1
                         { self with e := v }
@@ -70,7 +70,7 @@ def C.head_mut
 /-- [issue_790_ancestor_given_back::{issue_790_ancestor_given_back::C<'a>}::o_mut]:
     Source: 'tests/src/issue-790-ancestor-given-back.rs', lines 36:4-38:5
     Visibility: public -/
-def C.o_mut (self : C) : Result (Std.U32 × (Std.U32 → C) × (C → C)) := do
+def C.o_mut (self : C) : RustM (Std.U32 × (Std.U32 → C) × (C → C)) := do
   let (i, id_back) ← id self.o
   let back := fun i1 => let i2 := id_back i1
                         { self with o := i2 }
@@ -80,7 +80,7 @@ def C.o_mut (self : C) : Result (Std.U32 × (Std.U32 → C) × (C → C)) := do
 /-- [issue_790_ancestor_given_back::{issue_790_ancestor_given_back::C<'a>}::f_mut]:
     Source: 'tests/src/issue-790-ancestor-given-back.rs', lines 41:4-46:5
     Visibility: public -/
-def C.f_mut (self : C) : Result (Std.U32 × (Std.U32 → C) × (C → C)) := do
+def C.f_mut (self : C) : RustM (Std.U32 × (Std.U32 → C) × (C → C)) := do
   let i ← self.o + 1#u32
   let (r, id_back) ← id self.f
   let i1 ← i + 2#u32
@@ -93,9 +93,7 @@ def C.f_mut (self : C) : Result (Std.U32 × (Std.U32 → C) × (C → C)) := do
     Source: 'tests/src/issue-790-ancestor-given-back.rs', lines 49:4-53:5
     Visibility: public -/
 def C.select_mut
-  (self : C) (b : Bool) :
-  Result (Std.U32 × (Std.U32 → C) × (C → C))
-  := do
+  (self : C) (b : Bool) : RustM (Std.U32 × (Std.U32 → C) × (C → C)) := do
   let (r, back) ←
     if b
     then
@@ -119,7 +117,7 @@ def C.select_mut
     Visibility: public -/
 def C.head_opt_mut
   (self : C) :
-  Result ((Option Std.U32) × (Option Std.U32 → C) × (C → C))
+  RustM ((Option Std.U32) × (Option Std.U32 → C) × (C → C))
   := do
   let (o, pick_opt_back) ← pick_opt self.e
   match o with
@@ -151,7 +149,7 @@ structure S where
     Visibility: public -/
 def S.split_mut
   (self : S) :
-  Result (((Slice Std.U32) × (Slice Std.U32)) × (((Slice Std.U32) × (Slice
+  RustM (((Slice Std.U32) × (Slice Std.U32)) × (((Slice Std.U32) × (Slice
     Std.U32)) → S) × (S → S))
   := do
   let ((s, s1), split_at_mut_back) ←
@@ -165,7 +163,7 @@ def S.split_mut
     Visibility: public -/
 def deref_mut
   (x : Std.U32) :
-  Result (Std.U32 × (Std.U32 → Std.U32) × (Std.U32 → Std.U32))
+  RustM (Std.U32 × (Std.U32 → Std.U32) × (Std.U32 → Std.U32))
   := do
   let (i, id_back) ← id x
   ok (i, id_back, fun x1 => x1)

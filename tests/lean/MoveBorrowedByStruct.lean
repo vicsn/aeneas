@@ -3,7 +3,7 @@
 module
 public import Aeneas
 @[expose] public section
-open Aeneas Aeneas.Std Result ControlFlow Error
+open Aeneas Aeneas.Std RustM ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
@@ -32,7 +32,7 @@ structure Cursor where
     Visibility: public -/
 def Cursor.new
   (values : alloc.vec.Vec Std.U32) :
-  Result (Cursor × (Cursor → alloc.vec.Vec Std.U32))
+  RustM (Cursor × (Cursor → alloc.vec.Vec Std.U32))
   := do
   let back := fun c => c.values
   ok ({ values, pos := 0#usize }, back)
@@ -42,7 +42,7 @@ def Cursor.new
     Visibility: public -/
 def Cursor.next
   (self : Cursor) :
-  Result ((Option Std.U32) × Cursor × (Cursor → Cursor))
+  RustM ((Option Std.U32) × Cursor × (Cursor → Cursor))
   := do
   let i := alloc.vec.Vec.len self.values
   if self.pos < i
@@ -60,8 +60,7 @@ def Cursor.next
 /-- [move_borrowed_by_struct::{move_borrowed_by_struct::Cursor<'a>}::finish]:
     Source: 'tests/src/move-borrowed-by-struct.rs', lines 28:4-30:5
     Visibility: public -/
-def Cursor.finish
-  (self : Cursor) : Result (Cursor × (Cursor → Cursor)) := do
+def Cursor.finish (self : Cursor) : RustM (Cursor × (Cursor → Cursor)) := do
   let v ← alloc.vec.Vec.push self.values 0#u32
   let back'a := fun self1 => { self with values := self1.values }
   ok ({ self with values := v }, back'a)
@@ -70,7 +69,7 @@ def Cursor.finish
     Source: 'tests/src/move-borrowed-by-struct.rs', lines 32:4-34:5
     Visibility: public -/
 def Cursor.impl.pos
-  (self : Cursor) : Result (Std.Usize × Cursor × (Cursor → Cursor)) := do
+  (self : Cursor) : RustM (Std.Usize × Cursor × (Cursor → Cursor)) := do
   let back'a := fun self1 => { self with values := self1.values }
   ok (self.pos, self, back'a)
 
@@ -79,7 +78,7 @@ def Cursor.impl.pos
     Visibility: public -/
 def finish
   (values : alloc.vec.Vec Std.U32) :
-  Result (Std.Usize × (alloc.vec.Vec Std.U32))
+  RustM (Std.Usize × (alloc.vec.Vec Std.U32))
   := do
   let (cursor, new_back) ← Cursor.new values
   let (cursor1, finish_back) ← Cursor.finish cursor
@@ -100,7 +99,7 @@ def finish
     Visibility: public -/
 def finish_block
   (values : alloc.vec.Vec Std.U32) :
-  Result (Std.Usize × (alloc.vec.Vec Std.U32))
+  RustM (Std.Usize × (alloc.vec.Vec Std.U32))
   := do
   let (cursor, new_back) ← Cursor.new values
   let (cursor1, finish_back) ← Cursor.finish cursor
@@ -122,7 +121,7 @@ def finish_block
 def walk_loop.body
   (steps : Std.Usize) (back : Cursor → alloc.vec.Vec Std.U32)
   (cursor : Cursor) (stepped : Std.Usize) :
-  Result (ControlFlow ((Cursor → alloc.vec.Vec Std.U32) × Cursor ×
+  RustM (ControlFlow ((Cursor → alloc.vec.Vec Std.U32) × Cursor ×
     Std.Usize) ((alloc.vec.Vec Std.U32) × Std.Usize × (alloc.vec.Vec Std.U32
     → alloc.vec.Vec Std.U32)))
   := do
@@ -148,7 +147,7 @@ def walk_loop.body
 def walk_loop
   (back : Cursor → alloc.vec.Vec Std.U32) (steps : Std.Usize)
   (cursor : Cursor) (stepped : Std.Usize) :
-  Result ((alloc.vec.Vec Std.U32) × Std.Usize × (alloc.vec.Vec Std.U32 →
+  RustM ((alloc.vec.Vec Std.U32) × Std.Usize × (alloc.vec.Vec Std.U32 →
     alloc.vec.Vec Std.U32))
   := do
   loop
@@ -161,7 +160,7 @@ def walk_loop
     Visibility: public -/
 def walk
   (values : alloc.vec.Vec Std.U32) (steps : Std.Usize) :
-  Result (Std.Usize × (alloc.vec.Vec Std.U32))
+  RustM (Std.Usize × (alloc.vec.Vec Std.U32))
   := do
   let (cursor, new_back) ← Cursor.new values
   let (v, i, back) ←

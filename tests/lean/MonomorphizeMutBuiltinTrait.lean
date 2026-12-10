@@ -3,7 +3,7 @@
 module
 public import Aeneas
 @[expose] public section
-open Aeneas Aeneas.Std Result ControlFlow Error
+open Aeneas Aeneas.Std RustM ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
@@ -31,20 +31,20 @@ structure View where
     Source: '/rustc/library/core/src/ops/index.rs', lines 59:0-59:34
     Visibility: public -/
 structure core.ops.index.IndexViewT0T1 (T0 : Type _) (T1 : Type _) where
-  index : View → T0 → Result T1
+  index : View → T0 → RustM T1
 
 /-- Trait declaration: [core::ops::index::IndexMut::<monomorphize_mut_builtin_trait::View<_>, _, _>]
     Source: '/rustc/library/core/src/ops/index.rs', lines 170:0-170:57
     Visibility: public -/
 structure core.ops.index.IndexMutViewT0T1 (T0 : Type _) (T1 : Type _) where
   IndexViewT0T1Inst : core.ops.index.IndexViewT0T1 T0 T1
-  index_mut : View → T0 → Result (T1 × (T1 → View) × (View → View))
+  index_mut : View → T0 → RustM (T1 × (T1 → View) × (View → View))
 
 /-- [monomorphize_mut_builtin_trait::{impl core::ops::index::Index::<monomorphize_mut_builtin_trait::View<_>, _, _><'_0, [u8]> for usize}::index]:
     Source: 'tests/src/monomorphize-mut-builtin-trait.rs', lines 16:4-18:5
     Visibility: public -/
 def View.Insts.CoreOpsIndexIndexUsizeSliceU8.index
-  (self : View) (index : Std.Usize) : Result (Slice Std.U8) := do
+  (self : View) (index : Std.Usize) : RustM (Slice Std.U8) := do
   let i ← index * self.width
   let i1 ← index + 1#usize
   let i2 ← i1 * self.width
@@ -64,7 +64,7 @@ def View.Insts.CoreOpsIndexIndexUsizeSliceU8 : core.ops.index.IndexViewT0T1
     Visibility: public -/
 def View.Insts.CoreOpsIndexIndexMutUsizeSliceU8.index_mut
   (self : View) (index : Std.Usize) :
-  Result ((Slice Std.U8) × (Slice Std.U8 → View) × (View → View))
+  RustM ((Slice Std.U8) × (Slice Std.U8 → View) × (View → View))
   := do
   let i ← index * self.width
   let i1 ← index + 1#usize
@@ -90,7 +90,7 @@ def View.Insts.CoreOpsIndexIndexMutUsizeSliceU8 :
 /-- [monomorphize_mut_builtin_trait::get]:
     Source: 'tests/src/monomorphize-mut-builtin-trait.rs', lines 27:0-29:1
     Visibility: public -/
-def get (v : View) (i : Std.Usize) : Result Std.U8 := do
+def get (v : View) (i : Std.Usize) : RustM Std.U8 := do
   let s ← View.Insts.CoreOpsIndexIndexUsizeSliceU8.index v i
   Slice.index_usize s 0#usize
 
@@ -99,7 +99,7 @@ def get (v : View) (i : Std.Usize) : Result Std.U8 := do
     Visibility: public -/
 def set
   (v : View) (i : Std.Usize) (x : Std.U8) :
-  Result (View × (View → View))
+  RustM (View × (View → View))
   := do
   let (s, index_mut_back, index_mut_back1) ←
     View.Insts.CoreOpsIndexIndexMutUsizeSliceU8.index_mut v i
@@ -113,7 +113,7 @@ def set
     Visibility: public -/
 def set_then_get
   (data : Slice Std.U8) (i : Std.Usize) (x : Std.U8) :
-  Result (Std.U8 × (Slice Std.U8))
+  RustM (Std.U8 × (Slice Std.U8))
   := do
   let (v, set_back) ← set { width := 2#usize, data } i x
   let y ← get v i

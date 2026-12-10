@@ -3,7 +3,7 @@
 module
 public import Aeneas
 @[expose] public section
-open Aeneas Aeneas.Std Result ControlFlow Error
+open Aeneas Aeneas.Std RustM ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
@@ -30,7 +30,7 @@ structure Pair where
 /-- [nested_borrows_loops::store]:
     Source: 'tests/src/nested-borrows-loops.rs', lines 9:0-11:1
     Visibility: public -/
-def store (p : Pair) (v : Std.U8) : Result (Pair × (Pair → Pair)) := do
+def store (p : Pair) (v : Std.U8) : RustM (Pair × (Pair → Pair)) := do
   let i ← v + p.lut
   let back'a := fun p1 => { p with data := p1.data }
   ok ({ p with data := i }, back'a)
@@ -42,7 +42,7 @@ def store (p : Pair) (v : Std.U8) : Result (Pair × (Pair → Pair)) := do
 def store_all_loop.body
   (n : Std.U8) (back : Std.U8 → Std.U8) (i : Std.U8) (i1 : Std.U8)
   (i2 : Std.U8) :
-  Result (ControlFlow ((Std.U8 → Std.U8) × Std.U8 × Std.U8 × Std.U8)
+  RustM (ControlFlow ((Std.U8 → Std.U8) × Std.U8 × Std.U8 × Std.U8)
     (Std.U8 × Std.U8 × (Std.U8 → Std.U8)))
   := do
   if i2 < n
@@ -60,7 +60,7 @@ def store_all_loop.body
 def store_all_loop
   (back : Std.U8 → Std.U8) (i : Std.U8) (i1 : Std.U8) (n : Std.U8)
   (i2 : Std.U8) :
-  Result (Std.U8 × Std.U8 × (Std.U8 → Std.U8))
+  RustM (Std.U8 × Std.U8 × (Std.U8 → Std.U8))
   := do
   loop
     (fun (back1, i3, i4, i5) => store_all_loop.body n back1 i3 i4 i5)
@@ -69,7 +69,7 @@ def store_all_loop
 /-- [nested_borrows_loops::store_all]:
     Source: 'tests/src/nested-borrows-loops.rs', lines 15:0-21:1
     Visibility: public -/
-def store_all (p : Pair) (n : Std.U8) : Result (Pair × (Pair → Pair)) := do
+def store_all (p : Pair) (n : Std.U8) : RustM (Pair × (Pair → Pair)) := do
   let (i, i1, back) ← store_all_loop (fun i2 => i2) p.lut p.data n 0#u8
   let back'a := fun p1 => let i2 := back p1.data
                           { p with data := i2 }
@@ -79,7 +79,7 @@ def store_all (p : Pair) (n : Std.U8) : Result (Pair × (Pair → Pair)) := do
     Source: 'tests/src/nested-borrows-loops.rs', lines 23:0-27:1
     Visibility: public -/
 def store_then_read
-  (lut : Std.U8) (x : Std.U8) (n : Std.U8) : Result (Std.U8 × Std.U8) := do
+  (lut : Std.U8) (x : Std.U8) (n : Std.U8) : RustM (Std.U8 × Std.U8) := do
   let (p, store_all_back) ← store_all { lut, data := x } n
   ok ((store_all_back p).data, (store_all_back p).data)
 
@@ -93,7 +93,7 @@ structure Table where
 /-- [nested_borrows_loops::set]:
     Source: 'tests/src/nested-borrows-loops.rs', lines 34:0-36:1
     Visibility: public -/
-def set (t : Table) (i : Std.Usize) : Result (Table × (Table → Table)) := do
+def set (t : Table) (i : Std.Usize) : RustM (Table × (Table → Table)) := do
   let i1 ← i % 4#usize
   let i2 ← Array.index_usize t.lut i1
   let s ← Slice.update t.data i i2
@@ -107,9 +107,9 @@ def set (t : Table) (i : Std.Usize) : Result (Table × (Table → Table)) := do
 def fill_loop.body
   (n : Std.Usize) (back : Slice Std.U8 → Slice Std.U8)
   (a : Array Std.U8 4#usize) (s : Slice Std.U8) (i : Std.Usize) :
-  Result (ControlFlow ((Slice Std.U8 → Slice Std.U8) × (Array Std.U8
-    4#usize) × (Slice Std.U8) × Std.Usize) ((Array Std.U8 4#usize) × (Slice
-    Std.U8) × (Slice Std.U8 → Slice Std.U8)))
+  RustM (ControlFlow ((Slice Std.U8 → Slice Std.U8) × (Array Std.U8 4#usize)
+    × (Slice Std.U8) × Std.Usize) ((Array Std.U8 4#usize) × (Slice Std.U8)
+    × (Slice Std.U8 → Slice Std.U8)))
   := do
   if i < n
   then
@@ -126,7 +126,7 @@ def fill_loop.body
 def fill_loop
   (back : Slice Std.U8 → Slice Std.U8) (a : Array Std.U8 4#usize)
   (s : Slice Std.U8) (n : Std.Usize) (i : Std.Usize) :
-  Result ((Array Std.U8 4#usize) × (Slice Std.U8) × (Slice Std.U8 → Slice
+  RustM ((Array Std.U8 4#usize) × (Slice Std.U8) × (Slice Std.U8 → Slice
     Std.U8))
   := do
   loop
@@ -136,8 +136,7 @@ def fill_loop
 /-- [nested_borrows_loops::fill]:
     Source: 'tests/src/nested-borrows-loops.rs', lines 41:0-47:1
     Visibility: public -/
-def fill
-  (t : Table) (n : Std.Usize) : Result (Table × (Table → Table)) := do
+def fill (t : Table) (n : Std.Usize) : RustM (Table × (Table → Table)) := do
   let (a, s, back) ← fill_loop (fun s1 => s1) t.lut t.data n 0#usize
   let back'a := fun t1 => let s1 := back t1.data
                           { t with data := s1 }
@@ -148,7 +147,7 @@ def fill
     Visibility: public -/
 def fill_then_read
   (data : Slice Std.U8) (lut : Array Std.U8 4#usize) (n : Std.Usize) :
-  Result (Std.U8 × (Slice Std.U8))
+  RustM (Std.U8 × (Slice Std.U8))
   := do
   let (t, fill_back) ← fill { lut, data } n
   let i ← Slice.index_usize (fill_back t).data 0#usize

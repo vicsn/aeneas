@@ -3,7 +3,7 @@
 module
 public import Aeneas
 @[expose] public section
-open Aeneas Aeneas.Std Result ControlFlow Error
+open Aeneas Aeneas.Std RustM ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
@@ -23,7 +23,7 @@ namespace slice_methods
 /-- [slice_methods::first_of]:
     Source: 'tests/src/slice-methods.rs', lines 18:0-23:1
     Visibility: public -/
-def first_of (s : Slice Std.I32) : Result (Option Std.I32) := do
+def first_of (s : Slice Std.I32) : RustM (Option Std.I32) := do
   let o ← core.slice.Slice.first s
   match o with
   | none => ok none
@@ -32,7 +32,7 @@ def first_of (s : Slice Std.I32) : Result (Option Std.I32) := do
 /-- [slice_methods::test_first]:
     Source: 'tests/src/slice-methods.rs', lines 26:0-31:1
     Visibility: public -/
-def test_first : Result Unit := do
+def test_first : RustM Unit := do
   let s ←
     lift (Array.to_slice (Array.make 3#usize [ 10#i32, 40#i32, 30#i32 ]))
   let o ← first_of s
@@ -54,7 +54,7 @@ def test_first : Result Unit := do
 /-- [slice_methods::first_or]:
     Source: 'tests/src/slice-methods.rs', lines 34:0-39:1
     Visibility: public -/
-def first_or (s : Slice Std.U32) (default : Std.U32) : Result Std.U32 := do
+def first_or (s : Slice Std.U32) (default : Std.U32) : RustM Std.U32 := do
   let o ← core.slice.Slice.first s
   match o with
   | none => ok default
@@ -63,7 +63,7 @@ def first_or (s : Slice Std.U32) (default : Std.U32) : Result Std.U32 := do
 /-- [slice_methods::test_first_or]:
     Source: 'tests/src/slice-methods.rs', lines 42:0-45:1
     Visibility: public -/
-def test_first_or : Result Unit := do
+def test_first_or : RustM Unit := do
   let s ← lift (Array.to_slice (Std.Array.empty Std.U32))
   let i ← first_or s 7#u32
   massert (i = 7#u32)
@@ -78,7 +78,7 @@ def test_first_or : Result Unit := do
     Source: 'tests/src/slice-methods.rs', lines 48:0-53:1
     Visibility: public -/
 def split_first_parts
-  (s : Slice Std.I32) : Result (Option (Std.I32 × Std.Usize)) := do
+  (s : Slice Std.I32) : RustM (Option (Std.I32 × Std.Usize)) := do
   let o ← core.slice.Slice.split_first s
   match o with
   | none => ok none
@@ -90,7 +90,7 @@ def split_first_parts
 /-- [slice_methods::test_split_first]:
     Source: 'tests/src/slice-methods.rs', lines 56:0-61:1
     Visibility: public -/
-def test_split_first : Result Unit := do
+def test_split_first : RustM Unit := do
   let s ← lift (Array.to_slice (Array.make 3#usize [ 0#i32, 1#i32, 2#i32 ]))
   let o ← split_first_parts s
   let b ←
@@ -115,7 +115,7 @@ def test_split_first : Result Unit := do
 /-- [slice_methods::split_first_sum]:
     Source: 'tests/src/slice-methods.rs', lines 64:0-70:1
     Visibility: public -/
-def split_first_sum (v : Slice Std.U64) : Result Std.U64 := do
+def split_first_sum (v : Slice Std.U64) : RustM Std.U64 := do
   let o ← core.slice.Slice.split_first v
   match o with
   | none => ok 0#u64
@@ -128,7 +128,7 @@ def split_first_sum (v : Slice Std.U64) : Result Std.U64 := do
 /-- [slice_methods::test_split_first_sum]:
     Source: 'tests/src/slice-methods.rs', lines 73:0-76:1
     Visibility: public -/
-def test_split_first_sum : Result Unit := do
+def test_split_first_sum : RustM Unit := do
   let s ← lift (Array.to_slice (Std.Array.empty Std.U64))
   let i ← split_first_sum s
   massert (i = 0#u64)
@@ -143,7 +143,7 @@ def test_split_first_sum : Result Unit := do
     Source: 'tests/src/slice-methods.rs', lines 79:0-84:1
     Visibility: public -/
 def split_last_parts
-  (s : Slice Std.I32) : Result (Option (Std.I32 × Std.Usize)) := do
+  (s : Slice Std.I32) : RustM (Option (Std.I32 × Std.Usize)) := do
   let o ← core.slice.Slice.split_last s
   match o with
   | none => ok none
@@ -154,7 +154,7 @@ def split_last_parts
 /-- [slice_methods::test_split_last]:
     Source: 'tests/src/slice-methods.rs', lines 87:0-92:1
     Visibility: public -/
-def test_split_last : Result Unit := do
+def test_split_last : RustM Unit := do
   let s ← lift (Array.to_slice (Array.make 3#usize [ 0#i32, 1#i32, 2#i32 ]))
   let o ← split_last_parts s
   let b ←
@@ -182,7 +182,7 @@ def test_split_last : Result Unit := do
 def copy_within_range
   (s : Slice Std.U8) (start : Std.Usize) («end» : Std.Usize)
   (dest : Std.Usize) :
-  Result (Slice Std.U8)
+  RustM (Slice Std.U8)
   := do
   core.slice.Slice.copy_within (core.ops.range.RangeBoundsRange Std.Usize)
     core.marker.CopyU8 s { start, «end» } dest
@@ -190,7 +190,7 @@ def copy_within_range
 /-- [slice_methods::test_copy_within]:
     Source: 'tests/src/slice-methods.rs', lines 100:0-112:1
     Visibility: public -/
-def test_copy_within : Result Unit := do
+def test_copy_within : RustM Unit := do
   let (s, to_slice_mut_back) ←
     lift (Array.to_slice_mut
       (Array.make 13#usize [
@@ -222,7 +222,7 @@ def test_copy_within : Result Unit := do
     Visibility: public -/
 def strip_header
   (restored : alloc.vec.Vec Std.U8) (data_len : Std.Usize) :
-  Result (alloc.vec.Vec Std.U8)
+  RustM (alloc.vec.Vec Std.U8)
   := do
   let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut restored)
   let i ← 4#usize + data_len
@@ -235,7 +235,7 @@ def strip_header
 /-- [slice_methods::test_strip_header]:
     Source: 'tests/src/slice-methods.rs', lines 122:0-135:1
     Visibility: public -/
-def test_strip_header : Result Unit := do
+def test_strip_header : RustM Unit := do
   let v ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.U8) 0#u8
   let v1 ← alloc.vec.Vec.push v 0#u8
   let v2 ← alloc.vec.Vec.push v1 0#u8

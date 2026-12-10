@@ -3,7 +3,7 @@
 module
 public import Aeneas
 @[expose] public section
-open Aeneas Aeneas.Std Result ControlFlow Error
+open Aeneas Aeneas.Std RustM ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
@@ -31,7 +31,7 @@ inductive Error where
     Source: 'tests/src/loop-return-continuation.rs', lines 11:0-17:1 -/
 def count
   (s : Slice (alloc.vec.Vec Std.U8)) :
-  Result (core.result.Result Std.Usize Error)
+  RustM (core.result.Result Std.Usize Error)
   := do
   let i := Slice.len s
   if i = 0#usize
@@ -46,7 +46,7 @@ def count
 def check_padding_loop.body
   (n : Std.Usize) (iter : core.slice.iter.Iter (alloc.vec.Vec Std.U8))
   (d : Std.Usize) :
-  Result (ControlFlow ((core.slice.iter.Iter (alloc.vec.Vec Std.U8)) ×
+  RustM (ControlFlow ((core.slice.iter.Iter (alloc.vec.Vec Std.U8)) ×
     Std.Usize) (core.result.Result Std.Usize Error))
   := do
   let (o, iter1) ← core.slice.iter.IteratorSliceIter.next iter
@@ -77,7 +77,7 @@ def check_padding_loop.body
 def check_padding_loop
   (iter : core.slice.iter.Iter (alloc.vec.Vec Std.U8)) (n : Std.Usize)
   (d : Std.Usize) :
-  Result (core.result.Result Std.Usize Error)
+  RustM (core.result.Result Std.Usize Error)
   := do
   loop
     (fun (iter1, d1) => check_padding_loop.body n iter1 d1)
@@ -88,7 +88,7 @@ def check_padding_loop
     Visibility: public -/
 def check_padding
   (shards : Slice (alloc.vec.Vec Std.U8)) :
-  Result (core.result.Result Std.Usize Error)
+  RustM (core.result.Result Std.Usize Error)
   := do
   let r ← count shards
   let cf ← core.result.Result.Insts.CoreOpsTry.branch r
@@ -108,7 +108,7 @@ def check_padding
 @[rust_loop_body]
 def sum_in_branch_loop.body
   (iter : core.slice.iter.Iter Std.U32) (s : Std.U32) :
-  Result (ControlFlow ((core.slice.iter.Iter Std.U32) × Std.U32) Std.U32)
+  RustM (ControlFlow ((core.slice.iter.Iter Std.U32) × Std.U32) Std.U32)
   := do
   let (o, iter1) ← core.slice.iter.IteratorSliceIter.next iter
   match o with
@@ -136,7 +136,7 @@ def sum_in_branch_loop.body
     Visibility: public -/
 @[rust_loop]
 def sum_in_branch_loop
-  (iter : core.slice.iter.Iter Std.U32) (s : Std.U32) : Result Std.U32 := do
+  (iter : core.slice.iter.Iter Std.U32) (s : Std.U32) : RustM Std.U32 := do
   loop
     (fun (iter1, s1) => sum_in_branch_loop.body iter1 s1)
     (iter, s)
@@ -144,7 +144,7 @@ def sum_in_branch_loop
 /-- [loop_return_continuation::sum_in_branch]:
     Source: 'tests/src/loop-return-continuation.rs', lines 41:0-59:1
     Visibility: public -/
-def sum_in_branch (v : Slice Std.U32) (b : Bool) : Result Std.U32 := do
+def sum_in_branch (v : Slice Std.U32) (b : Bool) : RustM Std.U32 := do
   if b
   then
     let iter ←
@@ -160,7 +160,7 @@ def sum_in_branch (v : Slice Std.U32) (b : Bool) : Result Std.U32 := do
 @[rust_loop_body]
 def find_in_option_loop.body
   (v : Slice Std.U32) (x : Std.U32) (i : Std.Usize) :
-  Result (ControlFlow Std.Usize (Option Std.Usize))
+  RustM (ControlFlow Std.Usize (Option Std.Usize))
   := do
   let i1 := Slice.len v
   if i < i1
@@ -185,7 +185,7 @@ def find_in_option_loop.body
 @[rust_loop]
 def find_in_option_loop
   (v : Slice Std.U32) (x : Std.U32) (i : Std.Usize) :
-  Result (Option Std.Usize)
+  RustM (Option Std.Usize)
   := do
   loop
     (fun i1 => find_in_option_loop.body v x i1)
@@ -195,7 +195,7 @@ def find_in_option_loop
     Source: 'tests/src/loop-return-continuation.rs', lines 62:0-79:1
     Visibility: public -/
 def find_in_option
-  (v : Option (Slice Std.U32)) (x : Std.U32) : Result (Option Std.Usize) := do
+  (v : Option (Slice Std.U32)) (x : Std.U32) : RustM (Option Std.Usize) := do
   match v with
   | none => if 0#usize = 0#usize
             then ok none

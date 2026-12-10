@@ -3,7 +3,7 @@
 module
 public import Aeneas
 @[expose] public section
-open Aeneas Aeneas.Std Result ControlFlow Error
+open Aeneas Aeneas.Std RustM ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
@@ -24,20 +24,20 @@ namespace monomorphize_mut_rng
     Source: 'tests/src/monomorphize-mut-rng.rs', lines 7:0-9:1
     Visibility: public -/
 structure CryptoRng (Self : Type _) where
-  next : Self → Result (Std.U64 × Self)
+  next : Self → RustM (Std.U64 × Self)
 
 /-- Trait declaration: [monomorphize_mut_rng::CryptoRng::<&_ mut _>]
     Source: 'tests/src/monomorphize-mut-rng.rs', lines 7:0-9:1
     Visibility: public -/
 structure CryptoRngMutT0 (T0 : Type _) where
-  next : T0 → Result (Std.U64 × T0 × (T0 → T0))
+  next : T0 → RustM (Std.U64 × T0 × (T0 → T0))
 
 /-- [monomorphize_mut_rng::{impl monomorphize_mut_rng::CryptoRng::<&_ mut _><'_0> for R}::next]:
     Source: 'tests/src/monomorphize-mut-rng.rs', lines 12:4-14:5
     Visibility: public -/
 def CryptoRngMut0R.Blanket.next
   {R : Type _} (CryptoRngInst : CryptoRng R) (self : R) :
-  Result (Std.U64 × R × (R → R))
+  RustM (Std.U64 × R × (R → R))
   := do
   let (i, self1) ← CryptoRngInst.next self
   ok (i, self1, fun self2 => self2)
@@ -60,7 +60,7 @@ def Counter := Std.U64
     Source: 'tests/src/monomorphize-mut-rng.rs', lines 20:4-23:5
     Visibility: public -/
 def Counter.Insts.Monomorphize_mut_rngCryptoRng.next
-  (self : Counter) : Result (Std.U64 × Counter) := do
+  (self : Counter) : RustM (Std.U64 × Counter) := do
   let i ← lift (core.num.U64.wrapping_add self 1#u64)
   ok (i, i)
 
@@ -75,9 +75,7 @@ def Counter.Insts.Monomorphize_mut_rngCryptoRng : CryptoRng Counter := {
     Source: 'tests/src/monomorphize-mut-rng.rs', lines 26:0-28:1
     Visibility: public -/
 def new_key
-  {T0 : Type _} (CryptoRngInst : CryptoRng T0) (rng : T0) :
-  Result Std.U64
-  := do
+  {T0 : Type _} (CryptoRngInst : CryptoRng T0) (rng : T0) : RustM Std.U64 := do
   let (i, _) ← CryptoRngInst.next rng
   ok i
 
@@ -86,7 +84,7 @@ def new_key
     Visibility: public -/
 def new_keyMutT0
   {T0 : Type _} (CryptoRngMut0T0Inst : CryptoRngMutT0 T0) (rng : T0) :
-  Result (Std.U64 × T0)
+  RustM (Std.U64 × T0)
   := do
   let (i, rng1, next_back) ← CryptoRngMut0T0Inst.next rng
   let rng2 := next_back rng1
@@ -95,7 +93,7 @@ def new_keyMutT0
 /-- [monomorphize_mut_rng::two_keys]:
     Source: 'tests/src/monomorphize-mut-rng.rs', lines 31:0-35:1
     Visibility: public -/
-def two_keys (rng : Counter) : Result ((Std.U64 × Std.U64) × Counter) := do
+def two_keys (rng : Counter) : RustM ((Std.U64 × Std.U64) × Counter) := do
   let (a, rng1) ←
     new_keyMutT0 (CryptoRngMut0R.Blanket
       Counter.Insts.Monomorphize_mut_rngCryptoRng) rng
@@ -114,7 +112,7 @@ def Doubler := Std.U64
     Source: 'tests/src/monomorphize-mut-rng.rs', lines 42:4-45:5
     Visibility: public -/
 def Mut0Doubler.Insts.Monomorphize_mut_rngCryptoRng.next
-  (self : Doubler) : Result (Std.U64 × Doubler × (Doubler → Doubler)) := do
+  (self : Doubler) : RustM (Std.U64 × Doubler × (Doubler → Doubler)) := do
   let i ← lift (core.num.U64.wrapping_mul self 2#u64)
   ok (i, i, fun self1 => self1)
 
@@ -129,7 +127,7 @@ def Mut0Doubler.Insts.Monomorphize_mut_rngCryptoRng : CryptoRngMutT0 Doubler
 /-- [monomorphize_mut_rng::double_key]:
     Source: 'tests/src/monomorphize-mut-rng.rs', lines 48:0-50:1
     Visibility: public -/
-def double_key (rng : Doubler) : Result (Std.U64 × Doubler) := do
+def double_key (rng : Doubler) : RustM (Std.U64 × Doubler) := do
   new_keyMutT0 Mut0Doubler.Insts.Monomorphize_mut_rngCryptoRng rng
 
 end monomorphize_mut_rng

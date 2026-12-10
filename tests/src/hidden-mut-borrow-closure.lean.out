@@ -1,5 +1,5 @@
 [[92mInfo[39m ] Imported: tests/llbc/hidden_mut_borrow_closure.llbc
 [[91mError[39m] Unsupported: this call instantiates a type parameter with a type which contains a mutable borrow, for instance `&mut T` or a closure which captures a variable by mutable borrow. The translation of the called function can not give this borrow back. Give the borrow to the function as a `&mut` parameter instead, for instance `fn f<R: Rng>(rng: &mut R)` instead of `fn f<R: Rng>(rng: R)` called with `R = &mut MyRng`, or do not capture a variable by mutable borrow in a closure which you give to a generic function.
 Source: 'tests/src/hidden-mut-borrow-closure.rs', lines 13:12-16:6
-Compiler source: interp/InterpUtils.ml, line 1010
+Compiler source: interp/InterpUtils.ml, line 1002
 

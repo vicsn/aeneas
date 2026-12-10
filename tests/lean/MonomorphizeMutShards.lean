@@ -3,7 +3,7 @@
 module
 public import Aeneas
 @[expose] public section
-open Aeneas Aeneas.Std Result ControlFlow Error
+open Aeneas Aeneas.Std RustM ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
@@ -34,7 +34,7 @@ structure ShardsRefMut where
 def ShardsRefMut.new
   (shard_count : Std.Usize) (shard_chunk_count : Std.Usize)
   (data : Slice (Array Std.U8 4#usize)) :
-  Result (ShardsRefMut × (ShardsRefMut → Slice (Array Std.U8 4#usize)))
+  RustM (ShardsRefMut × (ShardsRefMut → Slice (Array Std.U8 4#usize)))
   := do
   let chunk_count ← shard_count * shard_chunk_count
   let i := Slice.len data
@@ -49,7 +49,7 @@ def ShardsRefMut.new
 /-- [monomorphize_mut_shards::{monomorphize_mut_shards::ShardsRefMut<'a>}::len]:
     Source: 'tests/src/monomorphize-mut-shards.rs', lines 24:4-26:5
     Visibility: public -/
-def ShardsRefMut.len (self : ShardsRefMut) : Result Std.Usize := do
+def ShardsRefMut.len (self : ShardsRefMut) : RustM Std.Usize := do
   ok self.shard_count
 
 /-- [monomorphize_mut_shards::{monomorphize_mut_shards::ShardsRefMut<'a>}::reborrow]:
@@ -57,7 +57,7 @@ def ShardsRefMut.len (self : ShardsRefMut) : Result Std.Usize := do
     Visibility: public -/
 def ShardsRefMut.reborrow
   (self : ShardsRefMut) :
-  Result (ShardsRefMut × (ShardsRefMut → ShardsRefMut) × (ShardsRefMut →
+  RustM (ShardsRefMut × (ShardsRefMut → ShardsRefMut) × (ShardsRefMut →
     ShardsRefMut))
   := do
   let back := fun srm => { self with data := srm.data }
@@ -69,7 +69,7 @@ def ShardsRefMut.reborrow
     Visibility: public -/
 def ShardsRefMut.dist2_mut
   (self : ShardsRefMut) (pos : Std.Usize) (dist : Std.Usize) :
-  Result (((Slice (Array Std.U8 4#usize)) × (Slice (Array Std.U8 4#usize))) ×
+  RustM (((Slice (Array Std.U8 4#usize)) × (Slice (Array Std.U8 4#usize))) ×
     (((Slice (Array Std.U8 4#usize)) × (Slice (Array Std.U8 4#usize))) →
     ShardsRefMut) × (ShardsRefMut → ShardsRefMut))
   := do
@@ -108,7 +108,7 @@ def ShardsRefMut.dist2_mut
     Visibility: public -/
 def ShardsRefMut.dist4_mut
   (self : ShardsRefMut) (pos : Std.Usize) (dist : Std.Usize) :
-  Result (((Slice (Array Std.U8 4#usize)) × (Slice (Array Std.U8 4#usize)) ×
+  RustM (((Slice (Array Std.U8 4#usize)) × (Slice (Array Std.U8 4#usize)) ×
     (Slice (Array Std.U8 4#usize)) × (Slice (Array Std.U8 4#usize))) ×
     (((Slice (Array Std.U8 4#usize)) × (Slice (Array Std.U8 4#usize)) ×
     (Slice (Array Std.U8 4#usize)) × (Slice (Array Std.U8 4#usize))) →
@@ -166,7 +166,7 @@ def ShardsRefMut.dist4_mut
     Visibility: public -/
 def ShardsRefMut.split_at_mut
   (self : ShardsRefMut) (mid : Std.Usize) :
-  Result ((ShardsRefMut × ShardsRefMut) × ((ShardsRefMut × ShardsRefMut) →
+  RustM ((ShardsRefMut × ShardsRefMut) × ((ShardsRefMut × ShardsRefMut) →
     ShardsRefMut) × (ShardsRefMut → ShardsRefMut))
   := do
   massert (mid <= self.shard_count)
@@ -190,7 +190,7 @@ def ShardsRefMut.split_at_mut
     Visibility: public -/
 def ShardsRefMut.flat2_mut
   (self : ShardsRefMut) (x : Std.Usize) (y : Std.Usize) (count : Std.Usize) :
-  Result (((Slice (Array Std.U8 4#usize)) × (Slice (Array Std.U8 4#usize))) ×
+  RustM (((Slice (Array Std.U8 4#usize)) × (Slice (Array Std.U8 4#usize))) ×
     (((Slice (Array Std.U8 4#usize)) × (Slice (Array Std.U8 4#usize))) →
     ShardsRefMut) × (ShardsRefMut → ShardsRefMut))
   := do
@@ -254,7 +254,7 @@ def ShardsRefMut.flat2_mut
 def xor_shard_loop0_loop0.body
   (ys : Slice (Array Std.U8 4#usize)) (i : Std.Usize)
   (xs : Slice (Array Std.U8 4#usize)) (j : Std.Usize) :
-  Result (ControlFlow ((Slice (Array Std.U8 4#usize)) × Std.Usize) (Slice
+  RustM (ControlFlow ((Slice (Array Std.U8 4#usize)) × Std.Usize) (Slice
     (Array Std.U8 4#usize)))
   := do
   if j < 4#usize
@@ -278,7 +278,7 @@ def xor_shard_loop0_loop0.body
 def xor_shard_loop0_loop0
   (xs : Slice (Array Std.U8 4#usize)) (ys : Slice (Array Std.U8 4#usize))
   (i : Std.Usize) (j : Std.Usize) :
-  Result (Slice (Array Std.U8 4#usize))
+  RustM (Slice (Array Std.U8 4#usize))
   := do
   loop
     (fun (xs1, j1) => xor_shard_loop0_loop0.body ys i xs1 j1)
@@ -291,7 +291,7 @@ def xor_shard_loop0_loop0
 def xor_shard_loop0.body
   (ys : Slice (Array Std.U8 4#usize)) (xs : Slice (Array Std.U8 4#usize))
   (i : Std.Usize) :
-  Result (ControlFlow ((Slice (Array Std.U8 4#usize)) × Std.Usize) (Slice
+  RustM (ControlFlow ((Slice (Array Std.U8 4#usize)) × Std.Usize) (Slice
     (Array Std.U8 4#usize)))
   := do
   let i1 := Slice.len xs
@@ -309,7 +309,7 @@ def xor_shard_loop0.body
 def xor_shard_loop0
   (xs : Slice (Array Std.U8 4#usize)) (ys : Slice (Array Std.U8 4#usize))
   (i : Std.Usize) :
-  Result (Slice (Array Std.U8 4#usize))
+  RustM (Slice (Array Std.U8 4#usize))
   := do
   loop
     (fun (xs1, i1) => xor_shard_loop0.body ys xs1 i1)
@@ -320,7 +320,7 @@ def xor_shard_loop0
     Visibility: public -/
 def xor_shard
   (xs : Slice (Array Std.U8 4#usize)) (ys : Slice (Array Std.U8 4#usize)) :
-  Result (Slice (Array Std.U8 4#usize))
+  RustM (Slice (Array Std.U8 4#usize))
   := do
   let i := Slice.len xs
   let i1 := Slice.len ys
@@ -332,7 +332,7 @@ def xor_shard
     Visibility: public -/
 def xor_range
   (data : ShardsRefMut) (x : Std.Usize) (y : Std.Usize) (count : Std.Usize) :
-  Result (ShardsRefMut × (ShardsRefMut → ShardsRefMut))
+  RustM (ShardsRefMut × (ShardsRefMut → ShardsRefMut))
   := do
   let ((xs, ys), flat2_mut_back, flat2_mut_back1) ←
     ShardsRefMut.flat2_mut data x y count
@@ -345,8 +345,16 @@ def xor_range
     Source: 'tests/src/monomorphize-mut-shards.rs', lines 98:0-101:1
     Visibility: public -/
 structure ShardXor (Self : Type _) where
-  shard_count : Self → Result Std.Usize
-  xor_within : Self → Std.Usize → Std.Usize → Std.Usize → Result Self
+  shard_count : Self → RustM Std.Usize
+  xor_within : Self → Std.Usize → Std.Usize → Std.Usize → RustM Self
+
+/-- Trait declaration: [monomorphize_mut_shards::ShardXor::<monomorphize_mut_shards::ShardsRefMut<_>>]
+    Source: 'tests/src/monomorphize-mut-shards.rs', lines 98:0-101:1
+    Visibility: public -/
+structure ShardXorShardsRefMut where
+  shard_count : ShardsRefMut → RustM Std.Usize
+  xor_within : ShardsRefMut → Std.Usize → Std.Usize → Std.Usize → RustM
+    (ShardsRefMut × (ShardsRefMut → ShardsRefMut))
 
 /-- [monomorphize_mut_shards::ScalarShards]
     Source: 'tests/src/monomorphize-mut-shards.rs', lines 144:0-147:1
@@ -359,24 +367,25 @@ structure ScalarShards where
     Source: 'tests/src/monomorphize-mut-shards.rs', lines 98:0-101:1
     Visibility: public -/
 structure ShardXorScalarShards where
-  shard_count : ScalarShards → Result Std.Usize
-  xor_within : ScalarShards → Std.Usize → Std.Usize → Std.Usize →
-    Result (ScalarShards × (ScalarShards → ScalarShards))
-
-/-- Trait declaration: [monomorphize_mut_shards::ShardXor::<monomorphize_mut_shards::ShardsRefMut<_>>]
-    Source: 'tests/src/monomorphize-mut-shards.rs', lines 98:0-101:1
-    Visibility: public -/
-structure ShardXorShardsRefMut where
-  shard_count : ShardsRefMut → Result Std.Usize
-  xor_within : ShardsRefMut → Std.Usize → Std.Usize → Std.Usize →
-    Result (ShardsRefMut × (ShardsRefMut → ShardsRefMut))
+  shard_count : ScalarShards → RustM Std.Usize
+  xor_within : ScalarShards → Std.Usize → Std.Usize → Std.Usize → RustM
+    (ScalarShards × (ScalarShards → ScalarShards))
 
 /-- Trait declaration: [monomorphize_mut_shards::Butterflies]
     Source: 'tests/src/monomorphize-mut-shards.rs', lines 103:0-106:1
     Visibility: public -/
 structure Butterflies (Self : Type _) where
-  xor : Self → Std.Usize → Std.Usize → Result Self
-  fft_butterfly : Self → Std.Usize → Std.Usize → Std.U16 → Result Self
+  xor : Self → Std.Usize → Std.Usize → RustM Self
+  fft_butterfly : Self → Std.Usize → Std.Usize → Std.U16 → RustM Self
+
+/-- Trait declaration: [monomorphize_mut_shards::Butterflies::<monomorphize_mut_shards::ScalarShards<_>>]
+    Source: 'tests/src/monomorphize-mut-shards.rs', lines 103:0-106:1
+    Visibility: public -/
+structure ButterfliesScalarShards where
+  xor : ScalarShards → Std.Usize → Std.Usize → RustM (ScalarShards ×
+    (ScalarShards → ScalarShards))
+  fft_butterfly : ScalarShards → Std.Usize → Std.Usize → Std.U16 →
+    RustM (ScalarShards × (ScalarShards → ScalarShards))
 
 /-- [monomorphize_mut_shards::ScalarQuad]
     Source: 'tests/src/monomorphize-mut-shards.rs', lines 168:0-174:1
@@ -392,33 +401,24 @@ structure ScalarQuad where
     Source: 'tests/src/monomorphize-mut-shards.rs', lines 103:0-106:1
     Visibility: public -/
 structure ButterfliesScalarQuad where
-  xor : ScalarQuad → Std.Usize → Std.Usize → Result (ScalarQuad ×
+  xor : ScalarQuad → Std.Usize → Std.Usize → RustM (ScalarQuad ×
     (ScalarQuad → ScalarQuad))
-  fft_butterfly : ScalarQuad → Std.Usize → Std.Usize → Std.U16 → Result
+  fft_butterfly : ScalarQuad → Std.Usize → Std.Usize → Std.U16 → RustM
     (ScalarQuad × (ScalarQuad → ScalarQuad))
-
-/-- Trait declaration: [monomorphize_mut_shards::Butterflies::<monomorphize_mut_shards::ScalarShards<_>>]
-    Source: 'tests/src/monomorphize-mut-shards.rs', lines 103:0-106:1
-    Visibility: public -/
-structure ButterfliesScalarShards where
-  xor : ScalarShards → Std.Usize → Std.Usize → Result (ScalarShards ×
-    (ScalarShards → ScalarShards))
-  fft_butterfly : ScalarShards → Std.Usize → Std.Usize → Std.U16 →
-    Result (ScalarShards × (ScalarShards → ScalarShards))
 
 /-- Trait declaration: [monomorphize_mut_shards::Quads]
     Source: 'tests/src/monomorphize-mut-shards.rs', lines 108:0-110:1
     Visibility: public -/
 structure Quads (Self : Type _) where
   ButterfliesInst : Butterflies Self
-  fft_quad : Self → Std.Usize → Std.Usize → Std.U16 → Result Self
+  fft_quad : Self → Std.Usize → Std.Usize → Std.U16 → RustM Self
 
 /-- Trait declaration: [monomorphize_mut_shards::Quads::<monomorphize_mut_shards::ScalarShards<_>>]
     Source: 'tests/src/monomorphize-mut-shards.rs', lines 108:0-110:1
     Visibility: public -/
 structure QuadsScalarShards where
   ButterfliesScalarShardsInst : ButterfliesScalarShards
-  fft_quad : ScalarShards → Std.Usize → Std.Usize → Std.U16 → Result
+  fft_quad : ScalarShards → Std.Usize → Std.Usize → Std.U16 → RustM
     (ScalarShards × (ScalarShards → ScalarShards))
 
 /-- [monomorphize_mut_shards::{impl monomorphize_mut_shards::ShardXor::<monomorphize_mut_shards::ShardsRefMut<_>><'_0>}::xor_within]:
@@ -426,7 +426,7 @@ structure QuadsScalarShards where
     Visibility: public -/
 def ShardsRefMut.Insts.Monomorphize_mut_shardsShardXor.xor_within
   (self : ShardsRefMut) (x : Std.Usize) (y : Std.Usize) (count : Std.Usize) :
-  Result (ShardsRefMut × (ShardsRefMut → ShardsRefMut))
+  RustM (ShardsRefMut × (ShardsRefMut → ShardsRefMut))
   := do
   let (self1, xor_range_back) ← xor_range self x y count
   let back :=
@@ -442,7 +442,7 @@ def ShardsRefMut.Insts.Monomorphize_mut_shardsShardXor.xor_within
     Source: 'tests/src/monomorphize-mut-shards.rs', lines 113:4-115:5
     Visibility: public -/
 def ShardsRefMut.Insts.Monomorphize_mut_shardsShardXor.shard_count
-  (self : ShardsRefMut) : Result Std.Usize := do
+  (self : ShardsRefMut) : RustM Std.Usize := do
   ok self.shard_count
 
 /-- Trait implementation: [monomorphize_mut_shards::{impl monomorphize_mut_shards::ShardXor::<monomorphize_mut_shards::ShardsRefMut<_>><'_0>}]
@@ -460,7 +460,7 @@ def ShardsRefMut.Insts.Monomorphize_mut_shardsShardXor : ShardXorShardsRefMut
 def fft_two_layers
   {S : Type _} (ButterfliesInst : Butterflies S) (s : S) (pos : Std.Usize)
   (dist : Std.Usize) (log_m : Std.U16) :
-  Result S
+  RustM S
   := do
   let i ← dist * 2#usize
   let i1 ← pos + i
@@ -471,46 +471,13 @@ def fft_two_layers
   let s2 ← ButterfliesInst.fft_butterfly s1 i2 i4 log_m
   ButterfliesInst.xor s2 pos i2
 
-/-- [monomorphize_mut_shards::fft_two_layers::<_, monomorphize_mut_shards::ScalarQuad<_>>]:
-    Source: 'tests/src/monomorphize-mut-shards.rs', lines 121:0-125:1
-    Visibility: public -/
-def fft_two_layersScalarQuad
-  (ButterfliesScalarQuadInst : ButterfliesScalarQuad) (s : ScalarQuad)
-  (pos : Std.Usize) (dist : Std.Usize) (log_m : Std.U16) :
-  Result (ScalarQuad × (ScalarQuad → ScalarQuad))
-  := do
-  let i ← dist * 2#usize
-  let i1 ← pos + i
-  let (s1, fft_butterfly_back) ←
-    ButterfliesScalarQuadInst.fft_butterfly s pos i1 log_m
-  let i2 ← pos + dist
-  let i3 ← dist * 3#usize
-  let i4 ← pos + i3
-  let (s2, fft_butterfly_back1) ←
-    ButterfliesScalarQuadInst.fft_butterfly s1 i2 i4 log_m
-  let (s3, xor_back) ← ButterfliesScalarQuadInst.xor s2 pos i2
-  let back :=
-    fun s4 =>
-      {
-        fft_butterfly_back
-          {
-            fft_butterfly_back1
-              { xor_back { s4 with mul16 := s3.mul16 } with mul16 := s2.mul16 }
-              with
-              mul16 := s1.mul16
-          }
-          with
-          mul16 := s.mul16
-      }
-  ok (s3, back)
-
 /-- [monomorphize_mut_shards::fft_two_layers::<_, monomorphize_mut_shards::ScalarShards<_>>]:
     Source: 'tests/src/monomorphize-mut-shards.rs', lines 121:0-125:1
     Visibility: public -/
 def fft_two_layersScalarShards
   (ButterfliesScalarShardsInst : ButterfliesScalarShards) (s : ScalarShards)
   (pos : Std.Usize) (dist : Std.Usize) (log_m : Std.U16) :
-  Result (ScalarShards × (ScalarShards → ScalarShards))
+  RustM (ScalarShards × (ScalarShards → ScalarShards))
   := do
   let i ← dist * 2#usize
   let i1 ← pos + i
@@ -570,6 +537,39 @@ def fft_two_layersScalarShards
       }
   ok (s3, back)
 
+/-- [monomorphize_mut_shards::fft_two_layers::<_, monomorphize_mut_shards::ScalarQuad<_>>]:
+    Source: 'tests/src/monomorphize-mut-shards.rs', lines 121:0-125:1
+    Visibility: public -/
+def fft_two_layersScalarQuad
+  (ButterfliesScalarQuadInst : ButterfliesScalarQuad) (s : ScalarQuad)
+  (pos : Std.Usize) (dist : Std.Usize) (log_m : Std.U16) :
+  RustM (ScalarQuad × (ScalarQuad → ScalarQuad))
+  := do
+  let i ← dist * 2#usize
+  let i1 ← pos + i
+  let (s1, fft_butterfly_back) ←
+    ButterfliesScalarQuadInst.fft_butterfly s pos i1 log_m
+  let i2 ← pos + dist
+  let i3 ← dist * 3#usize
+  let i4 ← pos + i3
+  let (s2, fft_butterfly_back1) ←
+    ButterfliesScalarQuadInst.fft_butterfly s1 i2 i4 log_m
+  let (s3, xor_back) ← ButterfliesScalarQuadInst.xor s2 pos i2
+  let back :=
+    fun s4 =>
+      {
+        fft_butterfly_back
+          {
+            fft_butterfly_back1
+              { xor_back { s4 with mul16 := s3.mul16 } with mul16 := s2.mul16 }
+              with
+              mul16 := s1.mul16
+          }
+          with
+          mul16 := s.mul16
+      }
+  ok (s3, back)
+
 /-- [monomorphize_mut_shards::fft]: loop body 1:
     Source: 'tests/src/monomorphize-mut-shards.rs', lines 131:8-134:9
     Visibility: public -/
@@ -577,7 +577,7 @@ def fft_two_layersScalarShards
 def fft_loop0_loop0.body
   {S : Type _} (QuadsInst : Quads S) (pos : Std.Usize) (size : Std.Usize)
   (dist : Std.Usize) (s : S) (r : Std.Usize) :
-  Result (ControlFlow (S × Std.Usize) S)
+  RustM (ControlFlow (S × Std.Usize) S)
   := do
   if r < size
   then
@@ -595,7 +595,7 @@ def fft_loop0_loop0.body
 def fft_loop0_loop0
   {S : Type _} (QuadsInst : Quads S) (s : S) (pos : Std.Usize)
   (size : Std.Usize) (dist : Std.Usize) (r : Std.Usize) :
-  Result S
+  RustM S
   := do
   loop
     (fun (s1, r1) => fft_loop0_loop0.body QuadsInst pos size dist s1 r1)
@@ -608,7 +608,7 @@ def fft_loop0_loop0
 def fft_loop0.body
   {S : Type _} (QuadsInst : Quads S) (pos : Std.Usize) (size : Std.Usize)
   (s : S) (dist : Std.Usize) :
-  Result (ControlFlow (S × Std.Usize) S)
+  RustM (ControlFlow (S × Std.Usize) S)
   := do
   if dist > 0#usize
   then
@@ -624,7 +624,7 @@ def fft_loop0.body
 def fft_loop0
   {S : Type _} (QuadsInst : Quads S) (s : S) (pos : Std.Usize)
   (size : Std.Usize) (dist : Std.Usize) :
-  Result S
+  RustM S
   := do
   loop
     (fun (s1, dist1) => fft_loop0.body QuadsInst pos size s1 dist1)
@@ -636,7 +636,7 @@ def fft_loop0
 def fft
   {S : Type _} (QuadsInst : Quads S) (s : S) (pos : Std.Usize)
   (size : Std.Usize) :
-  Result S
+  RustM S
   := do
   let dist ← size / 4#usize
   fft_loop0 QuadsInst s pos size dist
@@ -651,7 +651,7 @@ def fftScalarShards_loop0_loop0.body
   (back : Slice (Array Std.U8 4#usize) → Slice (Array Std.U8 4#usize))
   (i : Std.Usize) (i1 : Std.Usize) (s : Slice (Array Std.U8 4#usize))
   (a : Array (Array Std.U8 4#usize) 4#usize) (r : Std.Usize) :
-  Result (ControlFlow ((Slice (Array Std.U8 4#usize) → Slice (Array Std.U8
+  RustM (ControlFlow ((Slice (Array Std.U8 4#usize) → Slice (Array Std.U8
     4#usize)) × Std.Usize × Std.Usize × (Slice (Array Std.U8 4#usize)) ×
     (Array (Array Std.U8 4#usize) 4#usize) × Std.Usize) (Std.Usize ×
     Std.Usize × (Slice (Array Std.U8 4#usize)) × (Array (Array Std.U8
@@ -687,7 +687,7 @@ def fftScalarShards_loop0_loop0
   (i : Std.Usize) (i1 : Std.Usize) (s : Slice (Array Std.U8 4#usize))
   (a : Array (Array Std.U8 4#usize) 4#usize) (pos : Std.Usize)
   (size : Std.Usize) (dist : Std.Usize) (r : Std.Usize) :
-  Result (Std.Usize × Std.Usize × (Slice (Array Std.U8 4#usize)) × (Array
+  RustM (Std.Usize × Std.Usize × (Slice (Array Std.U8 4#usize)) × (Array
     (Array Std.U8 4#usize) 4#usize) × (Slice (Array Std.U8 4#usize) → Slice
     (Array Std.U8 4#usize)))
   := do
@@ -706,7 +706,7 @@ def fftScalarShards_loop0.body
   (back : Slice (Array Std.U8 4#usize) → Slice (Array Std.U8 4#usize))
   (i : Std.Usize) (i1 : Std.Usize) (s : Slice (Array Std.U8 4#usize))
   (a : Array (Array Std.U8 4#usize) 4#usize) (dist : Std.Usize) :
-  Result (ControlFlow ((Slice (Array Std.U8 4#usize) → Slice (Array Std.U8
+  RustM (ControlFlow ((Slice (Array Std.U8 4#usize) → Slice (Array Std.U8
     4#usize)) × Std.Usize × Std.Usize × (Slice (Array Std.U8 4#usize)) ×
     (Array (Array Std.U8 4#usize) 4#usize) × Std.Usize) (Std.Usize ×
     Std.Usize × (Slice (Array Std.U8 4#usize)) × (Array (Array Std.U8
@@ -733,7 +733,7 @@ def fftScalarShards_loop0
   (i : Std.Usize) (i1 : Std.Usize) (s : Slice (Array Std.U8 4#usize))
   (a : Array (Array Std.U8 4#usize) 4#usize) (pos : Std.Usize)
   (size : Std.Usize) (dist : Std.Usize) :
-  Result (Std.Usize × Std.Usize × (Slice (Array Std.U8 4#usize)) × (Array
+  RustM (Std.Usize × Std.Usize × (Slice (Array Std.U8 4#usize)) × (Array
     (Array Std.U8 4#usize) 4#usize) × (Slice (Array Std.U8 4#usize) → Slice
     (Array Std.U8 4#usize)))
   := do
@@ -748,7 +748,7 @@ def fftScalarShards_loop0
 def fftScalarShards
   (QuadsScalarShardsInst : QuadsScalarShards) (s : ScalarShards)
   (pos : Std.Usize) (size : Std.Usize) :
-  Result (ScalarShards × (ScalarShards → ScalarShards))
+  RustM (ScalarShards × (ScalarShards → ScalarShards))
   := do
   let dist ← size / 4#usize
   let (i, i1, s1, a, back) ←
@@ -771,7 +771,7 @@ def fftScalarShards
 def butterfly
   (lut : Array Std.U8 4#usize) (x : Slice (Array Std.U8 4#usize))
   (y : Slice (Array Std.U8 4#usize)) :
-  Result ((Slice (Array Std.U8 4#usize)) × (Slice (Array Std.U8 4#usize)))
+  RustM ((Slice (Array Std.U8 4#usize)) × (Slice (Array Std.U8 4#usize)))
   := do
   let y1 ← xor_shard y x
   let i ← Array.index_usize lut 0#usize
@@ -788,7 +788,7 @@ def butterfly
     Visibility: public -/
 def ScalarShards.Insts.Monomorphize_mut_shardsShardXor.xor_within
   (self : ScalarShards) (x : Std.Usize) (y : Std.Usize) (count : Std.Usize) :
-  Result (ScalarShards × (ScalarShards → ScalarShards))
+  RustM (ScalarShards × (ScalarShards → ScalarShards))
   := do
   let (srm, xor_within_back) ←
     ShardsRefMut.Insts.Monomorphize_mut_shardsShardXor.xor_within self.shards x
@@ -812,7 +812,7 @@ def ScalarShards.Insts.Monomorphize_mut_shardsShardXor.xor_within
     Source: 'tests/src/monomorphize-mut-shards.rs', lines 150:4-152:5
     Visibility: public -/
 def ScalarShards.Insts.Monomorphize_mut_shardsShardXor.shard_count
-  (self : ScalarShards) : Result Std.Usize := do
+  (self : ScalarShards) : RustM Std.Usize := do
   ShardsRefMut.Insts.Monomorphize_mut_shardsShardXor.shard_count self.shards
 
 /-- Trait implementation: [monomorphize_mut_shards::{impl monomorphize_mut_shards::ShardXor::<monomorphize_mut_shards::ScalarShards<_>><'_0>}]
@@ -829,7 +829,7 @@ def ScalarShards.Insts.Monomorphize_mut_shardsShardXor : ShardXorScalarShards
     Visibility: public -/
 def ScalarShards.Insts.Monomorphize_mut_shardsButterflies.fft_butterfly
   (self : ScalarShards) (x : Std.Usize) (y : Std.Usize) (log_m : Std.U16) :
-  Result (ScalarShards × (ScalarShards → ScalarShards))
+  RustM (ScalarShards × (ScalarShards → ScalarShards))
   := do
   let i ← y - x
   let ((x1, y1), dist2_mut_back, dist2_mut_back1) ←
@@ -853,7 +853,7 @@ def ScalarShards.Insts.Monomorphize_mut_shardsButterflies.fft_butterfly
     Visibility: public -/
 def ScalarShards.Insts.Monomorphize_mut_shardsButterflies.xor
   (self : ScalarShards) (x : Std.Usize) (y : Std.Usize) :
-  Result (ScalarShards × (ScalarShards → ScalarShards))
+  RustM (ScalarShards × (ScalarShards → ScalarShards))
   := do
   let (srm, xor_within_back) ←
     ShardsRefMut.Insts.Monomorphize_mut_shardsShardXor.xor_within self.shards x
@@ -887,7 +887,7 @@ def ScalarShards.Insts.Monomorphize_mut_shardsButterflies :
     Source: 'tests/src/monomorphize-mut-shards.rs', lines 177:4-185:5 -/
 def ScalarQuad.pair
   (self : ScalarQuad) (x : Std.Usize) (y : Std.Usize) :
-  Result (((Slice (Array Std.U8 4#usize)) × (Slice (Array Std.U8 4#usize))) ×
+  RustM (((Slice (Array Std.U8 4#usize)) × (Slice (Array Std.U8 4#usize))) ×
     (((Slice (Array Std.U8 4#usize)) × (Slice (Array Std.U8 4#usize))) →
     ScalarQuad) × (ScalarQuad → ScalarQuad))
   := do
@@ -928,7 +928,7 @@ def ScalarQuad.pair
     Visibility: public -/
 def ScalarQuad.Insts.Monomorphize_mut_shardsButterflies.fft_butterfly
   (self : ScalarQuad) (x : Std.Usize) (y : Std.Usize) (log_m : Std.U16) :
-  Result (ScalarQuad × (ScalarQuad → ScalarQuad))
+  RustM (ScalarQuad × (ScalarQuad → ScalarQuad))
   := do
   let i ← lift (UScalar.cast .Usize log_m)
   let lut ← Array.index_usize self.mul16 i
@@ -943,7 +943,7 @@ def ScalarQuad.Insts.Monomorphize_mut_shardsButterflies.fft_butterfly
     Visibility: public -/
 def ScalarQuad.Insts.Monomorphize_mut_shardsButterflies.xor
   (self : ScalarQuad) (x : Std.Usize) (y : Std.Usize) :
-  Result (ScalarQuad × (ScalarQuad → ScalarQuad))
+  RustM (ScalarQuad × (ScalarQuad → ScalarQuad))
   := do
   let ((x1, y1), pair_back, pair_back1) ← ScalarQuad.pair self x y
   let x2 ← xor_shard x1 y1
@@ -967,7 +967,7 @@ def ScalarQuad.Insts.Monomorphize_mut_shardsButterflies : ButterfliesScalarQuad
 def ScalarShards.Insts.Monomorphize_mut_shardsQuads.fft_quad
   (self : ScalarShards) (pos : Std.Usize) (dist : Std.Usize) (log_m : Std.U16)
   :
-  Result (ScalarShards × (ScalarShards → ScalarShards))
+  RustM (ScalarShards × (ScalarShards → ScalarShards))
   := do
   let ((s0, s1, s2, s3), dist4_mut_back, dist4_mut_back1) ←
     ShardsRefMut.dist4_mut self.shards pos dist
@@ -1001,7 +1001,7 @@ def ScalarShards.Insts.Monomorphize_mut_shardsQuads : QuadsScalarShards := {
     Source: 'tests/src/monomorphize-mut-shards.rs', lines 208:0-210:1
     Visibility: public -/
 structure Engine (Self : Type _) where
-  fft : Self → ShardsRefMut → Std.Usize → Std.Usize → Result
+  fft : Self → ShardsRefMut → Std.Usize → Std.Usize → RustM
     (ShardsRefMut × (ShardsRefMut → ShardsRefMut))
 
 /-- [monomorphize_mut_shards::Scalar]
@@ -1014,7 +1014,7 @@ structure Scalar where
     Source: 'tests/src/monomorphize-mut-shards.rs', lines 217:4-219:5
     Visibility: public -/
 def Scalar.new_for_test
-  (mul16 : Array (Array Std.U8 4#usize) 4#usize) : Result Scalar := do
+  (mul16 : Array (Array Std.U8 4#usize) 4#usize) : RustM Scalar := do
   ok { mul16 }
 
 /-- [monomorphize_mut_shards::{impl monomorphize_mut_shards::Engine for monomorphize_mut_shards::Scalar}::fft]:
@@ -1022,7 +1022,7 @@ def Scalar.new_for_test
     Visibility: public -/
 def Scalar.Insts.Monomorphize_mut_shardsEngine.fft
   (self : Scalar) (data : ShardsRefMut) (pos : Std.Usize) (size : Std.Usize) :
-  Result (ShardsRefMut × (ShardsRefMut → ShardsRefMut))
+  RustM (ShardsRefMut × (ShardsRefMut → ShardsRefMut))
   := do
   let (srm, reborrow_back, reborrow_back1) ← ShardsRefMut.reborrow data
   let (ss, fft_back) ←
@@ -1045,7 +1045,7 @@ def Scalar.Insts.Monomorphize_mut_shardsEngine : Engine Scalar := {
 def run
   {E : Type _} (EngineInst : Engine E) (e : E)
   (data : Slice (Array Std.U8 4#usize)) (n : Std.Usize) :
-  Result (Slice (Array Std.U8 4#usize))
+  RustM (Slice (Array Std.U8 4#usize))
   := do
   let (shards, new_back) ← ShardsRefMut.new n 1#usize data
   let (srm, fft_back) ← EngineInst.fft e shards 0#usize n
@@ -1069,7 +1069,7 @@ def run
 def run2
   (mul16 : Array (Array Std.U8 4#usize) 4#usize)
   (data : Slice (Array Std.U8 4#usize)) (n : Std.Usize) :
-  Result (Slice (Array Std.U8 4#usize))
+  RustM (Slice (Array Std.U8 4#usize))
   := do
   let (shards, new_back) ← ShardsRefMut.new n 1#usize data
   let (srm, reborrow_back, reborrow_back1) ← ShardsRefMut.reborrow shards

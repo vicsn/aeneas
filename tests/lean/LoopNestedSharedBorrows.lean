@@ -3,7 +3,7 @@
 module
 public import Aeneas
 @[expose] public section
-open Aeneas Aeneas.Std Result ControlFlow Error
+open Aeneas Aeneas.Std RustM ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
@@ -32,7 +32,7 @@ structure Table where
 @[rust_loop_body]
 def Table.sum_loop.body
   (self : Table) (len : Std.Usize) (sum : Std.U32) (i : Std.Usize) :
-  Result (ControlFlow (Std.U32 × Std.Usize) Std.U32)
+  RustM (ControlFlow (Std.U32 × Std.Usize) Std.U32)
   := do
   if i < len
   then
@@ -49,7 +49,7 @@ def Table.sum_loop.body
 @[rust_loop]
 def Table.sum_loop
   (self : Table) (len : Std.Usize) (sum : Std.U32) (i : Std.Usize) :
-  Result Std.U32
+  RustM Std.U32
   := do
   loop
     (fun (sum1, i1) => Table.sum_loop.body self len sum1 i1)
@@ -59,7 +59,7 @@ def Table.sum_loop
     Source: 'tests/src/loop-nested-shared-borrows.rs', lines 10:4-18:5
     Visibility: public -/
 @[reducible]
-def Table.sum (self : Table) (len : Std.Usize) : Result Std.U32 := do
+def Table.sum (self : Table) (len : Std.Usize) : RustM Std.U32 := do
   Table.sum_loop self len 0#u32 0#usize
 
 /-- [loop_nested_shared_borrows::StaticTable]
@@ -72,7 +72,7 @@ structure StaticTable where
     Source: 'tests/src/loop-nested-shared-borrows.rs', lines 21:9-21:14
     Visibility: public -/
 def StaticTable.Insts.CoreCloneClone.clone
-  (self : StaticTable) : Result StaticTable := do
+  (self : StaticTable) : RustM StaticTable := do
   ok self
 
 /-- Trait implementation: [loop_nested_shared_borrows::{impl core::clone::Clone for loop_nested_shared_borrows::StaticTable}]
@@ -96,7 +96,7 @@ def StaticTable.Insts.CoreMarkerCopy : core.marker.Copy StaticTable := {
 def StaticTable.sum_copy_loop.body
   (len : Std.Usize) (a : Array Std.U8 3#usize) (sum : Std.U32) (i : Std.Usize)
   :
-  Result (ControlFlow (Std.U32 × Std.Usize) Std.U32)
+  RustM (ControlFlow (Std.U32 × Std.Usize) Std.U32)
   := do
   if i < len
   then
@@ -114,7 +114,7 @@ def StaticTable.sum_copy_loop.body
 def StaticTable.sum_copy_loop
   (len : Std.Usize) (a : Array Std.U8 3#usize) (sum : Std.U32) (i : Std.Usize)
   :
-  Result Std.U32
+  RustM Std.U32
   := do
   loop
     (fun (sum1, i1) => StaticTable.sum_copy_loop.body len a sum1 i1)
@@ -125,7 +125,7 @@ def StaticTable.sum_copy_loop
     Visibility: public -/
 @[reducible]
 def StaticTable.sum_copy
-  (self : StaticTable) (len : Std.Usize) : Result Std.U32 := do
+  (self : StaticTable) (len : Std.Usize) : RustM Std.U32 := do
   StaticTable.sum_copy_loop len self.values 0#u32 0#usize
 
 /-- [loop_nested_shared_borrows::TABLE]
@@ -136,7 +136,7 @@ def TABLE : Array Std.U8 3#usize := Array.make 3#usize [ 4#u8, 2#u8, 8#u8 ]
 /-- [loop_nested_shared_borrows::test_sums]:
     Source: 'tests/src/loop-nested-shared-borrows.rs', lines 42:0-49:1
     Visibility: public -/
-def test_sums : Result Unit := do
+def test_sums : RustM Unit := do
   let i ←
     Table.sum { values := (Array.make 3#usize [ 1#u8, 3#u8, 5#u8 ]) } 3#usize
   massert (i = 9#u32)

@@ -3,7 +3,7 @@
 module
 public import Aeneas
 @[expose] public section
-open Aeneas Aeneas.Std Result ControlFlow Error
+open Aeneas Aeneas.Std RustM ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
@@ -23,13 +23,13 @@ namespace partial_eq_box
 /-- [partial_eq_box::bool_ne]:
     Source: 'tests/src/partial-eq-box.rs', lines 9:0-11:1
     Visibility: public -/
-def bool_ne (a : Bool) (b : Bool) : Result Bool := do
+def bool_ne (a : Bool) (b : Bool) : RustM Bool := do
   ok (a != b)
 
 /-- [partial_eq_box::test_bool_ne]:
     Source: 'tests/src/partial-eq-box.rs', lines 14:0-18:1
     Visibility: public -/
-def test_bool_ne : Result Unit := do
+def test_bool_ne : RustM Unit := do
   let b ← bool_ne true false
   massert b
   let b1 ← bool_ne true true
@@ -46,20 +46,20 @@ def test_bool_ne : Result Unit := do
 def ne_generic
   {T : Type _} (corecmpPartialEqInst : core.cmp.PartialEq T T) (a : T) 
   (b : T) :
-  Result Bool
+  RustM Bool
   := do
   core.cmp.impls.PartialEqShared.ne corecmpPartialEqInst a b
 
 /-- [partial_eq_box::bool_ne_generic]:
     Source: 'tests/src/partial-eq-box.rs', lines 25:0-27:1
     Visibility: public -/
-def bool_ne_generic (a : Bool) (b : Bool) : Result Bool := do
+def bool_ne_generic (a : Bool) (b : Bool) : RustM Bool := do
   ne_generic core.cmp.PartialEqBool a b
 
 /-- [partial_eq_box::test_bool_ne_generic]:
     Source: 'tests/src/partial-eq-box.rs', lines 30:0-33:1
     Visibility: public -/
-def test_bool_ne_generic : Result Unit := do
+def test_bool_ne_generic : RustM Unit := do
   let b ← bool_ne_generic true false
   massert b
   let b1 ← bool_ne_generic false false
@@ -71,20 +71,20 @@ def test_bool_ne_generic : Result Unit := do
 /-- [partial_eq_box::box_eq]:
     Source: 'tests/src/partial-eq-box.rs', lines 35:0-37:1
     Visibility: public -/
-def box_eq (a : Std.U32) (b : Std.U32) : Result Bool := do
+def box_eq (a : Std.U32) (b : Std.U32) : RustM Bool := do
   lift (core.cmp.impls.PartialEqU32.eq a b)
 
 /-- [partial_eq_box::box_ne]:
     Source: 'tests/src/partial-eq-box.rs', lines 39:0-41:1
     Visibility: public -/
-def box_ne (a : Std.U32) (b : Std.U32) : Result Bool := do
+def box_ne (a : Std.U32) (b : Std.U32) : RustM Bool := do
   core.cmp.impls.PartialEqShared.ne (core.cmp.PartialEqBox
     core.cmp.PartialEqU32) a b
 
 /-- [partial_eq_box::test_box_eq_ne]:
     Source: 'tests/src/partial-eq-box.rs', lines 44:0-52:1
     Visibility: public -/
-def test_box_eq_ne : Result Unit := do
+def test_box_eq_ne : RustM Unit := do
   let b ← box_eq 1#u32 1#u32
   massert b
   let b1 ← box_eq 1#u32 2#u32
@@ -107,11 +107,18 @@ inductive Term where
 | Identity : Term → Term
 | Pair : Term → Term → Term
 
+/-- Trait implementation: [partial_eq_box::{impl core::marker::StructuralPartialEq for partial_eq_box::Term}]
+    Source: 'tests/src/partial-eq-box.rs', lines 55:9-55:18 -/
+@[reducible]
+def Term.Insts.CoreMarkerStructuralPartialEq : core.marker.StructuralPartialEq
+  Term := {
+}
+
 /-- [partial_eq_box::{impl core::cmp::PartialEq<partial_eq_box::Term> for partial_eq_box::Term}::eq]:
     Source: 'tests/src/partial-eq-box.rs', lines 55:9-55:18
     Visibility: public -/
 def Term.Insts.CoreCmpPartialEqTerm.eq
-  (self : Term) (other : Term) : Result Bool := do
+  (self : Term) (other : Term) : RustM Bool := do
   let self1 := read_discriminant self
   let other1 := read_discriminant other
   if self1 = other1
@@ -159,29 +166,22 @@ impl_def Term.Insts.CoreCmpPartialEqTerm : core.cmp.PartialEq Term Term := {
   ne := core.cmp.PartialEq.ne.trait_default Term.Insts.CoreCmpPartialEqTerm
 }
 
-/-- Trait implementation: [partial_eq_box::{impl core::marker::StructuralPartialEq for partial_eq_box::Term}]
-    Source: 'tests/src/partial-eq-box.rs', lines 55:9-55:18 -/
-@[reducible]
-def Term.Insts.CoreMarkerStructuralPartialEq : core.marker.StructuralPartialEq
-  Term := {
-}
-
 /-- [partial_eq_box::term_eq]:
     Source: 'tests/src/partial-eq-box.rs', lines 63:0-65:1
     Visibility: public -/
-def term_eq (a : Term) (b : Term) : Result Bool := do
+def term_eq (a : Term) (b : Term) : RustM Bool := do
   Term.Insts.CoreCmpPartialEqTerm.eq a b
 
 /-- [partial_eq_box::term_ne]:
     Source: 'tests/src/partial-eq-box.rs', lines 67:0-69:1
     Visibility: public -/
-def term_ne (a : Term) (b : Term) : Result Bool := do
+def term_ne (a : Term) (b : Term) : RustM Bool := do
   core.cmp.impls.PartialEqShared.ne Term.Insts.CoreCmpPartialEqTerm a b
 
 /-- [partial_eq_box::test_term_eq]:
     Source: 'tests/src/partial-eq-box.rs', lines 72:0-81:1
     Visibility: public -/
-def test_term_eq : Result Unit := do
+def test_term_eq : RustM Unit := do
   let b ←
     term_eq (Term.Pair (Term.Name 1#u64) (Term.Version true)) (Term.Pair
       (Term.Name 1#u64) (Term.Version true))
