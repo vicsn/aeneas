@@ -282,4 +282,70 @@ def test_default_vec : Result Unit := do
 /- Unit test for [vec_methods::test_default_vec] -/
 #guard (test_default_vec).reducesTo ()
 
+/-- [vec_methods::resize_grow_example]:
+    Source: 'tests/src/vec-methods.rs', lines 168:0-173:1
+    Visibility: public -/
+def resize_grow_example : Result (alloc.vec.Vec Std.U32) := do
+  let v ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.U32) 1#u32
+  alloc.vec.Vec.resize core.clone.CloneU32 v 3#usize 2#u32
+
+/-- [vec_methods::resize_shrink_example]:
+    Source: 'tests/src/vec-methods.rs', lines 176:0-183:1
+    Visibility: public -/
+def resize_shrink_example : Result (alloc.vec.Vec Std.U32) := do
+  let v ← alloc.vec.Vec.push (alloc.vec.Vec.new Std.U32) 1#u32
+  let v1 ← alloc.vec.Vec.push v 2#u32
+  let v2 ← alloc.vec.Vec.push v1 3#u32
+  alloc.vec.Vec.resize core.clone.CloneU32 v2 2#usize 0#u32
+
+/-- [vec_methods::test_resize_examples]:
+    Source: 'tests/src/vec-methods.rs', lines 186:0-195:1
+    Visibility: public -/
+def test_resize_examples : Result Unit := do
+  let v ← resize_grow_example
+  let i := alloc.vec.Vec.len v
+  massert (i = 3#usize)
+  let i1 ←
+    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) v
+      0#usize
+  massert (i1 = 1#u32)
+  let i2 ←
+    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) v
+      1#usize
+  massert (i2 = 2#u32)
+  let i3 ←
+    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) v
+      2#usize
+  massert (i3 = 2#u32)
+  let w ← resize_shrink_example
+  let i4 := alloc.vec.Vec.len w
+  massert (i4 = 2#usize)
+  let i5 ←
+    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32) w
+      1#usize
+  massert (i5 = 2#u32)
+
+/- Unit test for [vec_methods::test_resize_examples] -/
+#guard (test_resize_examples).reducesTo ()
+
+/-- [vec_methods::put_zeros]:
+    Source: 'tests/src/vec-methods.rs', lines 198:0-201:1
+    Visibility: public -/
+def put_zeros
+  (v : alloc.vec.Vec Std.U8) (count : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  let i := alloc.vec.Vec.len v
+  let len ← i + count
+  alloc.vec.Vec.resize core.clone.CloneU8 v len 0#u8
+
+/-- [vec_methods::shrink_to]:
+    Source: 'tests/src/vec-methods.rs', lines 204:0-206:1
+    Visibility: public -/
+def shrink_to
+  (v : alloc.vec.Vec Std.U8) (len : Std.Usize) :
+  Result (alloc.vec.Vec Std.U8)
+  := do
+  alloc.vec.Vec.resize core.clone.CloneU8 v len 0#u8
+
 end vec_methods
