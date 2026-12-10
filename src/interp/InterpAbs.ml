@@ -2764,21 +2764,40 @@ let project_context (span : Meta.span) (fixed_aids : AbsId.Set.t)
     end
   in
   (* Project *)
+  let env0 = ctx.env in
   let ctx = visitor#visit_eval_ctx { inside_output = false } ctx in
 
   (* Simplify the region abstractions, and filter the ones which have become
-     empty because of the projection *)
-  let update_binding (e : env_elem) : env_elem option =
-    match e with
-    | EAbs abs ->
+     empty because of the projection.
+
+     We only filter the values which the projection made ignored: a region
+     abstraction can contain ignored values before the projection (for
+     instance, the abstraction introduced by a function call has one for
+     every input which contains no borrows), and the context we match the
+     projected context with still contains those. *)
+  let update_binding (e0 : env_elem) (e : env_elem) : env_elem option =
+    match (e0, e) with
+    | EAbs abs0, EAbs abs ->
         if (not abs.can_end) || AbsId.Set.mem abs.abs_id fixed_aids then Some e
         else
-          let keep_value (e : tavalue) : bool = not (is_aignored e.value) in
-          let avalues = List.filter keep_value abs.avalues in
-          if avalues = [] then None else Some (EAbs { abs with avalues })
-    | EBinding _ | EFrame -> Some e
+          let keep_value (e0 : tavalue) (e : tavalue) : bool =
+            is_aignored e0.value || not (is_aignored e.value)
+          in
+          let avalues =
+            List.filter_map
+              (fun (e0, e) -> if keep_value e0 e then Some e else None)
+              (List.combine abs0.avalues abs.avalues)
+          in
+          if List.for_all (fun (e : tavalue) -> is_aignored e.value) avalues
+          then None
+          else Some (EAbs { abs with avalues })
+    | _ -> Some e
   in
-  let env = List.filter_map update_binding ctx.env in
+  let env =
+    List.filter_map
+      (fun (e0, e) -> update_binding e0 e)
+      (List.combine env0 ctx.env)
+  in
   { ctx with env }
 
 let add_abs_cont_to_abs span (ctx : eval_ctx) (abs : abs) (abs_fun : abs_fun) :
