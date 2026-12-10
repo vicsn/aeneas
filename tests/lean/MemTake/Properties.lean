@@ -3,7 +3,7 @@ public import Aeneas
 public import MemTake.MemTake
 public section
 
-open Aeneas Aeneas.Std Result
+open Aeneas Aeneas.Std RustM
 
 namespace mem_take
 

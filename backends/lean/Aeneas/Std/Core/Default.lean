@@ -7,7 +7,7 @@ public section
 
 namespace Aeneas.Std
 
-open Result
+open RustM
 
 @[rust_trait "core::default::Default"]
 structure core.default.Default (Self : Type u) where
@@ -20,7 +20,7 @@ def core.default.DefaultBool.default : RustM Bool := .ok false
     `dest` and replaces it with `T::default()`. -/
 @[expose, rust_fun "core::mem::take"]
 def core.mem.take {T : Type _} (defaultInst : core.default.Default T) (dest : T) :
-    Result (T × T) := do
+    RustM (T × T) := do
   let d ← defaultInst.default
   ok (dest, d)
 

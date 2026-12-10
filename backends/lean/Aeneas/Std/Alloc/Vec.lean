@@ -99,7 +99,7 @@ grind_pattern [agrind] Vec.len_val => v.length
 /-- Model of `Vec::is_empty` (<https://doc.rust-lang.org/std/vec/struct.Vec.html#method.is_empty>):
     `true` iff the vector has no elements. -/
 @[expose, rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::is_empty" (keepParams := [true,false])]
-def Vec.is_empty {α : Type u} (v : Vec α) : Result Bool := ok (v.length = 0)
+def Vec.is_empty {α : Type u} (v : Vec α) : RustM Bool := ok (v.length = 0)
 
 /-- `alloc::vec::Vec::is_empty`: `true` iff the vector has no elements. -/
 @[step]
@@ -469,7 +469,7 @@ theorem alloc.vec.Vec.resize_spec {T} (cloneInst : core.clone.Clone T)
     keeps the first `len` elements and drops the rest; no effect if `len` is at least the length. -/
 @[expose, rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::truncate" (keepParams := [true,false])]
 def alloc.vec.Vec.truncate {T : Type _} (v : alloc.vec.Vec T) (len : Usize) :
-    Result (alloc.vec.Vec T) :=
+    RustM (alloc.vec.Vec T) :=
   if v.length ≤ len.val then ok v
   else ok (.from (v.val.take len.val) (by scalar_tac))
 
@@ -487,7 +487,7 @@ theorem alloc.vec.Vec.truncate.spec {T : Type _} (v : alloc.vec.Vec T) (len : Us
 @[expose, rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::split_off"
   (keepParams := [true,false]) (keepTraitClauses := [false])]
 def alloc.vec.Vec.split_off {T : Type _} (v : alloc.vec.Vec T) (idx : Usize) :
-    Result (alloc.vec.Vec T × alloc.vec.Vec T) :=
+    RustM (alloc.vec.Vec T × alloc.vec.Vec T) :=
   if idx.val ≤ v.length then
     ok (.from (v.val.drop idx.val) (by scalar_tac), .from (v.val.take idx.val) (by scalar_tac))
   else fail .panic
@@ -507,7 +507,7 @@ theorem alloc.vec.Vec.split_off.spec {T : Type _} (v : alloc.vec.Vec T) (idx : U
 /-- Model of `Default for Vec` (<https://doc.rust-lang.org/std/vec/struct.Vec.html#impl-Default-for-Vec%3CT%3E>):
     the empty vector, as `Vec::new`. -/
 @[expose, rust_fun "alloc::vec::{core::default::Default<alloc::vec::Vec<@T>>}::default"]
-def alloc.vec.DefaultVec.default (T : Type _) : Result (alloc.vec.Vec T) :=
+def alloc.vec.DefaultVec.default (T : Type _) : RustM (alloc.vec.Vec T) :=
   ok (alloc.vec.Vec.new T)
 
 @[expose, reducible, rust_trait_impl "core::default::Default<alloc::vec::Vec<@T>>"]

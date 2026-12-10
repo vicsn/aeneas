@@ -61,7 +61,7 @@ def alloc.boxed.PartialEqBox.eq
     `ne` of the contents. -/
 @[expose, rust_fun "alloc::boxed::{core::cmp::PartialEq<Box<@T>, Box<@T>>}::ne" (keepParams := [true, false])]
 def alloc.boxed.PartialEqBox.ne
-  {T : Type _} (PartialEqInst : core.cmp.PartialEq T T) (x y : T) : Result Bool :=
+  {T : Type _} (PartialEqInst : core.cmp.PartialEq T T) (x y : T) : RustM Bool :=
   PartialEqInst.ne x y
 
 @[expose, reducible, rust_trait_impl "core::cmp::PartialEq<Box<@T>, Box<@T>>" (keepParams := [true, false])]

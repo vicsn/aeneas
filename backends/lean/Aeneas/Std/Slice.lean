@@ -636,7 +636,7 @@ def core.slice.Slice.copy_from_slice {T : Type _} (_ : core.marker.Copy T)
     Panics if `start > end` or `end > bounds.end`, or if a bound overflows. -/
 @[expose, rust_fun "core::slice::index::range"]
 def core.slice.index.range {R : Type _} (inst : core.ops.range.RangeBounds R Usize) (r : R)
-    (bounds : core.ops.range.RangeTo Usize) : Result (Range Usize) := do
+    (bounds : core.ops.range.RangeTo Usize) : RustM (Range Usize) := do
   let len := bounds.end
   let sb ← inst.start_bound r
   let eb ← inst.end_bound r
@@ -669,7 +669,7 @@ theorem core.slice.index.range.Range_spec (r : Range Usize) (bounds : core.ops.r
     Panics if a range exceeds the end of the slice, or if the end of `src` is before its start. -/
 @[expose, rust_fun "core::slice::{[@T]}::copy_within"]
 def core.slice.Slice.copy_within {T R : Type _} (inst : core.ops.range.RangeBounds R Usize)
-    (_ : core.marker.Copy T) (s : Slice T) (src : R) (dest : Usize) : Result (Slice T) := do
+    (_ : core.marker.Copy T) (s : Slice T) (src : R) (dest : Usize) : RustM (Slice T) := do
   let ⟨src_start, src_end⟩ ← core.slice.index.range inst src ⟨s.len⟩
   let count := src_end.val - src_start.val
   if dest.val ≤ s.length - count then
@@ -865,7 +865,7 @@ theorem core.slice.Slice.split_at_mut.spec {T : Type _} (s : Slice T) (n : Usize
 /-- Model of `slice::first` (<https://doc.rust-lang.org/std/primitive.slice.html#method.first>):
     the first element of the slice, or `None` if it is empty. -/
 @[expose, rust_fun "core::slice::{[@T]}::first"]
-def core.slice.Slice.first {T : Type _} (s : Slice T) : Result (Option T) :=
+def core.slice.Slice.first {T : Type _} (s : Slice T) : RustM (Option T) :=
   match s.val with
   | x :: _ => ok (some x)
   | [] => ok none
@@ -881,7 +881,7 @@ theorem core.slice.Slice.first.spec {T : Type _} (s : Slice T) :
     (<https://doc.rust-lang.org/std/primitive.slice.html#method.split_first>):
     the first element and the rest of the slice, or `None` if it is empty. -/
 @[expose, rust_fun "core::slice::{[@T]}::split_first"]
-def core.slice.Slice.split_first {T : Type _} (s : Slice T) : Result (Option (T × Slice T)) :=
+def core.slice.Slice.split_first {T : Type _} (s : Slice T) : RustM (Option (T × Slice T)) :=
   match h : s.val with
   | x :: tl => ok (some (x, Slice.from tl (by have := s.property; simp only [h] at this; scalar_tac)))
   | [] => ok none
@@ -898,7 +898,7 @@ theorem core.slice.Slice.split_first.spec {T : Type _} (s : Slice T) :
     (<https://doc.rust-lang.org/std/primitive.slice.html#method.split_last>):
     the last element and the rest of the slice, or `None` if it is empty. -/
 @[expose, rust_fun "core::slice::{[@T]}::split_last"]
-def core.slice.Slice.split_last {T : Type _} (s : Slice T) : Result (Option (T × Slice T)) :=
+def core.slice.Slice.split_last {T : Type _} (s : Slice T) : RustM (Option (T × Slice T)) :=
   if h : s.val = [] then ok none
   else
     ok (some (s.val.getLast h,

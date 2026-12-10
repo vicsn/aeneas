@@ -240,7 +240,7 @@ def core.cmp.impls.PartialEqBool.eq (b0 b1 : Bool) : RustM Bool := .ok (b0 = b1)
 /-- Model of `PartialEq::ne` for `bool`
     (<https://doc.rust-lang.org/std/cmp/trait.PartialEq.html#method.ne>). -/
 @[expose, rust_fun "core::cmp::impls::{core::cmp::PartialEq<bool, bool>}::ne"]
-def core.cmp.impls.PartialEqBool.ne (b0 b1 : Bool) : Result Bool := .ok (b0 ≠ b1)
+def core.cmp.impls.PartialEqBool.ne (b0 b1 : Bool) : RustM Bool := .ok (b0 ≠ b1)
 
 @[expose, reducible, rust_trait_impl "core::cmp::PartialEq<bool, bool>"]
 def core.cmp.PartialEqBool : core.cmp.PartialEq Bool Bool := {

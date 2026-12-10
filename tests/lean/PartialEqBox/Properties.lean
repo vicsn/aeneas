@@ -3,7 +3,7 @@ public import Aeneas
 public import PartialEqBox.PartialEqBox
 public section
 
-open Aeneas Aeneas.Std Result
+open Aeneas Aeneas.Std RustM
 
 namespace partial_eq_box
 

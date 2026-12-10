@@ -55,21 +55,21 @@ inductive core.ops.range.Bound (T : Type u) where
     The Rust methods return `Bound<&T>`: the shared borrow is erased. -/
 @[rust_trait "core::ops::range::RangeBounds"]
 structure core.ops.range.RangeBounds (Self : Type u) (T : Type v) where
-  start_bound : Self → Result (core.ops.range.Bound T)
-  end_bound : Self → Result (core.ops.range.Bound T)
+  start_bound : Self → RustM (core.ops.range.Bound T)
+  end_bound : Self → RustM (core.ops.range.Bound T)
 
 /-- Model of `RangeBounds::start_bound` for `Range`: `start..end` includes `start`. -/
 @[expose, rust_fun
   "core::ops::range::{core::ops::range::RangeBounds<core::ops::range::Range<@T>, @T>}::start_bound"]
 def core.ops.range.RangeBoundsRange.start_bound {T : Type u} (r : core.ops.range.Range T) :
-    Result (core.ops.range.Bound T) :=
+    RustM (core.ops.range.Bound T) :=
   .ok (.Included r.start)
 
 /-- Model of `RangeBounds::end_bound` for `Range`: `start..end` excludes `end`. -/
 @[expose, rust_fun
   "core::ops::range::{core::ops::range::RangeBounds<core::ops::range::Range<@T>, @T>}::end_bound"]
 def core.ops.range.RangeBoundsRange.end_bound {T : Type u} (r : core.ops.range.Range T) :
-    Result (core.ops.range.Bound T) :=
+    RustM (core.ops.range.Bound T) :=
   .ok (.Excluded r.end)
 
 @[expose, reducible,

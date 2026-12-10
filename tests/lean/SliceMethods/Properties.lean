@@ -3,7 +3,7 @@ public import Aeneas
 public import SliceMethods.SliceMethods
 public section
 
-open Aeneas Aeneas.Std Result
+open Aeneas Aeneas.Std RustM
 
 namespace slice_methods
 
