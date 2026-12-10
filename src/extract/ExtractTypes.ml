@@ -1245,6 +1245,10 @@ let extract_comment_with_span (ctx : extraction_ctx) (fmt : F.formatter)
   let name =
     match (name, generics) with
     | None, _ -> []
+    | Some name, _ when LlbcAstUtils.name_is_partially_monomorphized name ->
+        (* The name patterns ignore the instantiation: see
+           {!TranslateCore.match_name_find_opt} *)
+        []
     | Some name, None ->
         [
           "Name pattern: ["
@@ -1270,7 +1274,10 @@ let extract_attributes (span : Meta.span) (ctx : extraction_ctx)
     (rust_model_attr_options : string list) ~(is_external : bool) : unit =
   if backend () = Lean then (
     let name_pattern : string list list =
-      if is_external then
+      (* A partially monomorphized item can not be given a model through its
+         name pattern, which is the pattern of the generic item *)
+      if is_external && not (LlbcAstUtils.name_is_partially_monomorphized name)
+      then
         match generics with
         | None ->
             [
