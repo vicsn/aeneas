@@ -1507,10 +1507,19 @@ let match_ctx_with_target (config : config) (span : Meta.span)
       final_static (List.rev merge_seq)
   in
 
+  (* Compute the parents of the abstractions resulting from the merges (see
+     [collapse_ctx_no_markers_following_sequence]) *)
+  let abs_parents =
+    AbsId.Map.filter_map
+      (fun _ (abs : abs) ->
+        if AbsId.Set.is_empty abs.parents then None else Some abs.parents)
+      (ctx_get_abs joined_ctx_not_projected)
+  in
+
   (* Apply the sequence of merges to the projected context *)
   let joined_ctx =
     collapse_ctx_no_markers_following_sequence span merge_seq static_aids
-      add_borrows_seq ~with_abs_conts:true fresh_abs_kind joined_ctx
+      abs_parents add_borrows_seq ~with_abs_conts:true fresh_abs_kind joined_ctx
   in
   [%ltrace
     "After collapsing the context: joined_ctx:\n"

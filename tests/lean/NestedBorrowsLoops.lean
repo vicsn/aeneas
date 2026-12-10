@@ -83,4 +83,75 @@ def store_then_read
   let (p, store_all_back) ← store_all { lut, data := x } n
   ok ((store_all_back p).data, (store_all_back p).data)
 
+/-- [nested_borrows_loops::Table]
+    Source: 'tests/src/nested-borrows-loops.rs', lines 29:0-32:1
+    Visibility: public -/
+structure Table where
+  lut : Array Std.U8 4#usize
+  data : Slice Std.U8
+
+/-- [nested_borrows_loops::set]:
+    Source: 'tests/src/nested-borrows-loops.rs', lines 34:0-36:1
+    Visibility: public -/
+def set (t : Table) (i : Std.Usize) : Result (Table × (Table → Table)) := do
+  let i1 ← i % 4#usize
+  let i2 ← Array.index_usize t.lut i1
+  let s ← Slice.update t.data i i2
+  let back'a := fun t1 => { t with data := t1.data }
+  ok ({ t with data := s }, back'a)
+
+/-- [nested_borrows_loops::fill]: loop body 0:
+    Source: 'tests/src/nested-borrows-loops.rs', lines 43:4-46:5
+    Visibility: public -/
+@[rust_loop_body]
+def fill_loop.body
+  (n : Std.Usize) (back : Slice Std.U8 → Slice Std.U8)
+  (a : Array Std.U8 4#usize) (s : Slice Std.U8) (i : Std.Usize) :
+  Result (ControlFlow ((Slice Std.U8 → Slice Std.U8) × (Array Std.U8
+    4#usize) × (Slice Std.U8) × Std.Usize) ((Array Std.U8 4#usize) × (Slice
+    Std.U8) × (Slice Std.U8 → Slice Std.U8)))
+  := do
+  if i < n
+  then
+    let (t, set_back) ← set { lut := a, data := s } i
+    let i1 ← i + 1#usize
+    ok (cont (fun s1 => back (set_back { t with data := s1 }).data, t.lut,
+      t.data, i1))
+  else ok (done (a, s, back))
+
+/-- [nested_borrows_loops::fill]: loop 0:
+    Source: 'tests/src/nested-borrows-loops.rs', lines 43:4-46:5
+    Visibility: public -/
+@[rust_loop]
+def fill_loop
+  (back : Slice Std.U8 → Slice Std.U8) (a : Array Std.U8 4#usize)
+  (s : Slice Std.U8) (n : Std.Usize) (i : Std.Usize) :
+  Result ((Array Std.U8 4#usize) × (Slice Std.U8) × (Slice Std.U8 → Slice
+    Std.U8))
+  := do
+  loop
+    (fun (back1, a1, s1, i1) => fill_loop.body n back1 a1 s1 i1)
+    (back, a, s, i)
+
+/-- [nested_borrows_loops::fill]:
+    Source: 'tests/src/nested-borrows-loops.rs', lines 41:0-47:1
+    Visibility: public -/
+def fill
+  (t : Table) (n : Std.Usize) : Result (Table × (Table → Table)) := do
+  let (a, s, back) ← fill_loop (fun s1 => s1) t.lut t.data n 0#usize
+  let back'a := fun t1 => let s1 := back t1.data
+                          { t with data := s1 }
+  ok ({ lut := a, data := s }, back'a)
+
+/-- [nested_borrows_loops::fill_then_read]:
+    Source: 'tests/src/nested-borrows-loops.rs', lines 49:0-53:1
+    Visibility: public -/
+def fill_then_read
+  (data : Slice Std.U8) (lut : Array Std.U8 4#usize) (n : Std.Usize) :
+  Result (Std.U8 × (Slice Std.U8))
+  := do
+  let (t, fill_back) ← fill { lut, data } n
+  let i ← Slice.index_usize (fill_back t).data 0#usize
+  ok (i, (fill_back t).data)
+
 end nested_borrows_loops
