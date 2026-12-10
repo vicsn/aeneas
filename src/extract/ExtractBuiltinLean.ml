@@ -494,7 +494,7 @@ let lean_builtin_funs =
     (* file: "Aeneas/Std/Core/Convert.lean", line: 43 *)
     mk_fun "core::convert::{core::convert::TryInto<@T, @U, @Error>}::try_into"
       "core.convert.TryInto.Blanket.try_into";
-    (* file: "Aeneas/Std/Core/Default.lean", line: 12 *)
+    (* file: "Aeneas/Std/Core/Default.lean", line: 16 *)
     mk_fun "core::default::{core::default::Default<bool>}::default"
       "core.default.DefaultBool.default";
     (* file: "Aeneas/Std/Scalar/Display.lean", line: 58 *)
@@ -905,6 +905,8 @@ let lean_builtin_funs =
     mk_fun "core::mem::replace" "core.mem.replace" ~can_fail:false ~lift:false;
     (* file: "Aeneas/Std/Core/Core.lean", line: 60 *)
     mk_fun "core::mem::swap" "core.mem.swap" ~can_fail:false ~lift:false;
+    (* file: "Aeneas/Std/Core/Default.lean", line: 21 *)
+    mk_fun "core::mem::take" "core.mem.take";
     (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 696 *)
     mk_fun "core::num::{i128}::cast_unsigned" "core.num.I128.cast_unsigned";
     (* file: "Aeneas/Std/Scalar/WrappingOps/Shl.lean", line: 46 *)
@@ -1419,7 +1421,7 @@ let lean_builtin_trait_decls =
     (* file: "Aeneas/Std/Core/Convert.lean", line: 49 *)
     mk_trait_decl "core::convert::TryInto" "core.convert.TryInto"
       ~methods:[ ("try_into", "try_into") ];
-    (* file: "Aeneas/Std/Core/Default.lean", line: 8 *)
+    (* file: "Aeneas/Std/Core/Default.lean", line: 12 *)
     mk_trait_decl "core::default::Default" "core.default.Default"
       ~methods:[ ("default", "default") ];
     (* file: "Aeneas/Std/Core/Error.lean", line: 7 *)
