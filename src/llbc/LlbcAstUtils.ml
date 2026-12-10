@@ -107,6 +107,21 @@ let strip_target_or_instantiated_suffix (n : name) : name =
   in
   strip_all (List.rev n)
 
+(** Check if a name is the name of a partially monomorphized item.
+
+    With [--monomorphize-mut], Charon copies the items which are instantiated
+    with types containing mutable borrows (e.g., [Index::<S<'_>, _, _>]) and
+    puts the instantiation in a [PeInstantiated] element of the name of the
+    copy. *)
+let name_is_partially_monomorphized (n : name) : bool =
+  List.exists
+    (fun (e : path_elem) ->
+      match e with
+      | PeInstantiated binder ->
+          binder.binder_params <> Charon.TypesUtils.empty_generic_params
+      | _ -> false)
+    n
+
 (** Extract and strip any trailing [PeTarget] element from a name, returning the
     cleaned name and an optional target suffix string (with [-] replaced by
     [_]). *)

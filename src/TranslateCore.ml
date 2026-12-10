@@ -42,16 +42,27 @@ let name_with_generics_to_simple_name (ctx : trans_ctx)
 let name_matcher_expr_to_simple_name span (n : NameMatcher.expr) : string =
   name_matcher_expr_to_extract_name span n
 
+(** Lookup the builtin information of a definition.
+
+    A partially monomorphized item (see
+    {!LlbcAstUtils.name_is_partially_monomorphized}) has no builtin information:
+    the name patterns ignore the instantiation, but the model of the generic
+    item doesn't apply to its copy, which has more backward functions (or
+    methods with more backward functions, if it is a trait). *)
 let match_name_find_opt (ctx : trans_ctx) (name : Types.name)
     (m : 'a NameMatcher.NameMatcherMap.t) : 'a option =
-  let mctx = NameMatcher.ctx_from_crate ctx.crate in
-  ExtractBuiltin.NameMatcherMap.find_opt mctx name m
+  if LlbcAstUtils.name_is_partially_monomorphized name then None
+  else
+    let mctx = NameMatcher.ctx_from_crate ctx.crate in
+    ExtractBuiltin.NameMatcherMap.find_opt mctx name m
 
 let match_name_with_generics_find_opt (ctx : trans_ctx) (name : Types.name)
     (generics : Types.generic_args) (m : 'a NameMatcher.NameMatcherMap.t) :
     'a option =
-  let mctx = NameMatcher.ctx_from_crate ctx.crate in
-  ExtractBuiltin.NameMatcherMap.find_with_generics_opt mctx name generics m
+  if LlbcAstUtils.name_is_partially_monomorphized name then None
+  else
+    let mctx = NameMatcher.ctx_from_crate ctx.crate in
+    ExtractBuiltin.NameMatcherMap.find_with_generics_opt mctx name generics m
 
 let trait_name_with_generics_to_simple_name (ctx : trans_ctx)
     ?(prefix : Types.name option = None) (n : Types.name)
