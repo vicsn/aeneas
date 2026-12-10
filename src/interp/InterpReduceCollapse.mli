@@ -120,11 +120,19 @@ val collapse_ctx :
     [InterpAbs.merge_into_first_abstraction]). Note that it is sound to force a
     (non-frozen) region abstraction to live longer (we're adding constraints -
     the consequence is that we may get stuck if we need to end a non-endable
-    region abstraction). *)
+    region abstraction).
+
+    [abs_parents]: the parents of the abstractions resulting from the merges of
+    the sequence, in the environment in which the sequence was computed. An
+    abstraction may have inherited a parent from an abstraction which is absent
+    from the environment on which we apply the sequence: we add the parents
+    which are present in this environment to the corresponding abstractions
+    (this also only adds constraints). *)
 val collapse_ctx_no_markers_following_sequence :
   Meta.span ->
   (abs_id * abs_id * abs_id) list ->
   AbsId.Set.t ->
+  AbsId.Set.t AbsId.Map.t ->
   (abs_id * int * proj_marker * borrow_or_proj * ty) list ->
   abs_kind ->
   with_abs_conts:bool ->

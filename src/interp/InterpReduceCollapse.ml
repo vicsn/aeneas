@@ -1447,6 +1447,7 @@ let add_shared_borrows (span : Meta.span)
 (** Collapse a context following a sequence *)
 let collapse_ctx_following_sequence (span : Meta.span)
     (sequence : (abs_id * abs_id * abs_id) list) (static_aids : AbsId.Set.t)
+    (abs_parents : AbsId.Set.t AbsId.Map.t)
     (shared_borrows_seq :
       (abs_id * int * proj_marker * borrow_or_proj * ty) list)
     (fresh_abs_kind : abs_kind) ~(with_abs_conts : bool) (ctx0 : eval_ctx) :
@@ -1526,6 +1527,34 @@ let collapse_ctx_following_sequence (span : Meta.span)
             | _ -> ())
         | None -> ())
     sequence;
+
+  (* The abstractions resulting from the merges may have parents in the
+     context in which the sequence was computed, which they inherited from
+     abstractions which are absent from the current context (for instance, the
+     abstractions introduced by a function call in the body of a loop). Add
+     those parents to the corresponding abstractions in the current context,
+     if the parents are themselves present in the current context.
+
+     This is sound for the same reason as above: we only add constraints (the
+     parent abstractions have to end before their children). *)
+  AbsId.Map.iter
+    (fun nabs nabs' ->
+      match
+        (AbsId.Map.find_opt nabs abs_parents, ctx_lookup_abs_opt !ctx nabs')
+      with
+      | Some parents, Some abs ->
+          let parents =
+            AbsId.Set.filter
+              (fun id -> id <> nabs' && ctx_lookup_abs_opt !ctx id <> None)
+              (AbsId.Set.map get_id parents)
+          in
+          if not (AbsId.Set.subset parents abs.parents) then
+            let abs =
+              { abs with parents = AbsId.Set.union abs.parents parents }
+            in
+            ctx := fst (ctx_subst_abs span !ctx nabs' abs)
+      | _ -> ())
+    !nabs_map;
   let ctx = !ctx in
   [%ldebug "ctx after applying the merge sequence:\n" ^ eval_ctx_to_string ctx];
 
@@ -1550,11 +1579,12 @@ let collapse_ctx_following_sequence (span : Meta.span)
 
 let collapse_ctx_no_markers_following_sequence (span : Meta.span)
     (sequence : (abs_id * abs_id * abs_id) list) (static_aids : AbsId.Set.t)
+    (abs_parents : AbsId.Set.t AbsId.Map.t)
     (shared_borrows_seq :
       (abs_id * int * proj_marker * borrow_or_proj * ty) list)
     (fresh_abs_kind : abs_kind) ~(with_abs_conts : bool) (ctx : eval_ctx) :
     eval_ctx =
   try
     collapse_ctx_following_sequence span ~with_abs_conts sequence static_aids
-      shared_borrows_seq fresh_abs_kind ctx
+      abs_parents shared_borrows_seq fresh_abs_kind ctx
   with ValueMatchFailure _ -> [%internal_error] span
