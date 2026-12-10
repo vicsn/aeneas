@@ -107,6 +107,15 @@ let is_eignored (v : evalue) : bool =
   | EIgnored _ -> true
   | _ -> false
 
+(** Check if an abstraction expression only contains ignored values, possibly
+    below ADTs (for instance: [(_, _)]) *)
+let rec is_eignored_rec (v : evalue) : bool =
+  match v with
+  | EIgnored _ -> true
+  | EAdt adt ->
+      List.for_all (fun (f : tevalue) -> is_eignored_rec f.value) adt.fields
+  | _ -> false
+
 let is_symbolic (v : value) : bool =
   match v with
   | VSymbolic _ -> true
