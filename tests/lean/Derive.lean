@@ -3,7 +3,7 @@
 module
 public import Aeneas
 @[expose] public section
-open Aeneas Aeneas.Std RustM ControlFlow Error
+open Aeneas Aeneas.Std Result ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
@@ -18,26 +18,7 @@ set_option maxHeartbeats 1000000
 /- You can set the `maxRecDepth` value with the `-max-recdepth` CLI option -/
 set_option maxRecDepth 2048
 
-/- You can remove the following line by using the CLI option `-all-computable`: -/
-noncomputable section
-
 namespace derive
-
-/-- [core::cmp::impls::{impl core::cmp::PartialEq<bool> for bool}::ne]:
-    Source: '/rustc/library/core/src/cmp.rs', lines 2188:16-2188:50; this code is generated from a macro invocation at: '/rustc/library/core/src/cmp.rs', lines 2193:4-2195:5
-    Name pattern: [core::cmp::impls::{core::cmp::PartialEq<bool, bool>}::ne]
-    Visibility: public -/
-@[rust_fun "core::cmp::impls::{core::cmp::PartialEq<bool, bool>}::ne"]
-axiom Bool.Insts.CoreCmpPartialEqBool.ne : Bool → Bool → RustM Bool
-
-/-- [alloc::boxed::{impl core::cmp::PartialEq<alloc::boxed::Box<T>> for alloc::boxed::Box<T>}::ne]:
-    Source: '/rustc/library/alloc/src/boxed.rs', lines 2185:4-2185:38
-    Name pattern: [alloc::boxed::{core::cmp::PartialEq<Box<@T>, Box<@T>>}::ne]
-    Visibility: public -/
-@[rust_fun "alloc::boxed::{core::cmp::PartialEq<Box<@T>, Box<@T>>}::ne"]
-axiom Box.Insts.CoreCmpPartialEqBox.ne
-  {T : Type _} (A : Type _) (corecmpPartialEqInst : core.cmp.PartialEq T T) :
-  T → T → RustM Bool
 
 /-- [derive::CopyEnumOneVariant]
     Source: 'tests/src/derive.rs', lines 4:0-6:1 -/
@@ -49,7 +30,7 @@ inductive CopyEnumOneVariant where
     Source: 'tests/src/derive.rs', lines 3:9-3:14
     Visibility: public -/
 def CopyEnumOneVariant.Insts.CoreCloneClone.clone
-  (self : CopyEnumOneVariant) : RustM CopyEnumOneVariant := do
+  (self : CopyEnumOneVariant) : Result CopyEnumOneVariant := do
   ok self
 
 /-- Trait implementation: [derive::{impl core::clone::Clone for derive::CopyEnumOneVariant}]
@@ -68,18 +49,11 @@ def CopyEnumOneVariant.Insts.CoreMarkerCopy : core.marker.Copy
   cloneInst := CopyEnumOneVariant.Insts.CoreCloneClone
 }
 
-/-- Trait implementation: [derive::{impl core::marker::StructuralPartialEq for derive::CopyEnumOneVariant}]
-    Source: 'tests/src/derive.rs', lines 3:22-3:31 -/
-@[reducible]
-def CopyEnumOneVariant.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq CopyEnumOneVariant := {
-}
-
 /-- [derive::{impl core::cmp::PartialEq<derive::CopyEnumOneVariant> for derive::CopyEnumOneVariant}::eq]:
     Source: 'tests/src/derive.rs', lines 3:22-3:31
     Visibility: public -/
 def CopyEnumOneVariant.Insts.CoreCmpPartialEqCopyEnumOneVariant.eq
-  (self : CopyEnumOneVariant) (other : CopyEnumOneVariant) : RustM Bool := do
+  (self : CopyEnumOneVariant) (other : CopyEnumOneVariant) : Result Bool := do
   let ⟨ __self_0 ⟩ := self
   let ⟨ __arg1_0 ⟩ := other
   core.cmp.impls.PartialEqBool.eq __self_0 __arg1_0
@@ -94,11 +68,18 @@ impl_def CopyEnumOneVariant.Insts.CoreCmpPartialEqCopyEnumOneVariant :
     CopyEnumOneVariant.Insts.CoreCmpPartialEqCopyEnumOneVariant
 }
 
+/-- Trait implementation: [derive::{impl core::marker::StructuralPartialEq for derive::CopyEnumOneVariant}]
+    Source: 'tests/src/derive.rs', lines 3:22-3:31 -/
+@[reducible]
+def CopyEnumOneVariant.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq CopyEnumOneVariant := {
+}
+
 /-- [derive::{impl core::cmp::Eq for derive::CopyEnumOneVariant}::assert_fields_are_eq]:
     Source: 'tests/src/derive.rs', lines 3:33-3:35
     Visibility: public -/
 def CopyEnumOneVariant.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : CopyEnumOneVariant) : RustM Unit := do
+  (self : CopyEnumOneVariant) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [derive::{impl core::cmp::Eq for derive::CopyEnumOneVariant}]
@@ -115,11 +96,11 @@ def CopyEnumOneVariant.Insts.CoreCmpEq : core.cmp.Eq CopyEnumOneVariant := {
     Visibility: public -/
 def CopyEnumOneVariant.Insts.CoreFmtDebug.fmt
   (self : CopyEnumOneVariant) (f : core.fmt.Formatter) :
-  RustM ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   let ⟨ __self_0 ⟩ := self
   let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) __self_0
-  core.fmt.Formatter.debug_tuple_field1_finish f (toStr "Variant") __self_01
+  core.fmt.Formatter.debug_struct_field1_finish f (toStr "Variant") __self_01
 
 /-- Trait implementation: [derive::{impl core::fmt::Debug for derive::CopyEnumOneVariant}]
     Source: 'tests/src/derive.rs', lines 3:37-3:42 -/
@@ -142,7 +123,7 @@ inductive ScalarEnum where
     Source: 'tests/src/derive.rs', lines 8:9-8:14
     Visibility: public -/
 def ScalarEnum.Insts.CoreCloneClone.clone
-  (self : ScalarEnum) : RustM ScalarEnum := do
+  (self : ScalarEnum) : Result ScalarEnum := do
   ok self
 
 /-- Trait implementation: [derive::{impl core::clone::Clone for derive::ScalarEnum}]
@@ -159,18 +140,11 @@ def ScalarEnum.Insts.CoreMarkerCopy : core.marker.Copy ScalarEnum := {
   cloneInst := ScalarEnum.Insts.CoreCloneClone
 }
 
-/-- Trait implementation: [derive::{impl core::marker::StructuralPartialEq for derive::ScalarEnum}]
-    Source: 'tests/src/derive.rs', lines 8:22-8:31 -/
-@[reducible]
-def ScalarEnum.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq ScalarEnum := {
-}
-
 /-- [derive::{impl core::cmp::PartialEq<derive::ScalarEnum> for derive::ScalarEnum}::eq]:
     Source: 'tests/src/derive.rs', lines 8:22-8:31
     Visibility: public -/
 def ScalarEnum.Insts.CoreCmpPartialEqScalarEnum.eq
-  (self : ScalarEnum) (other : ScalarEnum) : RustM Bool := do
+  (self : ScalarEnum) (other : ScalarEnum) : Result Bool := do
   let self1 := read_discriminant self
   let other1 := read_discriminant other
   ok (self1 = other1)
@@ -183,6 +157,13 @@ impl_def ScalarEnum.Insts.CoreCmpPartialEqScalarEnum : core.cmp.PartialEq
   eq := ScalarEnum.Insts.CoreCmpPartialEqScalarEnum.eq
   ne := core.cmp.PartialEq.ne.trait_default
     ScalarEnum.Insts.CoreCmpPartialEqScalarEnum
+}
+
+/-- Trait implementation: [derive::{impl core::marker::StructuralPartialEq for derive::ScalarEnum}]
+    Source: 'tests/src/derive.rs', lines 8:22-8:31 -/
+@[reducible]
+def ScalarEnum.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq ScalarEnum := {
 }
 
 /-- Trait implementation: [derive::{impl core::cmp::Eq for derive::ScalarEnum}]
@@ -199,7 +180,7 @@ impl_def ScalarEnum.Insts.CoreCmpEq : core.cmp.Eq ScalarEnum := {
     Visibility: public -/
 def ScalarEnum.Insts.CoreFmtDebug.fmt
   (self : ScalarEnum) (f : core.fmt.Formatter) :
-  RustM ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   match self with
   | ScalarEnum.Variant0 => core.fmt.Formatter.write_str f (toStr "Variant0")
@@ -228,7 +209,7 @@ inductive CopyEnum (T : Type _) where
     Visibility: public -/
 def CopyEnum.Insts.CoreCloneClone.clone
   {T : Type _} (corecloneCloneInst : core.clone.Clone T) (self : CopyEnum T) :
-  RustM (CopyEnum T)
+  Result (CopyEnum T)
   := do
   match self with
   | CopyEnum.Variant0 => ok CopyEnum.Variant0
@@ -258,21 +239,13 @@ def CopyEnum.Insts.CoreMarkerCopy {T : Type _} (coremarkerCopyInst :
   cloneInst := CopyEnum.Insts.CoreCloneClone coremarkerCopyInst.cloneInst
 }
 
-/-- Trait implementation: [derive::{impl core::marker::StructuralPartialEq for derive::CopyEnum<T>}]
-    Source: 'tests/src/derive.rs', lines 16:22-16:31 -/
-@[reducible]
-def CopyEnum.Insts.CoreMarkerStructuralPartialEq {T : Type _}
-  (corecmpPartialEqInst : core.cmp.PartialEq T T) :
-  core.marker.StructuralPartialEq (CopyEnum T) := {
-}
-
 /-- [derive::{impl core::cmp::PartialEq<derive::CopyEnum<T>> for derive::CopyEnum<T>}::eq]:
     Source: 'tests/src/derive.rs', lines 16:22-16:31
     Visibility: public -/
 def CopyEnum.Insts.CoreCmpPartialEqCopyEnum.eq
   {T : Type _} (corecmpPartialEqInst : core.cmp.PartialEq T T)
   (self : CopyEnum T) (other : CopyEnum T) :
-  RustM Bool
+  Result Bool
   := do
   let self1 := read_discriminant self
   let other1 := read_discriminant other
@@ -315,12 +288,20 @@ impl_def CopyEnum.Insts.CoreCmpPartialEqCopyEnum {T : Type _}
     (CopyEnum.Insts.CoreCmpPartialEqCopyEnum corecmpPartialEqInst)
 }
 
+/-- Trait implementation: [derive::{impl core::marker::StructuralPartialEq for derive::CopyEnum<T>}]
+    Source: 'tests/src/derive.rs', lines 16:22-16:31 -/
+@[reducible]
+def CopyEnum.Insts.CoreMarkerStructuralPartialEq {T : Type _}
+  (corecmpPartialEqInst : core.cmp.PartialEq T T) :
+  core.marker.StructuralPartialEq (CopyEnum T) := {
+}
+
 /-- [derive::{impl core::cmp::Eq for derive::CopyEnum<T>}::assert_fields_are_eq]:
     Source: 'tests/src/derive.rs', lines 16:33-16:35
     Visibility: public -/
 def CopyEnum.Insts.CoreCmpEq.assert_fields_are_eq
   {T : Type _} (corecmpEqInst : core.cmp.Eq T) (self : CopyEnum T) :
-  RustM Unit
+  Result Unit
   := do
   ok ()
 
@@ -341,20 +322,23 @@ def CopyEnum.Insts.CoreCmpEq {T : Type _} (corecmpEqInst : core.cmp.Eq T) :
 def CopyEnum.Insts.CoreFmtDebug.fmt
   {T : Type _} (corefmtDebugInst : core.fmt.Debug T) (self : CopyEnum T)
   (f : core.fmt.Formatter) :
-  RustM ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   match self with
   | CopyEnum.Variant0 => core.fmt.Formatter.write_str f (toStr "Variant0")
   | CopyEnum.Variant1 __self_0 =>
     let __self_01 :=
       Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) __self_0
-    core.fmt.Formatter.debug_tuple_field1_finish f (toStr "Variant1") __self_01
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr "Variant1")
+      __self_01
   | CopyEnum.Variant2 __self_0 =>
     let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU32) __self_0
-    core.fmt.Formatter.debug_tuple_field1_finish f (toStr "Variant2") __self_01
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr "Variant2")
+      __self_01
   | CopyEnum.Variant3 __self_0 =>
     let __self_01 := Dyn.mk _ (core.fmt.DebugShared corefmtDebugInst) __self_0
-    core.fmt.Formatter.debug_tuple_field1_finish f (toStr "Variant3") __self_01
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr "Variant3")
+      __self_01
 
 /-- Trait implementation: [derive::{impl core::fmt::Debug for derive::CopyEnum<T>}]
     Source: 'tests/src/derive.rs', lines 16:37-16:42 -/
@@ -379,7 +363,7 @@ inductive Enum (T : Type _) where
     Visibility: public -/
 def Enum.Insts.CoreCloneClone.clone
   {T : Type _} (corecloneCloneInst : core.clone.Clone T) (self : Enum T) :
-  RustM (Enum T)
+  Result (Enum T)
   := do
   match self with
   | Enum.Variant0 => ok Enum.Variant0
@@ -404,20 +388,13 @@ def Enum.Insts.CoreCloneClone {T : Type _} (corecloneCloneInst :
   clone := Enum.Insts.CoreCloneClone.clone corecloneCloneInst
 }
 
-/-- Trait implementation: [derive::{impl core::marker::StructuralPartialEq for derive::Enum<T>}]
-    Source: 'tests/src/derive.rs', lines 24:16-24:25 -/
-@[reducible]
-def Enum.Insts.CoreMarkerStructuralPartialEq {T : Type _} (corecmpPartialEqInst
-  : core.cmp.PartialEq T T) : core.marker.StructuralPartialEq (Enum T) := {
-}
-
 /-- [derive::{impl core::cmp::PartialEq<derive::Enum<T>> for derive::Enum<T>}::eq]:
     Source: 'tests/src/derive.rs', lines 24:16-24:25
     Visibility: public -/
 def Enum.Insts.CoreCmpPartialEqEnum.eq
   {T : Type _} (corecmpPartialEqInst : core.cmp.PartialEq T T) (self : Enum T)
   (other : Enum T) :
-  RustM Bool
+  Result Bool
   := do
   let self1 := read_discriminant self
   let other1 := read_discriminant other
@@ -471,12 +448,19 @@ impl_def Enum.Insts.CoreCmpPartialEqEnum {T : Type _} (corecmpPartialEqInst :
     corecmpPartialEqInst)
 }
 
+/-- Trait implementation: [derive::{impl core::marker::StructuralPartialEq for derive::Enum<T>}]
+    Source: 'tests/src/derive.rs', lines 24:16-24:25 -/
+@[reducible]
+def Enum.Insts.CoreMarkerStructuralPartialEq {T : Type _} (corecmpPartialEqInst
+  : core.cmp.PartialEq T T) : core.marker.StructuralPartialEq (Enum T) := {
+}
+
 /-- [derive::{impl core::cmp::Eq for derive::Enum<T>}::assert_fields_are_eq]:
     Source: 'tests/src/derive.rs', lines 24:27-24:29
     Visibility: public -/
 def Enum.Insts.CoreCmpEq.assert_fields_are_eq
   {T : Type _} (corecmpEqInst : core.cmp.Eq T) (self : Enum T) :
-  RustM Unit
+  Result Unit
   := do
   ok ()
 
@@ -496,25 +480,29 @@ def Enum.Insts.CoreCmpEq {T : Type _} (corecmpEqInst : core.cmp.Eq T) :
 def Enum.Insts.CoreFmtDebug.fmt
   {T : Type _} (corefmtDebugInst : core.fmt.Debug T) (self : Enum T)
   (f : core.fmt.Formatter) :
-  RustM ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   match self with
   | Enum.Variant0 => core.fmt.Formatter.write_str f (toStr "Variant0")
   | Enum.Variant1 __self_0 =>
     let __self_01 :=
       Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugBool) __self_0
-    core.fmt.Formatter.debug_tuple_field1_finish f (toStr "Variant1") __self_01
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr "Variant1")
+      __self_01
   | Enum.Variant2 __self_0 =>
     let __self_01 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU32) __self_0
-    core.fmt.Formatter.debug_tuple_field1_finish f (toStr "Variant2") __self_01
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr "Variant2")
+      __self_01
   | Enum.Variant3 __self_0 =>
     let __self_01 := Dyn.mk _ (core.fmt.DebugShared corefmtDebugInst) __self_0
-    core.fmt.Formatter.debug_tuple_field1_finish f (toStr "Variant3") __self_01
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr "Variant3")
+      __self_01
   | Enum.Variant4 __self_0 =>
     let __self_01 :=
       Dyn.mk _ (core.fmt.DebugShared (core.fmt.DebugVec corefmtDebugInst))
         __self_0
-    core.fmt.Formatter.debug_tuple_field1_finish f (toStr "Variant4") __self_01
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr "Variant4")
+      __self_01
 
 /-- Trait implementation: [derive::{impl core::fmt::Debug for derive::Enum<T>}]
     Source: 'tests/src/derive.rs', lines 24:31-24:36 -/
@@ -536,7 +524,7 @@ inductive List (T : Type _) where
     Visibility: public -/
 def List.Insts.CoreCloneClone.clone
   {T : Type _} (corecloneCloneInst : core.clone.Clone T) (self : List T) :
-  RustM (List T)
+  Result (List T)
   := do
   match self with
   | List.Nil => ok List.Nil
@@ -554,20 +542,13 @@ def List.Insts.CoreCloneClone {T : Type _} (corecloneCloneInst :
   clone := List.Insts.CoreCloneClone.clone corecloneCloneInst
 }
 
-/-- Trait implementation: [derive::{impl core::marker::StructuralPartialEq for derive::List<T>}]
-    Source: 'tests/src/derive.rs', lines 34:16-34:25 -/
-@[reducible]
-def List.Insts.CoreMarkerStructuralPartialEq {T : Type _} (corecmpPartialEqInst
-  : core.cmp.PartialEq T T) : core.marker.StructuralPartialEq (List T) := {
-}
-
 /-- [derive::{impl core::cmp::PartialEq<derive::List<T>> for derive::List<T>}::eq]:
     Source: 'tests/src/derive.rs', lines 34:16-34:25
     Visibility: public -/
 def List.Insts.CoreCmpPartialEqList.eq
   {T : Type _} (corecmpPartialEqInst : core.cmp.PartialEq T T) (self : List T)
   (other : List T) :
-  RustM Bool
+  Result Bool
   := do
   let self1 := read_discriminant self
   let other1 := read_discriminant other
@@ -600,12 +581,19 @@ impl_def List.Insts.CoreCmpPartialEqList {T : Type _} (corecmpPartialEqInst :
     corecmpPartialEqInst)
 }
 
+/-- Trait implementation: [derive::{impl core::marker::StructuralPartialEq for derive::List<T>}]
+    Source: 'tests/src/derive.rs', lines 34:16-34:25 -/
+@[reducible]
+def List.Insts.CoreMarkerStructuralPartialEq {T : Type _} (corecmpPartialEqInst
+  : core.cmp.PartialEq T T) : core.marker.StructuralPartialEq (List T) := {
+}
+
 /-- [derive::{impl core::cmp::Eq for derive::List<T>}::assert_fields_are_eq]:
     Source: 'tests/src/derive.rs', lines 34:27-34:29
     Visibility: public -/
 def List.Insts.CoreCmpEq.assert_fields_are_eq
   {T : Type _} (corecmpEqInst : core.cmp.Eq T) (self : List T) :
-  RustM Unit
+  Result Unit
   := do
   ok ()
 
@@ -633,9 +621,9 @@ structure CopyStruct (T : Type _) where
 def CopyStruct.Insts.CoreCloneClone.clone
   {T : Type _} (corecloneCloneInst : core.clone.Clone T) (self : CopyStruct T)
   :
-  RustM (CopyStruct T)
+  Result (CopyStruct T)
   := do
-  (BuiltinClone Unit).clone ()
+  core.clone.CloneUnit.clone ()
   let b ← lift (core.clone.impls.CloneBool.clone self.f1)
   let i ← lift (core.clone.impls.CloneU32.clone self.f2)
   let t ← corecloneCloneInst.clone self.f3
@@ -657,21 +645,13 @@ def CopyStruct.Insts.CoreMarkerCopy {T : Type _} (coremarkerCopyInst :
   cloneInst := CopyStruct.Insts.CoreCloneClone coremarkerCopyInst.cloneInst
 }
 
-/-- Trait implementation: [derive::{impl core::marker::StructuralPartialEq for derive::CopyStruct<T>}]
-    Source: 'tests/src/derive.rs', lines 41:22-41:31 -/
-@[reducible]
-def CopyStruct.Insts.CoreMarkerStructuralPartialEq {T : Type _}
-  (corecmpPartialEqInst : core.cmp.PartialEq T T) :
-  core.marker.StructuralPartialEq (CopyStruct T) := {
-}
-
 /-- [derive::{impl core::cmp::PartialEq<derive::CopyStruct<T>> for derive::CopyStruct<T>}::eq]:
     Source: 'tests/src/derive.rs', lines 41:22-41:31
     Visibility: public -/
 def CopyStruct.Insts.CoreCmpPartialEqCopyStruct.eq
   {T : Type _} (corecmpPartialEqInst : core.cmp.PartialEq T T)
   (self : CopyStruct T) (other : CopyStruct T) :
-  RustM Bool
+  Result Bool
   := do
   let b ← core.cmp.impls.PartialEqUnit.eq () ()
   if b
@@ -695,12 +675,20 @@ impl_def CopyStruct.Insts.CoreCmpPartialEqCopyStruct {T : Type _}
     (CopyStruct.Insts.CoreCmpPartialEqCopyStruct corecmpPartialEqInst)
 }
 
+/-- Trait implementation: [derive::{impl core::marker::StructuralPartialEq for derive::CopyStruct<T>}]
+    Source: 'tests/src/derive.rs', lines 41:22-41:31 -/
+@[reducible]
+def CopyStruct.Insts.CoreMarkerStructuralPartialEq {T : Type _}
+  (corecmpPartialEqInst : core.cmp.PartialEq T T) :
+  core.marker.StructuralPartialEq (CopyStruct T) := {
+}
+
 /-- [derive::{impl core::cmp::Eq for derive::CopyStruct<T>}::assert_fields_are_eq]:
     Source: 'tests/src/derive.rs', lines 41:33-41:35
     Visibility: public -/
 def CopyStruct.Insts.CoreCmpEq.assert_fields_are_eq
   {T : Type _} (corecmpEqInst : core.cmp.Eq T) (self : CopyStruct T) :
-  RustM Unit
+  Result Unit
   := do
   ok ()
 
@@ -721,14 +709,14 @@ def CopyStruct.Insts.CoreCmpEq {T : Type _} (corecmpEqInst : core.cmp.Eq T) :
 def CopyStruct.Insts.CoreFmtDebug.fmt
   {T : Type _} (corefmtDebugInst : core.fmt.Debug T) (self : CopyStruct T)
   (f : core.fmt.Formatter) :
-  RustM ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   let dyn := Dyn.mk _ core.fmt.DebugUnit ()
   let dyn1 := Dyn.mk _ core.fmt.DebugBool self.f1
   let dyn2 := Dyn.mk _ core.fmt.DebugU32 self.f2
   let dyn3 := Dyn.mk _ (core.fmt.DebugShared corefmtDebugInst) self.f3
-  core.fmt.Formatter.debug_struct_field4_finish f (toStr "CopyStruct") (toStr
-    "f0") dyn (toStr "f1") dyn1 (toStr "f2") dyn2 (toStr "f3") dyn3
+  core.fmt.Formatter.debug_struct_field4_finish f (toStr
+    "CopyStruct f0 f1 f2 f3") dyn dyn1 dyn2 dyn3
 
 /-- Trait implementation: [derive::{impl core::fmt::Debug for derive::CopyStruct<T>}]
     Source: 'tests/src/derive.rs', lines 41:37-41:42 -/
@@ -748,7 +736,7 @@ structure Struct (T : Type _) where
     Visibility: public -/
 def Struct.Insts.CoreCloneClone.clone
   {T : Type _} (corecloneCloneInst : core.clone.Clone T) (self : Struct T) :
-  RustM (Struct T)
+  Result (Struct T)
   := do
   let v ← alloc.vec.CloneVec.clone corecloneCloneInst self.f
   ok { f := v }
@@ -761,21 +749,13 @@ def Struct.Insts.CoreCloneClone {T : Type _} (corecloneCloneInst :
   clone := Struct.Insts.CoreCloneClone.clone corecloneCloneInst
 }
 
-/-- Trait implementation: [derive::{impl core::marker::StructuralPartialEq for derive::Struct<T>}]
-    Source: 'tests/src/derive.rs', lines 49:16-49:25 -/
-@[reducible]
-def Struct.Insts.CoreMarkerStructuralPartialEq {T : Type _}
-  (corecmpPartialEqInst : core.cmp.PartialEq T T) :
-  core.marker.StructuralPartialEq (Struct T) := {
-}
-
 /-- [derive::{impl core::cmp::PartialEq<derive::Struct<T>> for derive::Struct<T>}::eq]:
     Source: 'tests/src/derive.rs', lines 49:16-49:25
     Visibility: public -/
 def Struct.Insts.CoreCmpPartialEqStruct.eq
   {T : Type _} (corecmpPartialEqInst : core.cmp.PartialEq T T)
   (self : Struct T) (other : Struct T) :
-  RustM Bool
+  Result Bool
   := do
   alloc.vec.partial_eq.PartialEqVec.eq corecmpPartialEqInst self.f other.f
 
@@ -789,12 +769,20 @@ impl_def Struct.Insts.CoreCmpPartialEqStruct {T : Type _} (corecmpPartialEqInst
     (Struct.Insts.CoreCmpPartialEqStruct corecmpPartialEqInst)
 }
 
+/-- Trait implementation: [derive::{impl core::marker::StructuralPartialEq for derive::Struct<T>}]
+    Source: 'tests/src/derive.rs', lines 49:16-49:25 -/
+@[reducible]
+def Struct.Insts.CoreMarkerStructuralPartialEq {T : Type _}
+  (corecmpPartialEqInst : core.cmp.PartialEq T T) :
+  core.marker.StructuralPartialEq (Struct T) := {
+}
+
 /-- [derive::{impl core::cmp::Eq for derive::Struct<T>}::assert_fields_are_eq]:
     Source: 'tests/src/derive.rs', lines 49:27-49:29
     Visibility: public -/
 def Struct.Insts.CoreCmpEq.assert_fields_are_eq
   {T : Type _} (corecmpEqInst : core.cmp.Eq T) (self : Struct T) :
-  RustM Unit
+  Result Unit
   := do
   ok ()
 
@@ -815,12 +803,11 @@ def Struct.Insts.CoreCmpEq {T : Type _} (corecmpEqInst : core.cmp.Eq T) :
 def Struct.Insts.CoreFmtDebug.fmt
   {T : Type _} (corefmtDebugInst : core.fmt.Debug T) (self : Struct T)
   (f : core.fmt.Formatter) :
-  RustM ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   let dyn :=
     Dyn.mk _ (core.fmt.DebugShared (core.fmt.DebugVec corefmtDebugInst)) self.f
-  core.fmt.Formatter.debug_struct_field1_finish f (toStr "Struct") (toStr "f")
-    dyn
+  core.fmt.Formatter.debug_struct_field1_finish f (toStr "Struct f") dyn
 
 /-- Trait implementation: [derive::{impl core::fmt::Debug for derive::Struct<T>}]
     Source: 'tests/src/derive.rs', lines 49:31-49:36 -/
@@ -845,7 +832,7 @@ structure Struct6Fields where
     Source: 'tests/src/derive.rs', lines 54:9-54:14
     Visibility: public -/
 def Struct6Fields.Insts.CoreCloneClone.clone
-  (self : Struct6Fields) : RustM Struct6Fields := do
+  (self : Struct6Fields) : Result Struct6Fields := do
   let i ← lift (core.clone.impls.CloneU32.clone self.a)
   let i1 ← lift (core.clone.impls.CloneU32.clone self.b)
   let i2 ← lift (core.clone.impls.CloneU32.clone self.c)
@@ -861,18 +848,11 @@ def Struct6Fields.Insts.CoreCloneClone : core.clone.Clone Struct6Fields := {
   clone := Struct6Fields.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [derive::{impl core::marker::StructuralPartialEq for derive::Struct6Fields}]
-    Source: 'tests/src/derive.rs', lines 54:16-54:25 -/
-@[reducible]
-def Struct6Fields.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq Struct6Fields := {
-}
-
 /-- [derive::{impl core::cmp::PartialEq<derive::Struct6Fields> for derive::Struct6Fields}::eq]:
     Source: 'tests/src/derive.rs', lines 54:16-54:25
     Visibility: public -/
 def Struct6Fields.Insts.CoreCmpPartialEqStruct6Fields.eq
-  (self : Struct6Fields) (other : Struct6Fields) : RustM Bool := do
+  (self : Struct6Fields) (other : Struct6Fields) : Result Bool := do
   if self.a = other.a
   then
     if self.b = other.b
@@ -898,11 +878,18 @@ impl_def Struct6Fields.Insts.CoreCmpPartialEqStruct6Fields : core.cmp.PartialEq
     Struct6Fields.Insts.CoreCmpPartialEqStruct6Fields
 }
 
+/-- Trait implementation: [derive::{impl core::marker::StructuralPartialEq for derive::Struct6Fields}]
+    Source: 'tests/src/derive.rs', lines 54:16-54:25 -/
+@[reducible]
+def Struct6Fields.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq Struct6Fields := {
+}
+
 /-- [derive::{impl core::cmp::Eq for derive::Struct6Fields}::assert_fields_are_eq]:
     Source: 'tests/src/derive.rs', lines 54:27-54:29
     Visibility: public -/
 def Struct6Fields.Insts.CoreCmpEq.assert_fields_are_eq
-  (self : Struct6Fields) : RustM Unit := do
+  (self : Struct6Fields) : Result Unit := do
   ok ()
 
 /-- Trait implementation: [derive::{impl core::cmp::Eq for derive::Struct6Fields}]
@@ -918,7 +905,7 @@ def Struct6Fields.Insts.CoreCmpEq : core.cmp.Eq Struct6Fields := {
     Visibility: public -/
 def Struct6Fields.Insts.CoreFmtDebug.fmt
   (self : Struct6Fields) (f : core.fmt.Formatter) :
-  RustM ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   let dyn := Dyn.mk _ core.fmt.DebugU32 self.a
   let dyn1 := Dyn.mk _ core.fmt.DebugU32 self.b
@@ -926,15 +913,10 @@ def Struct6Fields.Insts.CoreFmtDebug.fmt
   let dyn3 := Dyn.mk _ core.fmt.DebugU32 self.d
   let dyn4 := Dyn.mk _ core.fmt.DebugU32 self.e
   let dyn5 := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU32) self.f
-  let values :=
+  let s :=
     Array.to_slice (Array.make 6#usize [ dyn, dyn1, dyn2, dyn3, dyn4, dyn5 ])
-  let s ←
-    lift (Array.to_slice
-      (Array.make 6#usize [
-        toStr "a", toStr "b", toStr "c", toStr "d", toStr "e", toStr "f"
-        ]))
-  core.fmt.Formatter.debug_struct_fields_finish f (toStr "Struct6Fields") s
-    values
+  core.fmt.Formatter.debug_struct_fields_finish f (toStr
+    "Struct6Fields a b c d e f") s
 
 /-- Trait implementation: [derive::{impl core::fmt::Debug for derive::Struct6Fields}]
     Source: 'tests/src/derive.rs', lines 54:31-54:36 -/
@@ -946,14 +928,14 @@ def Struct6Fields.Insts.CoreFmtDebug : core.fmt.Debug Struct6Fields := {
 /-- [derive::refs_ne]:
     Source: 'tests/src/derive.rs', lines 64:0-66:1
     Visibility: public -/
-def refs_ne (a : Struct6Fields) (b : Struct6Fields) : RustM Bool := do
+def refs_ne (a : Struct6Fields) (b : Struct6Fields) : Result Bool := do
   core.cmp.impls.PartialEqShared.ne
     Struct6Fields.Insts.CoreCmpPartialEqStruct6Fields a b
 
 /-- [derive::refs_eq]:
     Source: 'tests/src/derive.rs', lines 68:0-70:1
     Visibility: public -/
-def refs_eq (a : Struct6Fields) (b : Struct6Fields) : RustM Bool := do
+def refs_eq (a : Struct6Fields) (b : Struct6Fields) : Result Bool := do
   Struct6Fields.Insts.CoreCmpPartialEqStruct6Fields.eq a b
 
 end derive

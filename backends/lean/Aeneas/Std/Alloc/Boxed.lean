@@ -56,10 +56,29 @@ def alloc.boxed.PartialEqBox.eq
   {T : Type _} (PartialEqInst : core.cmp.PartialEq T T) (x y : T) : RustM Bool :=
   PartialEqInst.eq x y
 
+/-- Model of `PartialEq::ne` for `Box<T>`
+    (<https://doc.rust-lang.org/std/boxed/struct.Box.html#impl-PartialEq-for-Box%3CT,+A%3E>):
+    `ne` of the contents. -/
+@[expose, rust_fun "alloc::boxed::{core::cmp::PartialEq<Box<@T>, Box<@T>>}::ne" (keepParams := [true, false])]
+def alloc.boxed.PartialEqBox.ne
+  {T : Type _} (PartialEqInst : core.cmp.PartialEq T T) (x y : T) : Result Bool :=
+  PartialEqInst.ne x y
+
 @[expose, reducible, rust_trait_impl "core::cmp::PartialEq<Box<@T>, Box<@T>>" (keepParams := [true, false])]
 def core.cmp.PartialEqBox {T : Type _} (PartialEqInst : core.cmp.PartialEq T T) :
   core.cmp.PartialEq T T := {
   eq := alloc.boxed.PartialEqBox.eq PartialEqInst
+  ne := alloc.boxed.PartialEqBox.ne PartialEqInst
 }
+
+/-- `Box::eq` is `eq` of the contents. -/
+@[simp, step_simps]
+theorem alloc.boxed.PartialEqBox.eq_unfold {T : Type _} (PartialEqInst : core.cmp.PartialEq T T)
+    (x y : T) : alloc.boxed.PartialEqBox.eq PartialEqInst x y = PartialEqInst.eq x y := rfl
+
+/-- `Box::ne` is `ne` of the contents. -/
+@[simp, step_simps]
+theorem alloc.boxed.PartialEqBox.ne_unfold {T : Type _} (PartialEqInst : core.cmp.PartialEq T T)
+    (x y : T) : alloc.boxed.PartialEqBox.ne PartialEqInst x y = PartialEqInst.ne x y := rfl
 
 end Aeneas.Std

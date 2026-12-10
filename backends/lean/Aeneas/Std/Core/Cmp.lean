@@ -237,10 +237,22 @@ def core.cmp.impls.OrdUnit.cmp (_ _ : Unit) : RustM Ordering :=
 @[expose, rust_fun "core::cmp::impls::{core::cmp::PartialEq<bool, bool>}::eq"]
 def core.cmp.impls.PartialEqBool.eq (b0 b1 : Bool) : RustM Bool := .ok (b0 = b1)
 
+/-- Model of `PartialEq::ne` for `bool`
+    (<https://doc.rust-lang.org/std/cmp/trait.PartialEq.html#method.ne>). -/
+@[expose, rust_fun "core::cmp::impls::{core::cmp::PartialEq<bool, bool>}::ne"]
+def core.cmp.impls.PartialEqBool.ne (b0 b1 : Bool) : Result Bool := .ok (b0 ≠ b1)
+
 @[expose, reducible, rust_trait_impl "core::cmp::PartialEq<bool, bool>"]
 def core.cmp.PartialEqBool : core.cmp.PartialEq Bool Bool := {
   eq := core.cmp.impls.PartialEqBool.eq
+  ne := core.cmp.impls.PartialEqBool.ne
 }
+
+/-- `bool::ne`: whether the booleans differ. -/
+@[step]
+theorem core.cmp.impls.PartialEqBool.ne.spec (b0 b1 : Bool) :
+    core.cmp.impls.PartialEqBool.ne b0 b1 ⦃ b => b ↔ b0 ≠ b1 ⦄ := by
+  simp [core.cmp.impls.PartialEqBool.ne]
 
 @[expose, simp, rust_fun "core::cmp::impls::{core::cmp::PartialEq<&'a @A, &'b @B>}::eq"]
 def core.cmp.impls.PartialEqShared.eq {A : Type _} {B : Type _} (PartialEqInst : core.cmp.PartialEq A B)
