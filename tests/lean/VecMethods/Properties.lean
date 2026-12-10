@@ -74,4 +74,33 @@ theorem default_buffer_spec : default_buffer ⦃ b => b.data.val = [] ∧ b.coun
   simp_all
   rfl
 
+/-! Proofs for `Vec::resize` examples. -/
+
+/-- Growing `[1]` to 3 with `2` gives `[1, 2, 2]`. -/
+theorem resize_grow_example_spec : resize_grow_example ⦃ v => v.val = [1#u32, 2#u32, 2#u32] ⦄ := by
+  unfold resize_grow_example
+  step*
+  simp_all
+
+/-- Shrinking `[1, 2, 3]` to 2 gives `[1, 2]`. -/
+theorem resize_shrink_example_spec : resize_shrink_example ⦃ v => v.val = [1#u32, 2#u32] ⦄ := by
+  unfold resize_shrink_example
+  step*
+  simp_all
+
+/-- `put_zeros` appends `count` zeros. -/
+theorem put_zeros_spec (v : alloc.vec.Vec Std.U8) (count : Std.Usize)
+    (h : v.length + count.val ≤ Std.Usize.max) :
+    put_zeros v count ⦃ v' => v'.val = v.val ++ List.replicate count.val 0#u8 ⦄ := by
+  unfold put_zeros
+  step*
+  simp_all
+
+/-- `shrink_to` keeps a prefix. -/
+theorem shrink_to_spec (v : alloc.vec.Vec Std.U8) (len : Std.Usize) (h : len.val ≤ v.length) :
+    shrink_to v len ⦃ v' => v'.val = v.val.take len.val ⦄ := by
+  unfold shrink_to
+  step*
+  simp_all
+
 end vec_methods

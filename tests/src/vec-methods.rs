@@ -164,6 +164,47 @@ pub fn test_default_vec() {
     assert!(b.count == 0);
 }
 
+/// The first example of the documentation of `Vec::resize`, with `u32`s: grow `[1]` to 3.
+pub fn resize_grow_example() -> Vec<u32> {
+    let mut v = Vec::new();
+    v.push(1);
+    v.resize(3, 2);
+    v
+}
+
+/// The second example, with three elements: shrink `[1, 2, 3]` to 2.
+pub fn resize_shrink_example() -> Vec<u32> {
+    let mut v = Vec::new();
+    v.push(1);
+    v.push(2);
+    v.push(3);
+    v.resize(2, 0);
+    v
+}
+
+#[verify::test]
+pub fn test_resize_examples() {
+    let v = resize_grow_example();
+    assert!(v.len() == 3);
+    assert!(v[0] == 1);
+    assert!(v[1] == 2);
+    assert!(v[2] == 2);
+    let w = resize_shrink_example();
+    assert!(w.len() == 2);
+    assert!(w[1] == 2);
+}
+
+/// Append `count` zeros.
+pub fn put_zeros(v: &mut Vec<u8>, count: usize) {
+    let len = v.len() + count;
+    v.resize(len, 0);
+}
+
+/// Keep the first `len` elements, `len` at most the length.
+pub fn shrink_to(v: &mut Vec<u8>, len: usize) {
+    v.resize(len, 0);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -178,5 +219,6 @@ mod tests {
         test_split_off_example();
         test_split_off_at();
         test_default_vec();
+        test_resize_examples();
     }
 }

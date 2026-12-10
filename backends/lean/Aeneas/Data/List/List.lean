@@ -223,6 +223,47 @@ theorem resize_length (l : List α) (new_len : Nat) (x : α) :
   induction l <;> simp_all [resize]
   scalar_tac
 
+/-- `resize` keeps the first `new_len` elements and pads with `x`. -/
+theorem resize_eq (l : List α) (new_len : Nat) (x : α) :
+  l.resize new_len x = l.take new_len ++ replicate (new_len - l.length) x := by
+  simp [resize]
+
+/-- Growing a list appends copies of the filler. -/
+@[simp, simp_lists_safe, grind =]
+theorem resize_of_length_le (l : List α) (new_len : Nat) (x : α) (h : l.length ≤ new_len) :
+  l.resize new_len x = l ++ replicate (new_len - l.length) x := by
+  simp [resize, take_of_length_le h]
+
+/-- Shrinking a list keeps a prefix. -/
+@[simp, simp_lists_safe, grind =]
+theorem resize_of_le_length (l : List α) (new_len : Nat) (x : α) (h : new_len ≤ l.length) :
+  l.resize new_len x = l.take new_len := by
+  simp [resize, Nat.sub_eq_zero_of_le h]
+
+/-- Growing a list by `count` elements appends `count` copies of the filler. -/
+@[simp, simp_lists_safe, grind =]
+theorem resize_length_add (l : List α) (count : Nat) (x : α) :
+  l.resize (l.length + count) x = l ++ replicate count x := by
+  simp [resize]
+
+@[simp, grind =]
+theorem getElem_resize (l : List α) (new_len : Nat) (x : α) (i : Nat)
+  (hi : i < (l.resize new_len x).length) :
+  (l.resize new_len x)[i] = if h : i < l.length then l[i] else x := by
+  have : i < new_len := by simpa using hi
+  simp only [resize_eq, getElem_append, length_take, getElem_take, getElem_replicate]
+  split <;> split <;> grind
+
+@[simp, grind =]
+theorem getElem!_resize [Inhabited α] (l : List α) (new_len : Nat) (x : α) (i : Nat)
+  (hi : i < new_len) :
+  (l.resize new_len x)[i]! = if i < l.length then l[i]! else x := by
+  have : i < (l.resize new_len x).length := by simp [hi]
+  rw [_root_.getElem!_pos (l.resize new_len x) i this, getElem_resize _ _ _ _ this]
+  split
+  · rename_i h; rw [_root_.getElem!_pos l i h]
+  · rfl
+
 @[simp] theorem slice_zero_j (l : List α) : l.slice 0 j = l.take j := by simp [slice]
 
 theorem slice_length_le (i j : Nat) (ls : List α) : (ls.slice i j).length ≤ ls.length := by
