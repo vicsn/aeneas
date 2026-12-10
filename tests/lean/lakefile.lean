@@ -94,6 +94,7 @@ package «tests» {}
 @[default_target] lean_lib LoopsSequences
 @[default_target] lean_lib MiniTree
 @[default_target] lean_lib MonomorphizeMutRng
+@[default_target] lean_lib MonomorphizeMutShards
 @[default_target] lean_lib MultiTarget
 @[default_target] lean_lib MutBorrowInSharedBorrow
 @[default_target] lean_lib Names
