@@ -1093,3 +1093,118 @@ theorem core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator.next.spe
     intro ⟨b, f⟩ hbf
     simp only [uncurry_apply_pair, WP.spec_ok]
     exact ⟨some x, it, ho, b, f, hbf, rfl⟩
+
+-- ============================================================================
+-- `iter::empty`
+-- ============================================================================
+
+/-- Model of `iter::Empty<T>` (<https://doc.rust-lang.org/std/iter/struct.Empty.html>): an
+    iterator which yields nothing. It holds no data. -/
+@[rust_type "core::iter::sources::empty::Empty" (body := .opaque)]
+structure core.iter.sources.empty.Empty (T : Type u) : Type where
+  mk ::
+
+/-- Model of `iter::empty` (<https://doc.rust-lang.org/std/iter/fn.empty.html>). -/
+@[rust_fun "core::iter::sources::empty::empty"]
+def core.iter.sources.empty.empty (T : Type _) : Result (core.iter.sources.empty.Empty T) :=
+  ok ⟨⟩
+
+/-- Model of `Iterator::next` on `Empty<T>`: `None`. -/
+@[rust_fun
+  "core::iter::sources::empty::{core::iter::traits::iterator::Iterator<core::iter::sources::empty::Empty<@T>, @T>}::next"]
+def core.iter.sources.empty.Empty.Insts.CoreIterTraitsIteratorIterator.next {T : Type _}
+    (self : core.iter.sources.empty.Empty T) :
+    Result ((Option T) × core.iter.sources.empty.Empty T) :=
+  ok (none, self)
+
+/-- Model of `DoubleEndedIterator::next_back` on `Empty<T>`: `None`. -/
+@[rust_fun
+  "core::iter::sources::empty::{core::iter::traits::double_ended::DoubleEndedIterator<core::iter::sources::empty::Empty<@T>, @T>}::next_back"]
+def core.iter.sources.empty.Empty.Insts.CoreIterTraitsDouble_endedDoubleEndedIterator.next_back
+    {T : Type _} (self : core.iter.sources.empty.Empty T) :
+    Result ((Option T) × core.iter.sources.empty.Empty T) :=
+  ok (none, self)
+
+/-- Model of `ExactSizeIterator::len` on `Empty<T>`: `0`. -/
+@[rust_fun
+  "core::iter::sources::empty::{core::iter::traits::exact_size::ExactSizeIterator<core::iter::sources::empty::Empty<@T>, @T>}::len"]
+def core.iter.sources.empty.Empty.Insts.CoreIterTraitsExact_sizeExactSizeIterator.len
+    {T : Type _} (_self : core.iter.sources.empty.Empty T) : Result Usize :=
+  ok 0#usize
+
+@[reducible, rust_trait_impl
+  "core::iter::traits::iterator::Iterator<core::iter::sources::empty::Empty<@T>, @T>"]
+impl_def core.iter.sources.empty.Empty.Insts.CoreIterTraitsIteratorIterator (T : Type _) :
+    core.iter.traits.iterator.Iterator (core.iter.sources.empty.Empty T) T := {
+  next := core.iter.sources.empty.Empty.Insts.CoreIterTraitsIteratorIterator.next
+  step_by := core.iter.traits.iterator.Iterator.step_by.trait_default
+    (core.iter.sources.empty.Empty.Insts.CoreIterTraitsIteratorIterator T)
+  enumerate := core.iter.traits.iterator.Iterator.enumerate.trait_default
+    (core.iter.sources.empty.Empty.Insts.CoreIterTraitsIteratorIterator T)
+  take := core.iter.traits.iterator.Iterator.take.trait_default
+    (core.iter.sources.empty.Empty.Insts.CoreIterTraitsIteratorIterator T)
+}
+
+@[reducible, rust_trait_impl
+  "core::iter::traits::double_ended::DoubleEndedIterator<core::iter::sources::empty::Empty<@T>, @T>"]
+def core.iter.sources.empty.Empty.Insts.CoreIterTraitsDouble_endedDoubleEndedIterator
+    (T : Type _) :
+    core.iter.traits.double_ended.DoubleEndedIterator (core.iter.sources.empty.Empty T) T := {
+  iteratorInst := core.iter.sources.empty.Empty.Insts.CoreIterTraitsIteratorIterator T
+  next_back :=
+    core.iter.sources.empty.Empty.Insts.CoreIterTraitsDouble_endedDoubleEndedIterator.next_back
+}
+
+@[reducible, rust_trait_impl
+  "core::iter::traits::exact_size::ExactSizeIterator<core::iter::sources::empty::Empty<@T>, @T>"]
+def core.iter.sources.empty.Empty.Insts.CoreIterTraitsExact_sizeExactSizeIterator (T : Type _) :
+    core.iter.traits.exact_size.ExactSizeIterator (core.iter.sources.empty.Empty T) T := {
+  iteratorInst := core.iter.sources.empty.Empty.Insts.CoreIterTraitsIteratorIterator T
+  len := core.iter.sources.empty.Empty.Insts.CoreIterTraitsExact_sizeExactSizeIterator.len
+}
+
+@[step]
+theorem core.iter.sources.empty.empty.spec (T : Type _) :
+    core.iter.sources.empty.empty T ⦃ _ => True ⦄ := by
+  simp [core.iter.sources.empty.empty, WP.spec_ok]
+
+@[simp]
+theorem core.iter.sources.empty.Empty.Insts.CoreIterTraitsIteratorIterator.next_eq {T : Type _}
+    (self : core.iter.sources.empty.Empty T) :
+    core.iter.sources.empty.Empty.Insts.CoreIterTraitsIteratorIterator.next self =
+      ok (none, self) := rfl
+
+@[simp]
+theorem
+    core.iter.sources.empty.Empty.Insts.CoreIterTraitsDouble_endedDoubleEndedIterator.next_back_eq
+    {T : Type _} (self : core.iter.sources.empty.Empty T) :
+    core.iter.sources.empty.Empty.Insts.CoreIterTraitsDouble_endedDoubleEndedIterator.next_back
+      self = ok (none, self) := rfl
+
+@[simp]
+theorem core.iter.sources.empty.Empty.Insts.CoreIterTraitsExact_sizeExactSizeIterator.len_eq
+    {T : Type _} (self : core.iter.sources.empty.Empty T) :
+    core.iter.sources.empty.Empty.Insts.CoreIterTraitsExact_sizeExactSizeIterator.len self =
+      ok 0#usize := rfl
+
+@[step]
+theorem core.iter.sources.empty.Empty.Insts.CoreIterTraitsIteratorIterator.next.spec {T : Type _}
+    (self : core.iter.sources.empty.Empty T) :
+    core.iter.sources.empty.Empty.Insts.CoreIterTraitsIteratorIterator.next self
+    ⦃ r => r.1 = none ⦄ := by
+  simp [WP.spec_ok]
+
+@[step]
+theorem
+    core.iter.sources.empty.Empty.Insts.CoreIterTraitsDouble_endedDoubleEndedIterator.next_back.spec
+    {T : Type _} (self : core.iter.sources.empty.Empty T) :
+    core.iter.sources.empty.Empty.Insts.CoreIterTraitsDouble_endedDoubleEndedIterator.next_back self
+    ⦃ r => r.1 = none ⦄ := by
+  simp [WP.spec_ok]
+
+@[step]
+theorem core.iter.sources.empty.Empty.Insts.CoreIterTraitsExact_sizeExactSizeIterator.len.spec
+    {T : Type _} (self : core.iter.sources.empty.Empty T) :
+    core.iter.sources.empty.Empty.Insts.CoreIterTraitsExact_sizeExactSizeIterator.len self
+    ⦃ n => n.val = 0 ⦄ := by
+  simp [WP.spec_ok]
