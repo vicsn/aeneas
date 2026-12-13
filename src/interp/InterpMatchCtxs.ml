@@ -581,6 +581,13 @@ module MakeMatcher (M : PrimMatcher) : Matcher = struct
             [%ldebug "mut loans: matched children values"];
             M.match_amut_loans match_rec ctx0 ctx1 v0.ty pm0 id0 av0 v1.ty pm1
               id1 av1 ty av
+        | AEndedSharedLoan (sv0, av0), AEndedSharedLoan (sv1, av1) ->
+            [%ldebug "ended shared loans"];
+            (* No borrow refers to an ended loan any more: we only need to match
+               the values it holds *)
+            let sv = match_rec sv0 sv1 in
+            let av = match_arec av0 av1 in
+            { value = ALoan (AEndedSharedLoan (sv, av)); ty }
         | AIgnoredMutLoan _, AIgnoredMutLoan _
         | AIgnoredSharedLoan _, AIgnoredSharedLoan _ ->
             (* Those should have been filtered when destructuring the abstractions -
@@ -600,6 +607,13 @@ module MakeMatcher (M : PrimMatcher) : Matcher = struct
             let proj_ty = M.match_rtys ctx0 ctx1 proj0.proj_ty proj1.proj_ty in
             M.match_aproj_loans match_rec ctx0 ctx1 v0.ty pm0 ploans0 v1.ty pm1
               ploans1 ty proj_ty
+        | AEndedProjLoans _, AEndedProjLoans _
+        | AEndedProjBorrows _, AEndedProjBorrows _
+          when pm0 = pm1 && proj0 = proj1 ->
+            (* The projectors ended: they only record the values they consumed
+               or gave back, and no borrow or loan refers to them any more. This
+               happens with an abstraction that a loop leaves unchanged. *)
+            { v0 with ty }
         | _ -> [%craise_recover] M.recover M.span "Unreachable"
       end
     | _ ->
