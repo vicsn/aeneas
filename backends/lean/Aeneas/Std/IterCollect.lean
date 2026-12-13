@@ -156,6 +156,26 @@ theorem map {I : Type u} {T : Type v} {B : Type w} {F : Type x}
         hg x (by simp)]
     · exact ih (fun y hy => hg y (by simp [hy]))
 
+/-- `Map` of an iterator which yields `l`, with a closure which keeps its state and returns the
+    items of `l'`. -/
+theorem map_forall₂ {I : Type u} {T : Type v} {B : Type w} {F : Type x}
+    {inst : Iterator I T} {fInst : core.ops.function.FnMut F T B} {it : I} {l : List T}
+    (h : Yields inst it l) (st : F) {l' : List B}
+    (hl' : List.Forall₂ (fun x y => fInst.call_mut st x = ok (y, st)) l l') :
+    Yields (core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator inst fInst) ⟨it, st⟩
+      l' := by
+  induction h generalizing l' with
+  | nil it it' hn =>
+    cases hl'
+    apply Yields.nil _ ⟨it', st⟩
+    simp [core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator.next, hn]
+  | cons it it' x l hn _ ih =>
+    cases hl' with
+    | cons hxy hl' =>
+      apply Yields.cons _ ⟨it', st⟩
+      · simp [core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator.next, hn, hxy]
+      · exact ih hl'
+
 theorem usize_sub_one {n : Usize} (h : n.val ≠ 0) :
     ∃ n', n - 1#usize = ok n' ∧ n'.val = n.val - 1 := by
   have := UScalar.sub_equiv n 1#usize
@@ -190,14 +210,36 @@ theorem take {I : Type u} {T : Type v} {inst : Iterator I T} {it : I} {l : List 
       · simp [core.iter.adapters.take.IteratorTake.next, hn0, hsub, hn]
       · exact ih n'
 
+/-- A closure which returns on the items of `l` and keeps its state returns the items of a list. -/
+theorem exists_forall₂ {T : Type u} {B : Type v} {F : Type w}
+    (fInst : core.ops.function.FnMut F T B) (st : F) (l : List T)
+    (h : ∀ x ∈ l, ∃ y, fInst.call_mut st x = ok (y, st)) :
+    ∃ l', List.Forall₂ (fun x y => fInst.call_mut st x = ok (y, st)) l l' := by
+  induction l with
+  | nil => exact ⟨[], .nil⟩
+  | cons x l ih =>
+    obtain ⟨y, hy⟩ := h x (by simp)
+    obtain ⟨l', hl'⟩ := ih (fun z hz => h z (by simp [hz]))
+    exact ⟨y :: l', .cons hy hl'⟩
+
+/-- The list returned by a closure which returns `g x` is the image of `g`. -/
+theorem forall₂_eq_map {T : Type u} {B : Type v} {F : Type w}
+    (fInst : core.ops.function.FnMut F T B) (st : F) {l : List T} {l' : List B}
+    (h : List.Forall₂ (fun x y => fInst.call_mut st x = ok (y, st)) l l') (g : T → B)
+    (hg : ∀ x ∈ l, fInst.call_mut st x = ok (g x, st)) : l' = l.map g := by
+  induction h with
+  | nil => rfl
+  | @cons x y l l' hxy _ ih =>
+    rw [hg x (by simp), Result.ok.injEq, Prod.mk.injEq] at hxy
+    simp only [List.map_cons, hxy.1, ih (fun z hz => hg z (by simp [hz]))]
+
 end core.iter.traits.iterator.Iterator.Yields
 
 /-! ## `collect` of the iterators of slices -/
 
 /-- `collect` into a `Vec` of `Map` over a slice iterator, with a closure which returns `g x` and
     keeps its state: the images of the remaining elements. -/
-@[step]
-theorem core.iter.traits.iterator.Iterator.collect.default.map_slice_iter.spec
+theorem core.iter.traits.iterator.Iterator.collect.default.map_slice_iter.spec_map
     {T B F : Type} (fInst : core.ops.function.FnMut F T B) (g : T → B)
     (m : core.iter.adapters.map.Map (core.slice.iter.Iter T) F)
     (hg : ∀ x ∈ m.iter.slice.val, fInst.call_mut m.f x = ok (g x, m.f)) :
@@ -223,9 +265,33 @@ theorem core.iter.traits.iterator.Iterator.collect.default.slice_iter_map.spec
         (core.iter.traits.collect.FromIteratorVec B) m)
     ⦃ v => v.val = s.val.map g ⦄ := by
   simp only [core.slice.Slice.iter, Iterator.map.default_eq, bind_ok]
-  apply spec_mono (collect.default.map_slice_iter.spec fInst g ⟨⟨s, 0⟩, st⟩ hg)
+  apply spec_mono (collect.default.map_slice_iter.spec_map fInst g ⟨⟨s, 0⟩, st⟩ hg)
   intro v hv
   simpa using hv
+
+/-- `collect` into a `Vec` of `Map` over a slice iterator, with a closure which returns and keeps
+    its state: for every `g` describing the closure on the elements of the slice, the images by `g`
+    of the remaining elements. -/
+@[step]
+theorem core.iter.traits.iterator.Iterator.collect.default.map_slice_iter.spec
+    {T B F : Type} (fInst : core.ops.function.FnMut F T B)
+    (m : core.iter.adapters.map.Map (core.slice.iter.Iter T) F)
+    (hf : ∀ x ∈ m.iter.slice.val, ∃ y, fInst.call_mut m.f x = ok (y, m.f)) :
+    Iterator.collect.default
+      (core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator (IteratorSliceIter T) fInst)
+      (core.iter.traits.collect.FromIteratorVec B) m
+    ⦃ v => v.val.length = (m.iter.slice.val.drop m.iter.i).length ∧
+      ∀ g : T → B, (∀ x ∈ m.iter.slice.val, fInst.call_mut m.f x = ok (g x, m.f)) →
+        v.val = (m.iter.slice.val.drop m.iter.i).map g ⦄ := by
+  obtain ⟨l', hl'⟩ := Iterator.Yields.exists_forall₂ fInst m.f (m.iter.slice.val.drop m.iter.i)
+    (fun x hx => hf x (List.mem_of_mem_drop hx))
+  have h := (Iterator.Yields.sliceIter m.iter).map_forall₂ (fInst := fInst) m.f hl'
+  apply spec_mono (h.collect (by rw [← hl'.length_eq]; simp only [List.length_drop]; scalar_tac))
+  intro v hv
+  refine ⟨by rw [hv, hl'.length_eq], fun g hg => ?_⟩
+  rw [hv]
+  exact Iterator.Yields.forall₂_eq_map fInst m.f hl' g
+    (fun x hx => hg x (List.mem_of_mem_drop hx))
 
 /-- `collect` into a `Vec` of `Take` over a slice iterator: the first `n` remaining elements. -/
 @[step]
@@ -273,8 +339,7 @@ theorem core.iter.traits.iterator.Iterator.collect.default.take_array_into_iter.
 
 /-- `v.extend(w.into_iter().map(f))`, with a closure which returns `g x` and keeps its state:
     `v ++ w.map g`. -/
-@[step]
-theorem alloc.vec.Vec.Insts.CoreIterTraitsCollectExtend.extend.map_vec_into_iter.spec
+theorem alloc.vec.Vec.Insts.CoreIterTraitsCollectExtend.extend.map_vec_into_iter.spec_map
     {T B F : Type} (fInst : core.ops.function.FnMut F T B) (g : T → B) (v : alloc.vec.Vec B)
     (m : core.iter.adapters.map.Map (alloc.vec.into_iter.IntoIter T) F)
     (hg : ∀ x ∈ alloc.vec.Vec.val m.iter, fInst.call_mut m.f x = ok (g x, m.f))
@@ -286,5 +351,27 @@ theorem alloc.vec.Vec.Insts.CoreIterTraitsCollectExtend.extend.map_vec_into_iter
     ⦃ v' => v'.val = v.val ++ (alloc.vec.Vec.val m.iter).map g ⦄ := by
   have h := (Iterator.Yields.vecIntoIter m.iter).map (fInst := fInst) m.f g hg
   exact Iterator.Yields.extend _ m m rfl h v (by simpa using hl)
+
+/-- `v.extend(w.into_iter().map(f))`, with a closure which returns and keeps its state: for every
+    `g` describing the closure on the elements of `w`, `v ++ w.map g`. -/
+@[step]
+theorem alloc.vec.Vec.Insts.CoreIterTraitsCollectExtend.extend.map_vec_into_iter.spec
+    {T B F : Type} (fInst : core.ops.function.FnMut F T B) (v : alloc.vec.Vec B)
+    (m : core.iter.adapters.map.Map (alloc.vec.into_iter.IntoIter T) F)
+    (hf : ∀ x ∈ alloc.vec.Vec.val m.iter, ∃ y, fInst.call_mut m.f x = ok (y, m.f))
+    (hl : v.length + (alloc.vec.Vec.val m.iter).length ≤ Usize.max) :
+    alloc.vec.Vec.Insts.CoreIterTraitsCollectExtend.extend
+      (core.iter.traits.collect.IntoIterator.Blanket
+        (core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator (IteratorVecIntoIter T)
+          fInst)) v m
+    ⦃ v' => v'.val.length = v.val.length + (alloc.vec.Vec.val m.iter).length ∧
+      ∀ g : T → B, (∀ x ∈ alloc.vec.Vec.val m.iter, fInst.call_mut m.f x = ok (g x, m.f)) →
+        v'.val = v.val ++ (alloc.vec.Vec.val m.iter).map g ⦄ := by
+  obtain ⟨l', hl'⟩ := Iterator.Yields.exists_forall₂ fInst m.f (alloc.vec.Vec.val m.iter) hf
+  have h := (Iterator.Yields.vecIntoIter m.iter).map_forall₂ (fInst := fInst) m.f hl'
+  apply spec_mono (Iterator.Yields.extend _ m m rfl h v (by rw [← hl'.length_eq]; simpa using hl))
+  intro v' hv'
+  refine ⟨by rw [hv', List.length_append, hl'.length_eq], fun g hg => ?_⟩
+  rw [hv', Iterator.Yields.forall₂_eq_map fInst m.f hl' g hg]
 
 end Aeneas.Std
