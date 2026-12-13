@@ -18,20 +18,7 @@ set_option maxHeartbeats 1000000
 /- You can set the `maxRecDepth` value with the `-max-recdepth` CLI option -/
 set_option maxRecDepth 2048
 
-/- You can remove the following line by using the CLI option `-all-computable`: -/
-noncomputable section
-
 namespace loop_ended_values
-
-/-- [core::slice::{[T]}::partition_point]:
-    Source: '/rustc/library/core/src/slice/mod.rs', lines 4877:4-4879:56
-    Name pattern: [core::slice::{[@T]}::partition_point]
-    Visibility: public -/
-@[rust_fun "core::slice::{[@T]}::partition_point"]
-axiom core.slice.Slice.partition_point
-  {T : Type _} {P : Type _} (opsfunctionFnMutPTupleShared0TBoolInst :
-  core.ops.function.FnMut P T Bool) :
-  Slice T → P → RustM Std.Usize
 
 /-- [loop_ended_values::ended_shared_loan]: loop body 0:
     Source: 'tests/src/loop-ended-values.rs', lines 13:4-16:5
