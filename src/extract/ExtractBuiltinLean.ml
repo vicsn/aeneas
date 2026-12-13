@@ -1489,7 +1489,8 @@ let lean_builtin_trait_decls =
     (* file: "Aeneas/Std/Core/Iter.lean", line: 223 *)
     mk_trait_decl "core::iter::traits::exact_size::ExactSizeIterator"
       "core.iter.traits.exact_size.ExactSizeIterator"
-      ~parent_clauses:[ "iteratorInst" ];
+      ~parent_clauses:[ "iteratorInst" ]
+      ~methods:[ ("len", "len") ];
     (* file: "Aeneas/Std/Core/Iter.lean", line: 85 *)
     mk_trait_decl "core::iter::traits::iterator::Iterator"
       "core.iter.traits.iterator.Iterator"
