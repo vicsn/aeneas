@@ -3,7 +3,7 @@
 module
 public import Aeneas
 @[expose] public section
-open Aeneas Aeneas.Std Result ControlFlow Error
+open Aeneas Aeneas.Std RustM ControlFlow Error
 set_option linter.dupNamespace false
 set_option linter.hashCommand false
 set_option linter.unusedVariables false
@@ -36,31 +36,31 @@ axiom opaque.E : Type
 /-- [opaque_adt_fields::mk_struct]:
     Source: 'tests/src/opaque-adt-fields.rs', lines 21:0-23:1
     Visibility: public -/
-def mk_struct : Result opaque.S := do
+def mk_struct : RustM opaque.S := do
   sorry
 
 /-- [opaque_adt_fields::mk_inline_const]:
     Source: 'tests/src/opaque-adt-fields.rs', lines 25:0-27:1
     Visibility: public -/
-def mk_inline_const : Result opaque.S := do
+def mk_inline_const : RustM opaque.S := do
   sorry
 
 /-- [opaque_adt_fields::mk_enum]:
     Source: 'tests/src/opaque-adt-fields.rs', lines 29:0-31:1
     Visibility: public -/
-def mk_enum : Result opaque.E := do
+def mk_enum : RustM opaque.E := do
   sorry
 
 /-- [opaque_adt_fields::read_field]:
     Source: 'tests/src/opaque-adt-fields.rs', lines 33:0-35:1
     Visibility: public -/
-def read_field (s : opaque.S) : Result Std.U32 := do
+def read_field (s : opaque.S) : RustM Std.U32 := do
   sorry
 
 /-- [opaque_adt_fields::add]:
     Source: 'tests/src/opaque-adt-fields.rs', lines 37:0-39:1
     Visibility: public -/
-def add (x : Std.U32) (y : Std.U32) : Result Std.U32 := do
+def add (x : Std.U32) (y : Std.U32) : RustM Std.U32 := do
   x + y
 
 end opaque_adt_fields

@@ -31,9 +31,9 @@ structure It (Self : Type _) (Self_Item : Type _) where
     Visibility: public -/
 @[trait_default]
 def It.first_copied.default
-  {Self : Type _} {T : Type _} {Clause2_Item : Type _} (ItSelfSharedATInst : It
-  Self T) (coremarkerCopyInst : core.marker.Copy T) (ItInst : It Self
-  Clause2_Item) (self : Self) :
+  {Self : Type _} {T : Type _} (ItSelfSharedATInst : It Self T)
+  (coremarkerCopyInst : core.marker.Copy T) (ItSelfSharedATInst1 : It Self T)
+  (self : Self) :
   RustM (Option T)
   := do
   let (o, _) ← ItSelfSharedATInst.next self

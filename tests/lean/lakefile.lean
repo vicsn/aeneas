@@ -24,6 +24,7 @@ package «tests» {}
 @[default_target] lean_lib BuiltinAuto
 @[default_target] lean_lib CastSigned
 @[default_target] lean_lib ChunksExact
+@[default_target] lean_lib ClosureOutputBorrow
 @[default_target] lean_lib Closures
 @[default_target] lean_lib Constants
 @[default_target] lean_lib ConstantsLean
@@ -39,6 +40,7 @@ package «tests» {}
 @[default_target] lean_lib DropBug
 @[default_target] lean_lib Dyn
 @[default_target] lean_lib DynamicSize
+@[default_target] lean_lib ExactSizeIteratorLen
 @[default_target] lean_lib ExternalNames
 @[default_target] lean_lib ExternalNamesModel
 @[default_target] lean_lib ExternalNamesSplit
@@ -87,6 +89,7 @@ package «tests» {}
 @[default_target] lean_lib LeanKeywordsClash
 @[default_target] lean_lib ListBorrows
 @[default_target] lean_lib LoopBreak
+@[default_target] lean_lib LoopEndedValues
 @[default_target] lean_lib LoopNestedSharedBorrows
 @[default_target] lean_lib LoopReturnContinuation
 @[default_target] lean_lib Loops
@@ -126,6 +129,7 @@ package «tests» {}
 @[default_target] lean_lib RoundtripLib
 @[default_target] lean_lib RoundtripUser
 @[default_target] lean_lib RustBorrowCheckIssues
+@[default_target] lean_lib SamePredicateAssocTypes
 @[default_target] lean_lib Scalars
 @[default_target] lean_lib SliceMethods
 @[default_target] lean_lib Slices
