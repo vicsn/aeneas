@@ -2,6 +2,7 @@
 module
 public import Aeneas.Std.SliceIter
 public import Aeneas.Std.Alloc.Vec.IntoIter
+public import Aeneas.Std.Array.IntoIter
 public section
 
 namespace Aeneas.Std
@@ -92,6 +93,30 @@ theorem sliceIter {T : Type u} (it : core.slice.iter.Iter T) :
       split
       · rfl
       · scalar_tac
+    · exact ih { it with i := it.i + 1 } (by simp only; omega)
+
+/-- The iterator of an array by value yields its remaining elements. -/
+theorem arrayIntoIter {T : Type u} {N : Usize} (it : core.array.iter.IntoIter T N) :
+    Yields (core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator T N) it
+      (it.data.val.drop it.i) := by
+  generalize hn : it.data.val.length - it.i = n
+  induction n generalizing it with
+  | zero =>
+    have hle : it.data.val.length ≤ it.i := by omega
+    rw [List.drop_eq_nil_of_le hle]
+    apply Yields.nil it it
+    simp only [core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator.next]
+    split
+    · omega
+    · rfl
+  | succ n ih =>
+    have hlt : it.i < it.data.val.length := by omega
+    rw [List.drop_eq_getElem_cons hlt]
+    apply Yields.cons it { it with i := it.i + 1 }
+    · simp only [core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator.next]
+      split
+      · rfl
+      · omega
     · exact ih { it with i := it.i + 1 } (by simp only; omega)
 
 /-- The iterator of a `Vec` yields its elements. -/
@@ -228,6 +253,21 @@ theorem core.iter.traits.iterator.Iterator.collect.default.slice_into_iter_take.
   intro v hv
   simp only [List.drop_zero] at hv
   rw [hv, List.take_of_length_le (by simpa using hn)]
+
+/-- `collect` into a `Vec` of `Take` over the iterator of an array by value: the first `n`
+    remaining elements. -/
+@[step]
+theorem core.iter.traits.iterator.Iterator.collect.default.take_array_into_iter.spec
+    {T : Type} {N : Usize} (t : core.iter.adapters.take.Take (core.array.iter.IntoIter T N)) :
+    Iterator.collect.default
+      (IteratorTake (core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator T N))
+      (core.iter.traits.collect.FromIteratorVec T) t
+    ⦃ v => v.val = (t.iter.data.val.drop t.iter.i).take t.n.val ⦄ := by
+  have h := (Iterator.Yields.arrayIntoIter t.iter).take t.n
+  exact h.collect (by
+    simp only [List.length_take, List.length_drop, Array.property]
+    have := N.hBounds
+    scalar_tac)
 
 /-! ## `extend` with the iterators of vectors -/
 
