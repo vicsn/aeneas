@@ -157,6 +157,43 @@ theorem core.bool.Bool.then.spec {T F : Type _}
     intro value h
     simp [h]
 
+/-- Model of `Option::map_or` (<https://doc.rust-lang.org/std/option/enum.Option.html#method.map_or>):
+    `default` on `none`, and the result of `fnOnce` on the payload of `some`. -/
+@[expose, rust_fun "core::option::{core::option::Option<@T>}::map_or"]
+def core.option.Option.map_or
+  {T U F : Type _} (fnOnce : core.ops.function.FnOnce F T U)
+  (x : Option T) (default : U) (f : F) : Result U :=
+  match x with
+  | some value => fnOnce.call_once f value
+  | none => ok default
+
+@[simp]
+theorem core.option.Option.map_or_some
+  {T U F : Type _} (fnOnce : core.ops.function.FnOnce F T U) (value : T) (default : U) (f : F) :
+  core.option.Option.map_or fnOnce (some value) default f = fnOnce.call_once f value := rfl
+
+@[simp]
+theorem core.option.Option.map_or_none
+  {T U F : Type _} (fnOnce : core.ops.function.FnOnce F T U) (default : U) (f : F) :
+  core.option.Option.map_or fnOnce (none : Option T) default f = ok default := rfl
+
+/-- Step spec for `Option::map_or`: `post` is the postcondition of the closure, which `step` can
+    infer with `+inferPost`. -/
+@[step]
+theorem core.option.Option.map_or.spec {T U F : Type _}
+  (fnOnce : core.ops.function.FnOnce F T U) (x : Option T) (default : U) (f : F)
+  {post : T → U → Prop}
+  (hf : ∀ value, x = some value → fnOnce.call_once f value ⦃ post value ⦄) :
+  core.option.Option.map_or fnOnce x default f ⦃ y =>
+    match x with
+    | none => y = default
+    | some value => post value y ⦄ := by
+  cases x with
+  | none => simp [core.option.Option.map_or]
+  | some value =>
+    simp only [core.option.Option.map_or]
+    exact hf value rfl
+
 /-- Model of `Try::branch` for `Option<T>`, which the `?` operator calls
     (<https://doc.rust-lang.org/std/ops/trait.Try.html#tymethod.branch>): `Some v` continues with
     `v`, and `None` breaks with the residual `None`. -/
