@@ -110,4 +110,27 @@ theorem core.result.Result.unwrap_or_ok {T E : Type _} (value default : T) :
 theorem core.result.Result.unwrap_or_err {T E : Type _} (error : E) (default : T) :
   core.result.Result.unwrap_or (.Err error : core.result.Result T E) default = default := rfl
 
+/-- Model of `Result::ok` (<https://doc.rust-lang.org/std/result/enum.Result.html#method.ok>):
+    `Some` of the value of `Ok`, and `None` on `Err`. -/
+@[expose, rust_fun "core::result::{core::result::Result<@T, @E>}::ok"]
+def core.result.Result.ok {T E : Type _} (x : core.result.Result T E) : Std.Result (Option T) :=
+  match x with
+  | .Ok value => .ok (some value)
+  | .Err _ => .ok none
+
+@[simp]
+theorem core.result.Result.ok_Ok {T E : Type _} (value : T) :
+    core.result.Result.ok (.Ok value : core.result.Result T E) = .ok (some value) := rfl
+
+@[simp]
+theorem core.result.Result.ok_Err {T E : Type _} (error : E) :
+    core.result.Result.ok (.Err error : core.result.Result T E) = .ok none := rfl
+
+@[step]
+theorem core.result.Result.ok.spec {T E : Type _} (x : core.result.Result T E) :
+    core.result.Result.ok x ⦃ o => match x with
+      | .Ok value => o = some value
+      | .Err _ => o = none ⦄ := by
+  cases x <;> simp [WP.spec_ok]
+
 end Aeneas.Std
