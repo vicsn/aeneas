@@ -489,4 +489,25 @@ def Array.Insts.CoreConvertAsMutSlice (T : Type _) (N : Std.Usize) :
   as_mut := Array.Insts.CoreConvertAsMutSlice.as_mut
 }
 
+/-- Model of `AsRef<[T]>` for `[T]`
+    (<https://doc.rust-lang.org/std/primitive.slice.html#impl-AsRef%3C%5BT%5D%3E-for-%5BT%5D>): the
+    slice itself. -/
+@[expose, rust_fun "core::convert::{core::convert::AsRef<[@T], [@T]>}::as_ref"]
+def Slice.Insts.CoreConvertAsRefSlice.as_ref {T : Type _} (s : Slice T) : Result (Slice T) :=
+  ok s
+
+@[expose, reducible, rust_trait_impl "core::convert::AsRef<[@T], [@T]>"]
+def Slice.Insts.CoreConvertAsRefSlice (T : Type _) : core.convert.AsRef (Slice T) (Slice T) := {
+  as_ref := Slice.Insts.CoreConvertAsRefSlice.as_ref
+}
+
+@[simp]
+theorem Slice.Insts.CoreConvertAsRefSlice.as_ref_eq {T : Type _} (s : Slice T) :
+    Slice.Insts.CoreConvertAsRefSlice.as_ref s = ok s := rfl
+
+@[step]
+theorem Slice.Insts.CoreConvertAsRefSlice.as_ref.spec {T : Type _} (s : Slice T) :
+    Slice.Insts.CoreConvertAsRefSlice.as_ref s ⦃ s' => s' = s ⦄ := by
+  simp [WP.spec_ok]
+
 end Aeneas.Std

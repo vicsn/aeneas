@@ -187,4 +187,29 @@ theorem
     obtain ⟨ v, hfrom ⟩ := hfrom
     simp [from_residual, hfrom]
 
+/-- Model of `AsRef<U>` for `&T`
+    (<https://doc.rust-lang.org/std/convert/trait.AsRef.html#impl-AsRef%3CU%3E-for-%26T>): as in Rust,
+    the `as_ref` of `T`. -/
+@[expose, rust_fun "core::convert::{core::convert::AsRef<&'0 @T, @U>}::as_ref"]
+def Shared0T.Insts.CoreConvertAsRef.as_ref {T : Type _} {U : Type _}
+    (AsRefInst : core.convert.AsRef T U) (x : T) : Result U :=
+  AsRefInst.as_ref x
+
+@[expose, reducible, rust_trait_impl "core::convert::AsRef<&'0 @T, @U>"]
+def Shared0T.Insts.CoreConvertAsRef {T : Type _} {U : Type _}
+    (AsRefInst : core.convert.AsRef T U) : core.convert.AsRef T U := {
+  as_ref := Shared0T.Insts.CoreConvertAsRef.as_ref AsRefInst
+}
+
+/-- The instance of `&T` is the instance of `T`. -/
+@[simp]
+theorem Shared0T.Insts.CoreConvertAsRef_eq {T : Type _} {U : Type _}
+    (AsRefInst : core.convert.AsRef T U) : Shared0T.Insts.CoreConvertAsRef AsRefInst = AsRefInst :=
+  rfl
+
+@[simp]
+theorem Shared0T.Insts.CoreConvertAsRef.as_ref_eq {T : Type _} {U : Type _}
+    (AsRefInst : core.convert.AsRef T U) (x : T) :
+    Shared0T.Insts.CoreConvertAsRef.as_ref AsRefInst x = AsRefInst.as_ref x := rfl
+
 end Aeneas.Std
