@@ -547,4 +547,57 @@ theorem iter.IterMut.loop_updateBody.spec {T : Type _} [Inhabited T]
 
 end core.slice
 
+/-! ## `slice::iter`, `Iterator::next` and `ExactSizeIterator::len` on slice iterators -/
+
+@[step]
+theorem core.slice.Slice.iter.spec {T : Type _} (s : Slice T) :
+    core.slice.Slice.iter s ⦃ it => it.slice = s ∧ it.i = 0 ⦄ := by
+  simp [core.slice.Slice.iter, spec_ok]
+
+/-- `next` on a slice iterator: the item at index `i`, if any. -/
+@[step]
+theorem core.slice.iter.IteratorSliceIter.next.spec {T : Type _} (it : core.slice.iter.Iter T) :
+    core.slice.iter.IteratorSliceIter.next it
+    ⦃ r => r.1 = it.slice.val[it.i]? ∧ r.2.slice = it.slice ∧
+      r.2.i = if it.i < it.slice.length then it.i + 1 else it.i ⦄ := by
+  unfold core.slice.iter.IteratorSliceIter.next
+  by_cases h : it.i < it.slice.len.val
+  · simp only [h, ↓reduceDIte, spec_ok, true_and]
+    refine ⟨?_, by scalar_tac⟩
+    rw [List.getElem?_eq_getElem (show it.i < it.slice.val.length by scalar_tac)]
+    rfl
+  · simp only [h, ↓reduceDIte, spec_ok, true_and]
+    refine ⟨?_, by simp only [show ¬ it.i < it.slice.length by scalar_tac, ↓reduceIte]⟩
+    rw [List.getElem?_eq_none (by scalar_tac)]
+
+/-- Model of `ExactSizeIterator::len` on `slice::Iter`
+    (<https://doc.rust-lang.org/std/iter/trait.ExactSizeIterator.html#method.len>): the number of
+    remaining items. -/
+@[rust_fun
+  "core::slice::iter::{core::iter::traits::exact_size::ExactSizeIterator<core::slice::iter::Iter<'0, @T>, &'_ @T>}::len"]
+def core.slice.iter.Iter.Insts.CoreIterTraitsExact_sizeExactSizeIteratorSharedT.len {T : Type _}
+    (it : core.slice.iter.Iter T) : Result Usize :=
+  ok (Usize.ofNatCore (it.slice.length - it.i) (by scalar_tac))
+
+@[step]
+theorem core.slice.iter.Iter.Insts.CoreIterTraitsExact_sizeExactSizeIteratorSharedT.len.spec
+    {T : Type _} (it : core.slice.iter.Iter T) :
+    core.slice.iter.Iter.Insts.CoreIterTraitsExact_sizeExactSizeIteratorSharedT.len it
+    ⦃ n => n.val = it.slice.length - it.i ⦄ := by
+  simp [core.slice.iter.Iter.Insts.CoreIterTraitsExact_sizeExactSizeIteratorSharedT.len, spec_ok]
+
+@[reducible, rust_trait_impl
+  "core::iter::traits::exact_size::ExactSizeIterator<core::slice::iter::Iter<'0, @T>, &'_ @T>"]
+def core.slice.iter.Iter.Insts.CoreIterTraitsExact_sizeExactSizeIteratorSharedT (T : Type _) :
+    core.iter.traits.exact_size.ExactSizeIterator (core.slice.iter.Iter T) T := {
+  iteratorInst := core.iter.traits.iterator.IteratorSliceIter T
+  len := core.slice.iter.Iter.Insts.CoreIterTraitsExact_sizeExactSizeIteratorSharedT.len
+}
+
+#guard (do
+  let it ← core.slice.Slice.iter (Slice.from [1, 2, 3] (by scalar_tac))
+  let (_, it) ← core.slice.iter.IteratorSliceIter.next it
+  let n ← core.slice.iter.Iter.Insts.CoreIterTraitsExact_sizeExactSizeIteratorSharedT.len it
+  ok n.val).reducesTo 2
+
 end Aeneas.Std
