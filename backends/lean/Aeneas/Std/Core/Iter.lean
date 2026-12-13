@@ -231,6 +231,7 @@ structure core.iter.traits.double_ended.DoubleEndedIterator (Self : Type _) (Ite
   (parentClauses := ["iteratorInst"])]
 structure core.iter.traits.exact_size.ExactSizeIterator (Self : Type _) (Item : Type _) where
   iteratorInst : core.iter.traits.iterator.Iterator Self Item
+  len : Self → Result Usize
 
 -- ============================================================================
 -- Generic Step operations for UScalar types
