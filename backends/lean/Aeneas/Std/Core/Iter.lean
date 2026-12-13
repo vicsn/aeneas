@@ -1002,3 +1002,94 @@ def core.ops.range.RangeInclusive.Insts.CoreIterTraitsDoubleEndedIterator.next_b
 structure core.iter.adapters.map.Map (I : Type u) (F : Type v) where
   iter : I
   f : F
+
+/-- Model of `Iterator::map` (<https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.map>):
+    the `Map` adapter of the iterator and the closure. -/
+@[trait_default, rust_fun "core::iter::traits::iterator::Iterator::map"]
+def core.iter.traits.iterator.Iterator.map.default
+  {Self B F Item : Type _}
+  (_IteratorInst : core.iter.traits.iterator.Iterator Self Item)
+  (_FnMutInst : core.ops.function.FnMut F Item B) :
+  Self → F → Result (core.iter.adapters.map.Map Self F) :=
+  fun self f => ok ⟨self, f⟩
+
+@[simp]
+theorem core.iter.traits.iterator.Iterator.map.default_eq
+    {Self B F Item : Type _}
+    (IteratorInst : core.iter.traits.iterator.Iterator Self Item)
+    (FnMutInst : core.ops.function.FnMut F Item B) (self : Self) (f : F) :
+    core.iter.traits.iterator.Iterator.map.default IteratorInst FnMutInst self f = ok ⟨self, f⟩ :=
+  rfl
+
+@[step]
+theorem core.iter.traits.iterator.Iterator.map.default.spec
+    {Self B F Item : Type _}
+    (IteratorInst : core.iter.traits.iterator.Iterator Self Item)
+    (FnMutInst : core.ops.function.FnMut F Item B) (self : Self) (f : F) :
+    core.iter.traits.iterator.Iterator.map.default IteratorInst FnMutInst self f
+    ⦃ m => m.iter = self ∧ m.f = f ⦄ := by
+  simp [WP.spec_ok]
+
+/-- Model of `Iterator::next` on `Map<I, F>`
+    (<https://doc.rust-lang.org/std/iter/struct.Map.html>): as in Rust
+    (`self.iter.next().map(&mut self.f)`), the `next` of the inner iterator, then, on an item, a
+    call of the closure, whose new state the adapter keeps. -/
+@[rust_fun
+  "core::iter::adapters::map::{core::iter::traits::iterator::Iterator<core::iter::adapters::map::Map<@I, @F>, @B>}::next"]
+def core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator.next
+  {B I F Item : Type _}
+  (IterInst : core.iter.traits.iterator.Iterator I Item)
+  (FnMutInst : core.ops.function.FnMut F Item B)
+  (self : core.iter.adapters.map.Map I F) :
+  Result ((Option B) × core.iter.adapters.map.Map I F) := do
+  let (o, it) ← IterInst.next self.iter
+  match o with
+  | none => ok (none, ⟨it, self.f⟩)
+  | some x => do
+    let (b, f) ← FnMutInst.call_mut self.f x
+    ok (some b, ⟨it, f⟩)
+
+@[reducible, rust_trait_impl
+  "core::iter::traits::iterator::Iterator<core::iter::adapters::map::Map<@I, @F>, @B>"]
+impl_def core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator
+    {B I F Item : Type _}
+    (IterInst : core.iter.traits.iterator.Iterator I Item)
+    (FnMutInst : core.ops.function.FnMut F Item B) :
+    core.iter.traits.iterator.Iterator (core.iter.adapters.map.Map I F) B := {
+  next := core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator.next IterInst FnMutInst
+  step_by := core.iter.traits.iterator.Iterator.step_by.trait_default
+    (core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator IterInst FnMutInst)
+  enumerate := core.iter.traits.iterator.Iterator.enumerate.trait_default
+    (core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator IterInst FnMutInst)
+  take := core.iter.traits.iterator.Iterator.take.trait_default
+    (core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator IterInst FnMutInst)
+}
+
+/-- A `Map` step over any iterator: `nextPost` describes the `next` of the inner iterator, and
+    `fPost x` the call of the closure on an item `x`. -/
+theorem core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator.next.spec
+    {B I F Item : Type _}
+    (IterInst : core.iter.traits.iterator.Iterator I Item)
+    (FnMutInst : core.ops.function.FnMut F Item B)
+    (m : core.iter.adapters.map.Map I F)
+    (nextPost : Option Item × I → Prop) (fPost : Item → B × F → Prop)
+    (hnext : IterInst.next m.iter ⦃ nextPost ⦄)
+    (hf : ∀ x it, nextPost (some x, it) → FnMutInst.call_mut m.f x ⦃ fPost x ⦄) :
+    core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator.next IterInst FnMutInst m
+    ⦃ r => ∃ o it, nextPost (o, it) ∧
+      match o with
+      | none => r = (none, ⟨it, m.f⟩)
+      | some x => ∃ b f, fPost x (b, f) ∧ r = (some b, ⟨it, f⟩) ⦄ := by
+  unfold core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator.next
+  apply WP.spec_bind hnext
+  intro ⟨o, it⟩ ho
+  cases o with
+  | none =>
+    simp only [uncurry_apply_pair, WP.spec_ok]
+    exact ⟨none, it, ho, rfl⟩
+  | some x =>
+    simp only [uncurry_apply_pair]
+    apply WP.spec_bind (hf x it ho)
+    intro ⟨b, f⟩ hbf
+    simp only [uncurry_apply_pair, WP.spec_ok]
+    exact ⟨some x, it, ho, b, f, hbf, rfl⟩
