@@ -2,6 +2,7 @@ module
 public import Aeneas.Std.Alloc
 public import Aeneas.Std.Array
 public import Aeneas.Std.Core
+public import Aeneas.Std.IterCollect
 public import Aeneas.Std.Primitives
 public import Aeneas.Std.PrimitivesLemmas
 public import Aeneas.Std.RawPtr
@@ -9,6 +10,8 @@ public import Aeneas.Std.Scalar
 public import Aeneas.Std.Slice
 public import Aeneas.Std.SliceDef
 public import Aeneas.Std.SliceIter
+public import Aeneas.Std.SliceSearch
+public import Aeneas.Std.SliceSort
 public import Aeneas.Std.Std
 public import Aeneas.Std.String
 public import Aeneas.Std.StringDef

@@ -8,6 +8,7 @@ public import Aeneas.Std.Scalar.CloneCopy
 public import Aeneas.Std.Scalar.EqOrd
 public import Aeneas.Std.Scalar.CheckedOps
 public import Aeneas.Std.Core.Core
+public import Aeneas.Std.Core.Ops
 -- Generic models below bind values of different universes: they need the
 -- universe-heterogeneous `do` elaborator. Note that this changes the `do` of every module
 -- importing this one: their `do` blocks elaborate to `Std.bind` (simp with `bind_ok`, ...)
@@ -898,3 +899,302 @@ def core.ops.range.RangeInclusive.Insts.CoreIterTraitsDoubleEndedIterator.next_b
 structure core.iter.adapters.map.Map (I : Type u) (F : Type v) where
   iter : I
   f : F
+
+/-- Model of `Iterator::map` (<https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.map>):
+    the `Map` adapter of the iterator and the closure. -/
+@[trait_default, rust_fun "core::iter::traits::iterator::Iterator::map"]
+def core.iter.traits.iterator.Iterator.map.default
+  {Self B F Item : Type _}
+  (_IteratorInst : core.iter.traits.iterator.Iterator Self Item)
+  (_FnMutInst : core.ops.function.FnMut F Item B) :
+  Self → F → RustM (core.iter.adapters.map.Map Self F) :=
+  fun self f => ok ⟨self, f⟩
+
+@[simp]
+theorem core.iter.traits.iterator.Iterator.map.default_eq
+    {Self B F Item : Type _}
+    (IteratorInst : core.iter.traits.iterator.Iterator Self Item)
+    (FnMutInst : core.ops.function.FnMut F Item B) (self : Self) (f : F) :
+    core.iter.traits.iterator.Iterator.map.default IteratorInst FnMutInst self f = ok ⟨self, f⟩ :=
+  rfl
+
+@[step]
+theorem core.iter.traits.iterator.Iterator.map.default.spec
+    {Self B F Item : Type _}
+    (IteratorInst : core.iter.traits.iterator.Iterator Self Item)
+    (FnMutInst : core.ops.function.FnMut F Item B) (self : Self) (f : F) :
+    core.iter.traits.iterator.Iterator.map.default IteratorInst FnMutInst self f
+    ⦃ m => m.iter = self ∧ m.f = f ⦄ := by
+  simp [WP.spec_ok]
+
+/-- Model of `Iterator::next` on `Map<I, F>`
+    (<https://doc.rust-lang.org/std/iter/struct.Map.html>): as in Rust
+    (`self.iter.next().map(&mut self.f)`), the `next` of the inner iterator, then, on an item, a
+    call of the closure, whose new state the adapter keeps. -/
+@[rust_fun
+  "core::iter::adapters::map::{core::iter::traits::iterator::Iterator<core::iter::adapters::map::Map<@I, @F>, @B>}::next"]
+def core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator.next
+  {B I F Item : Type _}
+  (IterInst : core.iter.traits.iterator.Iterator I Item)
+  (FnMutInst : core.ops.function.FnMut F Item B)
+  (self : core.iter.adapters.map.Map I F) :
+  RustM ((Option B) × core.iter.adapters.map.Map I F) := do
+  let (o, it) ← IterInst.next self.iter
+  match o with
+  | none => ok (none, ⟨it, self.f⟩)
+  | some x => do
+    let (b, f) ← FnMutInst.call_mut self.f x
+    ok (some b, ⟨it, f⟩)
+
+@[reducible, rust_trait_impl
+  "core::iter::traits::iterator::Iterator<core::iter::adapters::map::Map<@I, @F>, @B>"]
+impl_def core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator
+    {B I F Item : Type _}
+    (IterInst : core.iter.traits.iterator.Iterator I Item)
+    (FnMutInst : core.ops.function.FnMut F Item B) :
+    core.iter.traits.iterator.Iterator (core.iter.adapters.map.Map I F) B := {
+  next := core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator.next IterInst FnMutInst
+  step_by := core.iter.traits.iterator.Iterator.step_by.trait_default
+    (core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator IterInst FnMutInst)
+  enumerate := core.iter.traits.iterator.Iterator.enumerate.trait_default
+    (core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator IterInst FnMutInst)
+  take := core.iter.traits.iterator.Iterator.take.trait_default
+    (core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator IterInst FnMutInst)
+}
+
+/-- A `Map` step over any iterator: `nextPost` describes the `next` of the inner iterator, and
+    `fPost x` the call of the closure on an item `x`. -/
+theorem core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator.next.spec
+    {B I F Item : Type _}
+    (IterInst : core.iter.traits.iterator.Iterator I Item)
+    (FnMutInst : core.ops.function.FnMut F Item B)
+    (m : core.iter.adapters.map.Map I F)
+    (nextPost : Option Item × I → Prop) (fPost : Item → B × F → Prop)
+    (hnext : IterInst.next m.iter ⦃ nextPost ⦄)
+    (hf : ∀ x it, nextPost (some x, it) → FnMutInst.call_mut m.f x ⦃ fPost x ⦄) :
+    core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator.next IterInst FnMutInst m
+    ⦃ r => ∃ o it, nextPost (o, it) ∧
+      match o with
+      | none => r = (none, ⟨it, m.f⟩)
+      | some x => ∃ b f, fPost x (b, f) ∧ r = (some b, ⟨it, f⟩) ⦄ := by
+  unfold core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator.next
+  apply WP.spec_bind hnext
+  intro ⟨o, it⟩ ho
+  cases o with
+  | none =>
+    simp only [uncurry_apply_pair, WP.spec_ok]
+    exact ⟨none, it, ho, rfl⟩
+  | some x =>
+    simp only [uncurry_apply_pair]
+    apply WP.spec_bind (hf x it ho)
+    intro ⟨b, f⟩ hbf
+    simp only [uncurry_apply_pair, WP.spec_ok]
+    exact ⟨some x, it, ho, b, f, hbf, rfl⟩
+
+-- ============================================================================
+-- `iter::empty`
+-- ============================================================================
+
+/-- Model of `iter::Empty<T>` (<https://doc.rust-lang.org/std/iter/struct.Empty.html>): an
+    iterator which yields nothing. It holds no data. -/
+@[rust_type "core::iter::sources::empty::Empty" (body := .opaque)]
+structure core.iter.sources.empty.Empty (T : Type u) : Type where
+  mk ::
+
+/-- Model of `iter::empty` (<https://doc.rust-lang.org/std/iter/fn.empty.html>). -/
+@[rust_fun "core::iter::sources::empty::empty"]
+def core.iter.sources.empty.empty (T : Type _) : RustM (core.iter.sources.empty.Empty T) :=
+  ok ⟨⟩
+
+/-- Model of `Iterator::next` on `Empty<T>`: `None`. -/
+@[rust_fun
+  "core::iter::sources::empty::{core::iter::traits::iterator::Iterator<core::iter::sources::empty::Empty<@T>, @T>}::next"]
+def core.iter.sources.empty.Empty.Insts.CoreIterTraitsIteratorIterator.next {T : Type _}
+    (self : core.iter.sources.empty.Empty T) :
+    RustM ((Option T) × core.iter.sources.empty.Empty T) :=
+  ok (none, self)
+
+/-- Model of `DoubleEndedIterator::next_back` on `Empty<T>`: `None`. -/
+@[rust_fun
+  "core::iter::sources::empty::{core::iter::traits::double_ended::DoubleEndedIterator<core::iter::sources::empty::Empty<@T>, @T>}::next_back"]
+def core.iter.sources.empty.Empty.Insts.CoreIterTraitsDouble_endedDoubleEndedIterator.next_back
+    {T : Type _} (self : core.iter.sources.empty.Empty T) :
+    RustM ((Option T) × core.iter.sources.empty.Empty T) :=
+  ok (none, self)
+
+/-- Model of `ExactSizeIterator::len` on `Empty<T>`: `0`. -/
+@[rust_fun
+  "core::iter::sources::empty::{core::iter::traits::exact_size::ExactSizeIterator<core::iter::sources::empty::Empty<@T>, @T>}::len"]
+def core.iter.sources.empty.Empty.Insts.CoreIterTraitsExact_sizeExactSizeIterator.len
+    {T : Type _} (_self : core.iter.sources.empty.Empty T) : RustM Usize :=
+  ok 0#usize
+
+@[reducible, rust_trait_impl
+  "core::iter::traits::iterator::Iterator<core::iter::sources::empty::Empty<@T>, @T>"]
+impl_def core.iter.sources.empty.Empty.Insts.CoreIterTraitsIteratorIterator (T : Type _) :
+    core.iter.traits.iterator.Iterator (core.iter.sources.empty.Empty T) T := {
+  next := core.iter.sources.empty.Empty.Insts.CoreIterTraitsIteratorIterator.next
+  step_by := core.iter.traits.iterator.Iterator.step_by.trait_default
+    (core.iter.sources.empty.Empty.Insts.CoreIterTraitsIteratorIterator T)
+  enumerate := core.iter.traits.iterator.Iterator.enumerate.trait_default
+    (core.iter.sources.empty.Empty.Insts.CoreIterTraitsIteratorIterator T)
+  take := core.iter.traits.iterator.Iterator.take.trait_default
+    (core.iter.sources.empty.Empty.Insts.CoreIterTraitsIteratorIterator T)
+}
+
+@[reducible, rust_trait_impl
+  "core::iter::traits::double_ended::DoubleEndedIterator<core::iter::sources::empty::Empty<@T>, @T>"]
+def core.iter.sources.empty.Empty.Insts.CoreIterTraitsDouble_endedDoubleEndedIterator
+    (T : Type _) :
+    core.iter.traits.double_ended.DoubleEndedIterator (core.iter.sources.empty.Empty T) T := {
+  iteratorInst := core.iter.sources.empty.Empty.Insts.CoreIterTraitsIteratorIterator T
+  next_back :=
+    core.iter.sources.empty.Empty.Insts.CoreIterTraitsDouble_endedDoubleEndedIterator.next_back
+}
+
+@[reducible, rust_trait_impl
+  "core::iter::traits::exact_size::ExactSizeIterator<core::iter::sources::empty::Empty<@T>, @T>"]
+def core.iter.sources.empty.Empty.Insts.CoreIterTraitsExact_sizeExactSizeIterator (T : Type _) :
+    core.iter.traits.exact_size.ExactSizeIterator (core.iter.sources.empty.Empty T) T := {
+  iteratorInst := core.iter.sources.empty.Empty.Insts.CoreIterTraitsIteratorIterator T
+  len := core.iter.sources.empty.Empty.Insts.CoreIterTraitsExact_sizeExactSizeIterator.len
+}
+
+@[step]
+theorem core.iter.sources.empty.empty.spec (T : Type _) :
+    core.iter.sources.empty.empty T ⦃ _ => True ⦄ := by
+  simp [core.iter.sources.empty.empty, WP.spec_ok]
+
+@[simp]
+theorem core.iter.sources.empty.Empty.Insts.CoreIterTraitsIteratorIterator.next_eq {T : Type _}
+    (self : core.iter.sources.empty.Empty T) :
+    core.iter.sources.empty.Empty.Insts.CoreIterTraitsIteratorIterator.next self =
+      ok (none, self) := rfl
+
+@[simp]
+theorem
+    core.iter.sources.empty.Empty.Insts.CoreIterTraitsDouble_endedDoubleEndedIterator.next_back_eq
+    {T : Type _} (self : core.iter.sources.empty.Empty T) :
+    core.iter.sources.empty.Empty.Insts.CoreIterTraitsDouble_endedDoubleEndedIterator.next_back
+      self = ok (none, self) := rfl
+
+@[simp]
+theorem core.iter.sources.empty.Empty.Insts.CoreIterTraitsExact_sizeExactSizeIterator.len_eq
+    {T : Type _} (self : core.iter.sources.empty.Empty T) :
+    core.iter.sources.empty.Empty.Insts.CoreIterTraitsExact_sizeExactSizeIterator.len self =
+      ok 0#usize := rfl
+
+@[step]
+theorem core.iter.sources.empty.Empty.Insts.CoreIterTraitsIteratorIterator.next.spec {T : Type _}
+    (self : core.iter.sources.empty.Empty T) :
+    core.iter.sources.empty.Empty.Insts.CoreIterTraitsIteratorIterator.next self
+    ⦃ r => r.1 = none ⦄ := by
+  simp [WP.spec_ok]
+
+@[step]
+theorem
+    core.iter.sources.empty.Empty.Insts.CoreIterTraitsDouble_endedDoubleEndedIterator.next_back.spec
+    {T : Type _} (self : core.iter.sources.empty.Empty T) :
+    core.iter.sources.empty.Empty.Insts.CoreIterTraitsDouble_endedDoubleEndedIterator.next_back self
+    ⦃ r => r.1 = none ⦄ := by
+  simp [WP.spec_ok]
+
+@[step]
+theorem core.iter.sources.empty.Empty.Insts.CoreIterTraitsExact_sizeExactSizeIterator.len.spec
+    {T : Type _} (self : core.iter.sources.empty.Empty T) :
+    core.iter.sources.empty.Empty.Insts.CoreIterTraitsExact_sizeExactSizeIterator.len self
+    ⦃ n => n.val = 0 ⦄ := by
+  simp [WP.spec_ok]
+
+-- ============================================================================
+-- `Iterator::copied` and `Iterator::reduce`
+-- ============================================================================
+
+/-- Model of `iter::Copied<I>` (<https://doc.rust-lang.org/std/iter/struct.Copied.html>): the
+    inner iterator. -/
+@[rust_type "core::iter::adapters::copied::Copied"]
+structure core.iter.adapters.copied.Copied (I : Type u) where
+  it : I
+
+/-- Model of `Iterator::copied` (<https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.copied>):
+    the `Copied` adapter of the iterator. -/
+@[trait_default, rust_fun "core::iter::traits::iterator::Iterator::copied"]
+def core.iter.traits.iterator.Iterator.copied.default {Self T : Type _}
+    (_IteratorInst : core.iter.traits.iterator.Iterator Self T)
+    (_CopyInst : core.marker.Copy T)
+    (_IteratorInst1 : core.iter.traits.iterator.Iterator Self T) :
+    Self → RustM (core.iter.adapters.copied.Copied Self) :=
+  fun self => ok ⟨self⟩
+
+/-- Model of `Iterator::next` on `Copied<I>`: the `next` of the inner iterator. Copying a value is
+    the identity in the model. -/
+@[rust_fun
+  "core::iter::adapters::copied::{core::iter::traits::iterator::Iterator<core::iter::adapters::copied::Copied<@I>, @T>}::next"]
+def core.iter.adapters.copied.Copied.Insts.CoreIterTraitsIteratorIterator.next {I T : Type _}
+    (IterInst : core.iter.traits.iterator.Iterator I T) (_CopyInst : core.marker.Copy T)
+    (self : core.iter.adapters.copied.Copied I) :
+    RustM ((Option T) × core.iter.adapters.copied.Copied I) := do
+  let (o, it) ← IterInst.next self.it
+  ok (o, ⟨it⟩)
+
+@[reducible, rust_trait_impl
+  "core::iter::traits::iterator::Iterator<core::iter::adapters::copied::Copied<@I>, @T>"]
+impl_def core.iter.adapters.copied.Copied.Insts.CoreIterTraitsIteratorIterator {I T : Type _}
+    (IterInst : core.iter.traits.iterator.Iterator I T) (CopyInst : core.marker.Copy T) :
+    core.iter.traits.iterator.Iterator (core.iter.adapters.copied.Copied I) T := {
+  next := core.iter.adapters.copied.Copied.Insts.CoreIterTraitsIteratorIterator.next IterInst
+    CopyInst
+  step_by := core.iter.traits.iterator.Iterator.step_by.trait_default
+    (core.iter.adapters.copied.Copied.Insts.CoreIterTraitsIteratorIterator IterInst CopyInst)
+  enumerate := core.iter.traits.iterator.Iterator.enumerate.trait_default
+    (core.iter.adapters.copied.Copied.Insts.CoreIterTraitsIteratorIterator IterInst CopyInst)
+  take := core.iter.traits.iterator.Iterator.take.trait_default
+    (core.iter.adapters.copied.Copied.Insts.CoreIterTraitsIteratorIterator IterInst CopyInst)
+}
+
+@[simp]
+theorem core.iter.traits.iterator.Iterator.copied.default_eq {Self T : Type _}
+    (IteratorInst : core.iter.traits.iterator.Iterator Self T) (CopyInst : core.marker.Copy T)
+    (IteratorInst1 : core.iter.traits.iterator.Iterator Self T) (self : Self) :
+    core.iter.traits.iterator.Iterator.copied.default IteratorInst CopyInst IteratorInst1 self =
+      ok ⟨self⟩ := rfl
+
+@[step]
+theorem core.iter.traits.iterator.Iterator.copied.default.spec {Self T : Type _}
+    (IteratorInst : core.iter.traits.iterator.Iterator Self T) (CopyInst : core.marker.Copy T)
+    (IteratorInst1 : core.iter.traits.iterator.Iterator Self T) (self : Self) :
+    core.iter.traits.iterator.Iterator.copied.default IteratorInst CopyInst IteratorInst1 self
+    ⦃ c => c.it = self ⦄ := by
+  simp [WP.spec_ok]
+
+/-- The loop of the default method `Iterator::fold`: calls the closure on the accumulator and each
+    item, until `next` returns `None`. -/
+def core.iter.traits.iterator.Iterator.fold_loop {Self Item B F : Type _}
+    (IteratorInst : core.iter.traits.iterator.Iterator Self Item)
+    (FnMutInst : core.ops.function.FnMut F (B × Item) B)
+    (self : Self) (acc : B) (f : F) : RustM B := do
+  let (o, self) ← IteratorInst.next self
+  match o with
+  | none => ok acc
+  | some x => do
+    let (acc, f) ← FnMutInst.call_mut f (acc, x)
+    core.iter.traits.iterator.Iterator.fold_loop IteratorInst FnMutInst self acc f
+partial_fixpoint
+
+/-- Model of `Iterator::reduce` (<https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.reduce>):
+    as in Rust (`let first = self.next()?; Some(self.fold(first, f))`), `None` for an empty
+    iterator, and otherwise the fold of the other items with the first as initial value. The model
+    folds with `next`, as the default method `fold` does: adapters which override `fold` call
+    the closure on the same items in the same order. -/
+@[trait_default, rust_fun "core::iter::traits::iterator::Iterator::reduce"]
+def core.iter.traits.iterator.Iterator.reduce.default {Self F Item : Type _}
+    (IteratorInst : core.iter.traits.iterator.Iterator Self Item)
+    (FnMutInst : core.ops.function.FnMut F (Item × Item) Item) :
+    Self → F → RustM (Option Item) :=
+  fun self f => do
+    let (o, self) ← IteratorInst.next self
+    match o with
+    | none => ok none
+    | some first => do
+      let acc ← core.iter.traits.iterator.Iterator.fold_loop IteratorInst FnMutInst self first f
+      ok (some acc)

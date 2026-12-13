@@ -50,6 +50,7 @@ def core.iter.traits.collect.IntoIteratorVec (T : Type _) :
 }
 
 /-- Iterate and collect elements into a list -/
+@[expose]
 def alloc.vec.FromIteratorVec.iterToList
     {T : Type _} {IntoIter : Type _}
     (iterInst : core.iter.traits.iterator.Iterator IntoIter T)
@@ -89,5 +90,42 @@ def alloc.vec.into_iter.IntoIter.Insts.CoreIterTraitsIteratorIterator.map
   alloc.vec.into_iter.IntoIter T → F →
   RustM (core.iter.adapters.map.Map (alloc.vec.into_iter.IntoIter T) F) :=
   fun it f => .ok ⟨ it, f ⟩
+
+/-- The loop of `Vec::extend`: pushes the items of the iterator, until it returns `None`. -/
+@[expose]
+def alloc.vec.Vec.extend_loop {T : Type _} {IntoIter : Type _}
+    (iterInst : core.iter.traits.iterator.Iterator IntoIter T)
+    (v : alloc.vec.Vec T) (iter : IntoIter) : RustM (alloc.vec.Vec T) := do
+  let (opt, iter) ← iterInst.next iter
+  match opt with
+  | none => .ok v
+  | some item => do
+    let v ← alloc.vec.Vec.push v item
+    alloc.vec.Vec.extend_loop iterInst v iter
+partial_fixpoint
+
+/-- Model of `Extend::extend` for `Vec<T>`
+    (<https://doc.rust-lang.org/std/vec/struct.Vec.html#impl-Extend%3CT%3E-for-Vec%3CT,+A%3E>): as in
+    Rust (`extend_desugared`), `into_iter`, then `push` of each item until `next` returns `None`.
+    Rust reserves capacity on the way, which the model does not represent. -/
+@[expose, rust_fun
+  "alloc::vec::{core::iter::traits::collect::Extend<alloc::vec::Vec<@T>, @T>}::extend"
+  (keepParams := [true, false, true, true])]
+def alloc.vec.Vec.Insts.CoreIterTraitsCollectExtend.extend
+    {T : Type _} {I : Type _} {IntoIter : Type _}
+    (IntoIteratorInst : core.iter.traits.collect.IntoIterator I T IntoIter)
+    (v : alloc.vec.Vec T) (iter : I) : RustM (alloc.vec.Vec T) := do
+  let iter ← IntoIteratorInst.into_iter iter
+  alloc.vec.Vec.extend_loop IntoIteratorInst.iteratorInst v iter
+
+@[expose, reducible, rust_trait_impl
+  "core::iter::traits::collect::Extend<alloc::vec::Vec<@T>, @T>"
+  (keepParams := [true, false])]
+def alloc.vec.Vec.Insts.CoreIterTraitsCollectExtend (T : Type) :
+    core.iter.traits.collect.Extend (alloc.vec.Vec T) T := {
+  extend := fun {I : Type} {IntoIter : Type}
+    (IntoIteratorInst : core.iter.traits.collect.IntoIterator I T IntoIter) =>
+    alloc.vec.Vec.Insts.CoreIterTraitsCollectExtend.extend IntoIteratorInst
+}
 
 end Aeneas.Std

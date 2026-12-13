@@ -1,6 +1,7 @@
 module
 public import Aeneas.Std.Scalar.Core
 public import Aeneas.Std.Scalar.Elab
+public import Aeneas.Tactic.Solver.ScalarTac
 public section
 
 namespace Aeneas.Std
@@ -46,5 +47,39 @@ def IScalar.saturating_sub {ty : IScalarTy} (x y : IScalar ty) : IScalar ty :=
 
 /- [core::num::{i8}::saturating_sub] -/
 iscalar def core.num.«%S».saturating_sub := @IScalar.saturating_sub IScalarTy.«%S»
+
+/-!
+# Saturating Operations: Theorems
+-/
+
+theorem UScalar.saturating_add_val {ty : UScalarTy} (x y : UScalar ty) :
+    (UScalar.saturating_add x y).val = Min.min (UScalar.max ty) (x.val + y.val) := by
+  have : Min.min (UScalar.max ty) (x.val + y.val) < 2 ^ ty.numBits := by
+    have : UScalar.max ty < 2 ^ ty.numBits := by
+      have := Nat.one_le_two_pow (n := ty.numBits)
+      simp only [UScalar.max]
+      omega
+    omega
+  simp only [UScalar.saturating_add, UScalar.val, BitVec.toNat_ofNat]
+  exact Nat.mod_eq_of_lt this
+
+uscalar @[step_pure core.num.«%S».saturating_add x y]
+theorem core.num.«%S».saturating_add_val_spec (x y : «%S») :
+    (core.num.«%S».saturating_add x y).val = Min.min «%S».max (x.val + y.val) := by
+  simp only [core.num.«%S».saturating_add, UScalar.saturating_add_val]
+  simp [UScalar.max, «%S».max, «%S».numBits]
+
+theorem UScalar.saturating_sub_val {ty : UScalarTy} (x y : UScalar ty) :
+    (UScalar.saturating_sub x y).val = x.val - y.val := by
+  have : x.val - y.val < 2 ^ ty.numBits := by
+    have := x.hBounds
+    omega
+  simp only [UScalar.saturating_sub, UScalar.val, BitVec.toNat_ofNat, Nat.zero_max]
+  exact Nat.mod_eq_of_lt this
+
+uscalar @[step_pure core.num.«%S».saturating_sub x y]
+theorem core.num.«%S».saturating_sub_val_spec (x y : «%S») :
+    (core.num.«%S».saturating_sub x y).val = x.val - y.val := by
+  simp only [core.num.«%S».saturating_sub, UScalar.saturating_sub_val]
 
 end Aeneas.Std
