@@ -50,6 +50,7 @@ def core.iter.traits.collect.IntoIteratorVec (T : Type _) :
 }
 
 /-- Iterate and collect elements into a list -/
+@[expose]
 def alloc.vec.FromIteratorVec.iterToList
     {T : Type _} {IntoIter : Type _}
     (iterInst : core.iter.traits.iterator.Iterator IntoIter T)
