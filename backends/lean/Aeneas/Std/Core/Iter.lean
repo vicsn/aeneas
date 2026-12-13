@@ -1208,3 +1208,96 @@ theorem core.iter.sources.empty.Empty.Insts.CoreIterTraitsExact_sizeExactSizeIte
     core.iter.sources.empty.Empty.Insts.CoreIterTraitsExact_sizeExactSizeIterator.len self
     ⦃ n => n.val = 0 ⦄ := by
   simp [WP.spec_ok]
+
+-- ============================================================================
+-- `Iterator::copied` and `Iterator::reduce`
+-- ============================================================================
+
+/-- Model of `iter::Copied<I>` (<https://doc.rust-lang.org/std/iter/struct.Copied.html>): the
+    inner iterator. -/
+@[rust_type "core::iter::adapters::copied::Copied"]
+structure core.iter.adapters.copied.Copied (I : Type u) where
+  it : I
+
+/-- Model of `Iterator::copied` (<https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.copied>):
+    the `Copied` adapter of the iterator. -/
+@[trait_default, rust_fun "core::iter::traits::iterator::Iterator::copied"]
+def core.iter.traits.iterator.Iterator.copied.default {Self T : Type _}
+    (_IteratorInst : core.iter.traits.iterator.Iterator Self T)
+    (_CopyInst : core.marker.Copy T)
+    (_IteratorInst1 : core.iter.traits.iterator.Iterator Self T) :
+    Self → Result (core.iter.adapters.copied.Copied Self) :=
+  fun self => ok ⟨self⟩
+
+/-- Model of `Iterator::next` on `Copied<I>`: the `next` of the inner iterator. Copying a value is
+    the identity in the model. -/
+@[rust_fun
+  "core::iter::adapters::copied::{core::iter::traits::iterator::Iterator<core::iter::adapters::copied::Copied<@I>, @T>}::next"]
+def core.iter.adapters.copied.Copied.Insts.CoreIterTraitsIteratorIterator.next {I T : Type _}
+    (IterInst : core.iter.traits.iterator.Iterator I T) (_CopyInst : core.marker.Copy T)
+    (self : core.iter.adapters.copied.Copied I) :
+    Result ((Option T) × core.iter.adapters.copied.Copied I) := do
+  let (o, it) ← IterInst.next self.it
+  ok (o, ⟨it⟩)
+
+@[reducible, rust_trait_impl
+  "core::iter::traits::iterator::Iterator<core::iter::adapters::copied::Copied<@I>, @T>"]
+impl_def core.iter.adapters.copied.Copied.Insts.CoreIterTraitsIteratorIterator {I T : Type _}
+    (IterInst : core.iter.traits.iterator.Iterator I T) (CopyInst : core.marker.Copy T) :
+    core.iter.traits.iterator.Iterator (core.iter.adapters.copied.Copied I) T := {
+  next := core.iter.adapters.copied.Copied.Insts.CoreIterTraitsIteratorIterator.next IterInst
+    CopyInst
+  step_by := core.iter.traits.iterator.Iterator.step_by.trait_default
+    (core.iter.adapters.copied.Copied.Insts.CoreIterTraitsIteratorIterator IterInst CopyInst)
+  enumerate := core.iter.traits.iterator.Iterator.enumerate.trait_default
+    (core.iter.adapters.copied.Copied.Insts.CoreIterTraitsIteratorIterator IterInst CopyInst)
+  take := core.iter.traits.iterator.Iterator.take.trait_default
+    (core.iter.adapters.copied.Copied.Insts.CoreIterTraitsIteratorIterator IterInst CopyInst)
+}
+
+@[simp]
+theorem core.iter.traits.iterator.Iterator.copied.default_eq {Self T : Type _}
+    (IteratorInst : core.iter.traits.iterator.Iterator Self T) (CopyInst : core.marker.Copy T)
+    (IteratorInst1 : core.iter.traits.iterator.Iterator Self T) (self : Self) :
+    core.iter.traits.iterator.Iterator.copied.default IteratorInst CopyInst IteratorInst1 self =
+      ok ⟨self⟩ := rfl
+
+@[step]
+theorem core.iter.traits.iterator.Iterator.copied.default.spec {Self T : Type _}
+    (IteratorInst : core.iter.traits.iterator.Iterator Self T) (CopyInst : core.marker.Copy T)
+    (IteratorInst1 : core.iter.traits.iterator.Iterator Self T) (self : Self) :
+    core.iter.traits.iterator.Iterator.copied.default IteratorInst CopyInst IteratorInst1 self
+    ⦃ c => c.it = self ⦄ := by
+  simp [WP.spec_ok]
+
+/-- The loop of the default method `Iterator::fold`: calls the closure on the accumulator and each
+    item, until `next` returns `None`. -/
+def core.iter.traits.iterator.Iterator.fold_loop {Self Item B F : Type _}
+    (IteratorInst : core.iter.traits.iterator.Iterator Self Item)
+    (FnMutInst : core.ops.function.FnMut F (B × Item) B)
+    (self : Self) (acc : B) (f : F) : Result B := do
+  let (o, self) ← IteratorInst.next self
+  match o with
+  | none => ok acc
+  | some x => do
+    let (acc, f) ← FnMutInst.call_mut f (acc, x)
+    core.iter.traits.iterator.Iterator.fold_loop IteratorInst FnMutInst self acc f
+partial_fixpoint
+
+/-- Model of `Iterator::reduce` (<https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.reduce>):
+    as in Rust (`let first = self.next()?; Some(self.fold(first, f))`), `None` for an empty
+    iterator, and otherwise the fold of the other items with the first as initial value. The model
+    folds with `next`, as the default method `fold` does: adapters which override `fold` call
+    the closure on the same items in the same order. -/
+@[trait_default, rust_fun "core::iter::traits::iterator::Iterator::reduce"]
+def core.iter.traits.iterator.Iterator.reduce.default {Self F Item : Type _}
+    (IteratorInst : core.iter.traits.iterator.Iterator Self Item)
+    (FnMutInst : core.ops.function.FnMut F (Item × Item) Item) :
+    Self → F → Result (Option Item) :=
+  fun self f => do
+    let (o, self) ← IteratorInst.next self
+    match o with
+    | none => ok none
+    | some first => do
+      let acc ← core.iter.traits.iterator.Iterator.fold_loop IteratorInst FnMutInst self first f
+      ok (some acc)

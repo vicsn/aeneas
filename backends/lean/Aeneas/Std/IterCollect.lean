@@ -70,7 +70,48 @@ theorem extend {I : Type u} {T : Type v} {IntoIter : Type w}
   simp only [alloc.vec.Vec.Insts.CoreIterTraitsCollectExtend.extend, hx, bind_ok]
   exact h.extend_loop v hl
 
+/-- The fold loop on an iterator which yields `l`, with a closure which returns `g acc x` and keeps
+    its state: `l.foldl g acc`. -/
+theorem fold_loop {I : Type u} {T : Type v} {B : Type w} {F : Type x}
+    {inst : Iterator I T} {fInst : core.ops.function.FnMut F (B × T) B} {it : I} {l : List T}
+    (h : Yields inst it l) (st : F) (g : B → T → B)
+    (hg : ∀ acc, ∀ x ∈ l, fInst.call_mut st (acc, x) = ok (g acc x, st)) (acc : B) :
+    Iterator.fold_loop inst fInst it acc st = ok (l.foldl g acc) := by
+  induction h generalizing acc with
+  | nil it it' hn =>
+    rw [Iterator.fold_loop]
+    simp [hn]
+  | cons it it' x l hn _ ih =>
+    rw [Iterator.fold_loop]
+    simp [hn, hg acc x (by simp), ih (fun a y hy => hg a y (by simp [hy]))]
+
+/-- `reduce` on an iterator which yields `l`, with a closure which returns `g acc x` and keeps its
+    state: `None` if `l` is empty, and the fold of the tail of `l` from its head otherwise. -/
+theorem reduce {I : Type u} {T : Type v} {F : Type w}
+    {inst : Iterator I T} {fInst : core.ops.function.FnMut F (T × T) T} {it : I} {l : List T}
+    (h : Yields inst it l) (st : F) (g : T → T → T)
+    (hg : ∀ acc, ∀ x ∈ l, fInst.call_mut st (acc, x) = ok (g acc x, st)) :
+    Iterator.reduce.default inst fInst it st = ok (l.head?.map (fun hd => l.tail.foldl g hd)) := by
+  cases h with
+  | nil _ it' hn => simp [Iterator.reduce.default, hn]
+  | cons _ it' x l hn hl =>
+    simp [Iterator.reduce.default, hn,
+      hl.fold_loop st g (fun acc y hy => hg acc y (by simp [hy])) x]
+
 /-! ## Iterators of the standard library -/
+
+/-- `Copied` of an iterator which yields `l` yields `l`. -/
+theorem copied {I : Type u} {T : Type v} {inst : Iterator I T} {it : I} {l : List T}
+    (h : Yields inst it l) (copyInst : core.marker.Copy T) :
+    Yields (core.iter.adapters.copied.Copied.Insts.CoreIterTraitsIteratorIterator inst copyInst)
+      ⟨it⟩ l := by
+  induction h with
+  | nil it it' hn =>
+    apply Yields.nil _ ⟨it'⟩
+    simp [core.iter.adapters.copied.Copied.Insts.CoreIterTraitsIteratorIterator.next, hn]
+  | cons it it' x l hn _ ih =>
+    apply Yields.cons _ ⟨it'⟩ x l _ ih
+    simp [core.iter.adapters.copied.Copied.Insts.CoreIterTraitsIteratorIterator.next, hn]
 
 /-- A slice iterator yields the remaining elements of the slice. -/
 theorem sliceIter {T : Type u} (it : core.slice.iter.Iter T) :
