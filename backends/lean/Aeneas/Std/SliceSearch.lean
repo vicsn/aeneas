@@ -4,6 +4,8 @@ public import Aeneas.Std.Slice
 public import Aeneas.Std.Core.Cmp
 public import Aeneas.Std.Core.Result
 public import Aeneas.Std.Core.Ops
+meta import Aeneas.Std.Slice
+meta import Aeneas.Std.Core.Ops
 public section
 
 namespace Aeneas.Std
@@ -285,5 +287,89 @@ theorem core.slice.Slice.partition_point.spec {T P : Type _}
       · rename_i hpj
         simp [hpart i j hi hj hij hpj]
       · simp at h
+
+/-- The loop of `binary_search_by`, for any comparator which returns: `base` stays an index of
+    the slice. -/
+theorem core.slice.Slice.binary_search_by_loop.spec_lt_length {T F : Type _}
+    (inst : core.ops.function.FnMut F T Ordering) (s : Slice T)
+    (hf : ∀ f x, x ∈ s.val → inst.call_mut f x ⦃ _ => True ⦄)
+    (f : F) (size base : Nat) (hsize : 1 ≤ size) (hbound : base + size ≤ s.length) :
+    core.slice.Slice.binary_search_by_loop inst s f base size ⦃ r => r.1 < s.length ⦄ := by
+  induction size using Nat.strong_induction_on generalizing base f with
+  | _ size ih =>
+  rw [binary_search_by_loop]
+  split
+  · have hmid : base + size / 2 < s.length := by scalar_tac
+    simp only [hmid, ↓reduceDIte]
+    apply spec_bind (hf f _ (List.getElem_mem hmid))
+    rintro ⟨cmp, f'⟩ -
+    simp only
+    split
+    · exact ih (size - size / 2) (by scalar_tac) f' base (by scalar_tac) (by scalar_tac)
+    · exact ih (size - size / 2) (by scalar_tac) f' (base + size / 2) (by scalar_tac)
+        (by scalar_tac)
+  · simp only [spec_ok]
+    scalar_tac
+
+/-- `core::slice::{[@T]}::binary_search_by`, for any comparator which returns: `Ok i` is an index
+    of the slice, and `Err i` is at most its length. -/
+theorem core.slice.Slice.binary_search_by.spec_le_length {T F : Type _}
+    (inst : core.ops.function.FnMut F T Ordering) (s : Slice T) (f : F)
+    (hf : ∀ f x, x ∈ s.val → inst.call_mut f x ⦃ _ => True ⦄) :
+    core.slice.Slice.binary_search_by inst s f ⦃ r => match r with
+      | .Ok i => i.val < s.length
+      | .Err i => i.val ≤ s.length ⦄ := by
+  unfold binary_search_by
+  split
+  · simp only [spec_ok]
+    scalar_tac
+  · apply spec_bind (binary_search_by_loop.spec_lt_length inst s hf f s.length 0 (by scalar_tac)
+      (by scalar_tac))
+    rintro ⟨base, f'⟩ hb
+    simp only at hb
+    simp only [hb, ↓reduceDIte]
+    apply spec_bind (hf f' _ (List.getElem_mem hb))
+    rintro ⟨cmp, f''⟩ -
+    simp only
+    split
+    · simp only [spec_ok]
+      scalar_tac
+    · split <;> simp only [spec_ok] <;> scalar_tac
+
+/-- `core::slice::{[@T]}::partition_point`, for any predicate which returns (it may change its
+    state and the slice need not be partitioned): the result is at most the length of the
+    slice. -/
+theorem core.slice.Slice.partition_point.spec_le_length {T P : Type _}
+    (inst : core.ops.function.FnMut P T Bool) (s : Slice T) (pred : P)
+    (hf : ∀ pred x, x ∈ s.val → inst.call_mut pred x ⦃ _ => True ⦄) :
+    core.slice.Slice.partition_point inst s pred ⦃ r => r.val ≤ s.length ⦄ := by
+  unfold partition_point
+  apply spec_bind (binary_search_by.spec_le_length _ s pred ?_)
+  · rintro (i | i) h <;> simp only [spec_ok] <;> scalar_tac
+  · intro p x hx
+    simp only [partition_point.closure]
+    apply spec_bind (hf p x hx)
+    rintro ⟨b, p'⟩ -
+    simp [spec_ok]
+
+/-! ## Examples of the documentation of `partition_point` -/
+
+/-- A pure predicate as a closure whose state is the predicate. -/
+private def predFnMut : core.ops.function.FnMut (Nat → Bool) Nat Bool := {
+  FnOnceInst := { call_once := fun p x => ok (p x) }
+  call_mut := fun p x => ok (p x, p)
+}
+
+/-- `partition_point` with a pure predicate on a list of natural numbers. -/
+private def partitionPointNat (l : List Nat) (p : Nat → Bool)
+    (h : l.length ≤ Usize.max := by scalar_tac) : Result Nat := do
+  let i ← core.slice.Slice.partition_point predFnMut (Slice.from l h) p
+  ok i.val
+
+#guard (partitionPointNat [1, 2, 3, 3, 5, 6, 7] (· < 5)).reducesTo 4
+#guard (partitionPointNat [1, 2, 3] (fun _ => true)).reducesTo 3
+#guard (partitionPointNat [1, 2, 3] (fun _ => false)).reducesTo 0
+#guard (partitionPointNat [] (fun _ => true)).reducesTo 0
+#guard (partitionPointNat [0, 1, 1, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55] (· ≤ 42)).reducesTo 12
 
 end Aeneas.Std
