@@ -20,6 +20,24 @@ set_option maxRecDepth 2048
 
 namespace abstract_externals
 
+/-- Trait declaration: [abstract_externals::Sink]
+    Source: 'tests/src/abstract-externals.rs', lines 110:0-112:1
+    Visibility: public -/
+structure Sink (Self : Type _) where
+  put : Self → Std.U8 → RustM Self
+
+/-- [abstract_externals::CountingSink]
+    Source: 'tests/src/abstract-externals.rs', lines 114:0-116:1
+    Visibility: public -/
+structure CountingSink where
+  len : Std.U32
+
+/-- [abstract_externals::Counter]
+    Source: 'tests/src/abstract-externals.rs', lines 140:0-142:1
+    Visibility: public -/
+structure Counter where
+  count : Std.U32
+
 /-- [abstract_externals::Externals]
     Source: 'tests/src/abstract-externals.rs', lines 12:0-14:1
     Visibility: public -/
@@ -27,5 +45,9 @@ structure Externals where
   hash : Std.U32 → RustM Std.U32
   mix : Std.U32 → Std.U32 → RustM Std.U32
   absorb : Std.U32 → Std.U32 → RustM Std.U32
+  digest_0 : Array Std.U8 4#usize → RustM Std.U32
+  digest_1 : Array Std.U32 2#usize → RustM Std.U32
+  write_all : CountingSink → Std.U32 → RustM CountingSink
+  Counter_bump : Counter → RustM Std.U32
 
 end abstract_externals

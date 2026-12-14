@@ -1,7 +1,7 @@
 //@ [!lean] skip
 //@ [lean] subdir=AbstractExternals
-//@ charon-args=--opaque=crate::hash --opaque=crate::mix --opaque=crate::absorb
-//@ [lean] aeneas-args=-split-files -abstract-externals abstract_externals::hash -abstract-externals abstract_externals::mix -abstract-externals abstract_externals::absorb
+//@ charon-args=--opaque=crate::hash --opaque=crate::mix --opaque=crate::absorb --opaque=crate::digest --opaque=crate::write_all --opaque=crate::_::bump
+//@ [lean] aeneas-args=-split-files -abstract-externals abstract_externals::hash -abstract-externals abstract_externals::mix -abstract-externals abstract_externals::absorb -abstract-externals abstract_externals::digest -abstract-externals abstract_externals::write_all -abstract-externals abstract_externals::{abstract_externals::Counter}::bump
 
 //! Abstract external functions: the opaque functions `hash`, `mix` and
 //! `absorb` become fields of a generated `Externals` structure, and every
@@ -89,4 +89,88 @@ pub fn unrelated(x: u32) -> u32 {
 /// Calls an unrelated function and an external.
 pub fn mixed(x: u32) -> u32 {
     hash(unrelated(x))
+}
+
+/// Generic external with a const generic: the structure has one field per
+/// instantiation (its body is hidden with `--opaque`).
+fn digest<T: Copy, const N: usize>(x: [T; N]) -> u32 {
+    N as u32
+}
+
+/// Uses two instantiations of `digest`.
+pub fn digest_both(a: [u8; 4], b: [u32; 2]) -> u32 {
+    digest(a).wrapping_add(digest(b))
+}
+
+/// Uses one of the instantiations of `digest` again.
+pub fn digest_bytes(a: [u8; 4]) -> u32 {
+    digest(a)
+}
+
+pub trait Sink {
+    fn put(&mut self, x: u8);
+}
+
+pub struct CountingSink {
+    pub len: u32,
+}
+
+impl Sink for CountingSink {
+    fn put(&mut self, _x: u8) {
+        self.len = self.len.wrapping_add(1);
+    }
+}
+
+/// Generic external with a trait clause (its body is hidden with `--opaque`).
+fn write_all<S: Sink>(s: &mut S, x: u32) {
+    s.put(x as u8);
+}
+
+/// Uses the external at a concrete implementation of the trait.
+pub fn write_twice(s: &mut CountingSink, x: u32) {
+    write_all(s, x);
+    write_all(s, x);
+}
+
+/// A generic function which uses an external at a closed instantiation.
+pub fn generic_user<T>(x: T, y: u32) -> (T, u32) {
+    (x, hash(y))
+}
+
+pub struct Counter {
+    pub count: u32,
+}
+
+impl Counter {
+    /// External inherent method (its body is hidden with `--opaque`).
+    fn bump(&self) -> u32 {
+        self.count.wrapping_add(1)
+    }
+}
+
+/// Uses an external inherent method.
+pub fn bump_twice(c: &Counter) -> u32 {
+    c.bump().wrapping_add(c.bump())
+}
+
+/// Claims about the definitions which use externals, checked in Lean by
+/// `#check_claims`: every claim takes the structure of the externals, and
+/// holds for every implementation of the externals which doesn't panic.
+pub mod claims {
+    use super::*;
+
+    /// The functions which use externals are deterministic.
+    pub fn combine_deterministic(x: u32, y: u32) -> bool {
+        combine(x, y) == combine(x, y)
+    }
+
+    /// The same, with a generic external.
+    pub fn digest_both_deterministic(a: [u8; 4], b: [u32; 2]) -> bool {
+        digest_both(a, b) == digest_both(a, b)
+    }
+
+    /// Inherent methods can also be abstracted.
+    pub fn bump_twice_deterministic(c: &Counter) -> bool {
+        bump_twice(c) == bump_twice(c)
+    }
 }

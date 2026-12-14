@@ -62,6 +62,17 @@ def xorExternals : Externals where
   hash := fun x => ok x
   mix := fun x y => ok (x ^^^ y)
   absorb := fun s x => ok (s ^^^ x)
+  digest_0 := fun _ => ok 4#u32
+  digest_1 := fun _ => ok 2#u32
+  write_all := fun s _ => ok s
+  Counter_bump := fun c => ok c.count
+
+/-- The instantiations of a generic external are independent fields. -/
+theorem digest_both_spec (ext : Externals) (d0 d1 : U32)
+    (h0 : ∀ a, ext.digest_0 a = ok d0) (h1 : ∀ b, ext.digest_1 b = ok d1)
+    (a : Array U8 4#usize) (b : Array U32 2#usize) :
+    digest_both ext a b = ok (core.num.U32.wrapping_add d0 d1) := by
+  simp [digest_both, h0, h1]
 
 example : combine xorExternals 1#u32 2#u32 = ok 3#u32 := by
   rw [combine_spec xorExternals id (fun x y => x ^^^ y) (fun _ => rfl) (fun _ _ => rfl)]

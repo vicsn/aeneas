@@ -2792,12 +2792,13 @@ let translate_crate (filename : string) (dest_dir : string)
       match abstract_externals with
       | None -> Some (trans_ctx, trans_crate)
       | Some info ->
-          let type_decls, fun_decls, closure =
+          let type_decls, fun_decls, closure, field_tys =
             AbstractExternals.apply trans_ctx info trans_crate.type_decls
               trans_crate.fun_decls trans_crate.trait_impls
           in
           let trans_ctx =
             AbstractExternals.hide_abstracted_funs trans_ctx info closure
+              field_tys
           in
           Some (trans_ctx, { trans_crate with type_decls; fun_decls })
     with CFailure _ when !Config.abstract_externals <> [] -> None

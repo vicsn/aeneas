@@ -162,4 +162,88 @@ def mixed (ext : Externals) (x : Std.U32) : RustM Std.U32 := do
   let i ← unrelated x
   ext.hash i
 
+/-- [abstract_externals::digest_both]:
+    Source: 'tests/src/abstract-externals.rs', lines 101:0-103:1
+    Visibility: public -/
+def digest_both
+  (ext : Externals) (a : Array Std.U8 4#usize) (b : Array Std.U32 2#usize) :
+  RustM Std.U32
+  := do
+  let i ← ext.digest_0 a
+  let i1 ← ext.digest_1 b
+  ok (core.num.U32.wrapping_add i i1)
+
+/-- [abstract_externals::digest_bytes]:
+    Source: 'tests/src/abstract-externals.rs', lines 106:0-108:1
+    Visibility: public -/
+def digest_bytes
+  (ext : Externals) (a : Array Std.U8 4#usize) : RustM Std.U32 := do
+  ext.digest_0 a
+
+/-- [abstract_externals::{impl abstract_externals::Sink for abstract_externals::CountingSink}::put]:
+    Source: 'tests/src/abstract-externals.rs', lines 119:4-121:5
+    Visibility: public -/
+def CountingSink.Insts.Abstract_externalsSink.put
+  (self : CountingSink) (_x : Std.U8) : RustM CountingSink := do
+  let i ← lift (core.num.U32.wrapping_add self.len 1#u32)
+  ok { len := i }
+
+/-- Trait implementation: [abstract_externals::{impl abstract_externals::Sink for abstract_externals::CountingSink}]
+    Source: 'tests/src/abstract-externals.rs', lines 118:0-122:1 -/
+@[reducible]
+def CountingSink.Insts.Abstract_externalsSink : Sink CountingSink := {
+  put := CountingSink.Insts.Abstract_externalsSink.put
+}
+
+/-- [abstract_externals::write_twice]:
+    Source: 'tests/src/abstract-externals.rs', lines 130:0-133:1
+    Visibility: public -/
+def write_twice
+  (ext : Externals) (s : CountingSink) (x : Std.U32) : RustM CountingSink := do
+  let s1 ← ext.write_all s x
+  ext.write_all s1 x
+
+/-- [abstract_externals::generic_user]:
+    Source: 'tests/src/abstract-externals.rs', lines 136:0-138:1
+    Visibility: public -/
+def generic_user
+  {T : Type _} (ext : Externals) (x : T) (y : Std.U32) :
+  RustM (T × Std.U32)
+  := do
+  let i ← ext.hash y
+  ok (x, i)
+
+/-- [abstract_externals::bump_twice]:
+    Source: 'tests/src/abstract-externals.rs', lines 152:0-154:1
+    Visibility: public -/
+def bump_twice (ext : Externals) (c : Counter) : RustM Std.U32 := do
+  let i ← ext.Counter_bump c
+  ok (core.num.U32.wrapping_add i i)
+
+/-- [abstract_externals::claims::combine_deterministic]:
+    Source: 'tests/src/abstract-externals.rs', lines 163:4-165:5
+    Visibility: public -/
+def claims.combine_deterministic
+  (ext : Externals) (x : Std.U32) (y : Std.U32) : RustM Bool := do
+  let i ← combine ext x y
+  ok (i = i)
+
+/-- [abstract_externals::claims::digest_both_deterministic]:
+    Source: 'tests/src/abstract-externals.rs', lines 168:4-170:5
+    Visibility: public -/
+def claims.digest_both_deterministic
+  (ext : Externals) (a : Array Std.U8 4#usize) (b : Array Std.U32 2#usize) :
+  RustM Bool
+  := do
+  let i ← digest_both ext a b
+  ok (i = i)
+
+/-- [abstract_externals::claims::bump_twice_deterministic]:
+    Source: 'tests/src/abstract-externals.rs', lines 173:4-175:5
+    Visibility: public -/
+def claims.bump_twice_deterministic
+  (ext : Externals) (c : Counter) : RustM Bool := do
+  let i ← bump_twice ext c
+  ok (i = i)
+
 end abstract_externals
