@@ -563,8 +563,7 @@ and compute_back_ty_num_levels (span : Meta.span option)
     | TFnDef _ ->
         (* A function item is zero-sized: it holds no borrow *)
         save_count outer_regions
-    | TFnPtr _ ->
-        [%craise_opt_span] span "Arrow types are not supported yet"
+    | TFnPtr _ -> [%craise_opt_span] span "Arrow types are not supported yet"
     | TDynTrait _ ->
         [%craise_opt_span] span "Dynamic trait types are not supported yet"
     | TError _ ->
@@ -702,8 +701,7 @@ and translate_back_ty_aux (span : Meta.span option) (decls_ctx : C.decls_ctx)
     | TFnDef _ ->
         (* A function item is zero-sized: it holds no borrow *)
         stop outer_regions ty
-    | TFnPtr _ ->
-        [%craise_opt_span] span "Arrow types are not supported yet"
+    | TFnPtr _ -> [%craise_opt_span] span "Arrow types are not supported yet"
     | TDynTrait _ ->
         [%craise_opt_span] span "Dynamic trait types are not supported yet"
     | TError _ ->
@@ -1033,10 +1031,45 @@ and translate_fun_sigs (span : span option) (decls_ctx : C.decls_ctx)
 
   let inst_sg : LlbcAst.inst_fun_sig =
     let ({ T.inputs; output; _ } : T.fun_sig) = sg.item_binder_value in
+    (* In the signature of a function, an equality constraint on an associated
+       type only lets the types of the signature and of the body be identified
+       with each other: we drop it, which makes the translated signature more
+       general, and Lean rejects a body which relies on it. We keep rejecting
+       the constraints of the method signatures of the trait declarations we
+       extract, which would make the field of the method more general than its
+       implementations (the traits which have a model, e.g. [Iterator] and its
+       method [copied], are not extracted), and the constraints whose type
+       contains a mutable borrow, which the translation would hide behind a
+       type parameter. *)
+    let constraints = sg.item_binder_params.trait_type_constraints in
     [%cassert_opt_span] span
-      (sg.item_binder_params.trait_type_constraints = [])
+      (constraints = []
+      ||
+      match fun_id with
+      | FunId _ -> true
+      | TraitMethod (trait_ref, _) -> (
+          match
+            T.TraitDeclId.Map.find_opt trait_ref.trait_decl_ref.trait_decl_id
+              decls_ctx.crate.trait_decls
+          with
+          | None -> false
+          | Some d ->
+              Option.is_some
+                (match_name_find_opt decls_ctx d.item_meta.name
+                   (ExternalNames.external_trait_decls_map ()))))
       "Equality constraints on trait associated types (for instance `Self: \
-       Iterator<Item = &T>`) are not supported in this signature";
+       Iterator<Item = &T>`) are not supported in the signatures of the \
+       methods of trait declarations";
+    [%cassert_opt_span] span
+      (List.for_all
+         (fun (c : T.trait_type_constraint T.region_binder) ->
+           not
+             (TypesUtils.ty_has_mut_borrows decls_ctx.type_ctx.type_infos
+                c.binder_value.ty))
+         constraints)
+      "Equality constraints on trait associated types with a type which \
+       contains a mutable borrow (for instance `Self: Iterator<Item = &mut \
+       T>`) are not supported in this signature";
 
     let _, fresh_abs_id = V.AbsId.fresh_stateful_generator () in
     let region_gr_id_abs_id_list =

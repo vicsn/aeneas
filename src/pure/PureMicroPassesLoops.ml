@@ -3490,8 +3490,8 @@ let decompose_loop_body_aux (ctx : ctx) (def : fun_decl) (body : fun_body)
   let explicit_info = compute_explicit_info generics input_tys in
   let known_from_trait_refs = compute_known_info explicit_info generics in
   let llbc_generics : T.generic_params =
-    let { types; const_generics; trait_clauses; trait_type_constraints; _ } :
-        T.generic_params =
+    (* The translation of the signature dropped the type constraints *)
+    let { types; const_generics; trait_clauses; _ } : T.generic_params =
       def.signature.llbc_generics
     in
     let types =
@@ -3509,8 +3509,6 @@ let decompose_loop_body_aux (ctx : ctx) (def : fun_decl) (body : fun_body)
         (fun (b, x) -> if b then Some x else None)
         (List.combine generics_filter.trait_clauses trait_clauses)
     in
-    (* The type constraints should have been lifted and should thus be empty *)
-    [%sanity_check] span (trait_type_constraints = []);
     {
       types;
       const_generics;
