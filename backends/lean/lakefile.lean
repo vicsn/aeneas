@@ -27,6 +27,12 @@ lean_exe extract where
   supportInterpreter := true
   needs := #[`@/Aeneas]
 
+/-- Write the list of external names of the models of a Lean library, which Aeneas reads with
+`-external-names` (see `AeneasExtractJson.lean`). -/
+lean_exe extract_json where
+  root := `AeneasExtractJson
+  supportInterpreter := true
+
 /-- Extract the Lean tokens that are not permitted as standalone identifiers. -/
 lean_exe extract_lean_keywords where
   root := `ExtractLeanKeywords
