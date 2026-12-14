@@ -110,3 +110,28 @@ let name_with_generics_to_pattern_string (span : Meta.span option)
 let abstract_externals_generic_fields :
     (Types.TypeDeclId.id * Pure.fun_sig Types.FieldId.Map.t) option ref =
   ref None
+
+(** What the extraction of the trait implementations needs to know about
+    [-abstract-externals] (see {!AbstractExternals}). *)
+type abstract_externals_impls_info = {
+  ext_struct : Types.TypeDeclId.id;  (** The generated structure *)
+  ext_impls : Types.TraitImplId.Set.t;
+      (** The implementations whose instances take the structure as their last
+          parameter *)
+  ext_funs : Types.FunDeclId.Set.t;
+      (** The functions which take the structure as their first input *)
+  ext_fields :
+    (Types.FunDeclId.id
+    * Pure.generic_args option
+    * Types.FieldId.id
+    * Pure.explicit_info)
+    list;
+      (** The function, its generic arguments if the field holds one
+          instantiation ([None] if the field is quantified over them), the
+          field, and the explicit parameters of the function *)
+      (** The fields which hold the abstracted implementations of trait methods
+          (quantified over their generic parameters, if any) *)
+}
+
+let abstract_externals_impls : abstract_externals_impls_info option ref =
+  ref None

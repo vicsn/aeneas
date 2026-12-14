@@ -681,10 +681,20 @@ and extract_trait_instance_id (span : Meta.span) (ctx : extraction_ctx)
                 ^ "\nExtracted trait name: " ^ name);
               generics)
       in
-      let use_brackets = generics <> empty_generic_args && inside in
+      (* With [-abstract-externals], the instance may take the structure of
+         the externals, which the definitions which use it take as [ext] *)
+      let needs_ext =
+        match !abstract_externals_impls with
+        | Some info -> TraitImplId.Set.mem id info.ext_impls
+        | None -> false
+      in
+      let use_brackets =
+        (generics <> empty_generic_args || needs_ext) && inside
+      in
       if use_brackets then F.pp_print_string fmt "(";
       F.pp_print_string fmt name;
       extract_generic_args span ctx fmt no_params_tys ~explicit generics;
+      if needs_ext then F.pp_print_string fmt " ext";
       if use_brackets then F.pp_print_string fmt ")"
   | Clause var ->
       let origin, id = origin_from_de_bruijn_var var in

@@ -114,12 +114,13 @@ let check_selected_fun (crate : crate) (d : fun_decl) : unit =
      ^ "' has a body: only opaque functions can be abstracted (use Charon's \
         --opaque option to hide its body)");
   match d.src with
-  | NormalFun -> ()
+  | NormalFun | TraitImplFun _ | TraitDefaultFun _ -> ()
   | _ ->
       [%craise] span
         ("-abstract-externals: the function '" ^ name ()
-       ^ "' is not a top-level function or an inherent method: only those can \
-          be abstracted for now")
+       ^ "' is not a top-level function, an inherent method, a trait method \
+          implementation or a default trait method: only those can be \
+          abstracted for now")
 
 (** Select the items whose names match one of the patterns, and warn about the
     patterns which match nothing *)
@@ -693,6 +694,49 @@ let apply (trans_ctx : trans_ctx) (info : info)
           ((t.f :: t.loops) @ t.bodies))
       fun_decls
   in
+  (* The abstracted functions which implement trait methods in the
+     implementations we extract: the instances refer to them at the generic
+     parameters of the implementations *)
+  let impl_referenced =
+    List.fold_left
+      (fun set (impl : Pure.trait_impl) ->
+        List.fold_left
+          (fun set ((_, _, m) : _ * _ * Pure.fun_decl_ref Pure.binder) ->
+            if FunDeclId.Map.mem m.binder_value.fun_id info.funs then
+              FunDeclId.Set.add m.binder_value.fun_id set
+            else set)
+          set impl.methods)
+      FunDeclId.Set.empty trait_impls
+  in
+  (* The instances also use the abstracted implementations of trait methods,
+     at the generic arguments of the implementations *)
+  let instances =
+    instances
+    @ List.concat_map
+        (fun (impl : Pure.trait_impl) ->
+          List.filter_map
+            (fun ((_, _, m) : _ * _ * Pure.fun_decl_ref Pure.binder) ->
+              let fid = m.binder_value.fun_id in
+              match FunDeclId.Map.find_opt fid translations with
+              | Some t when FunDeclId.Map.mem fid info.funs ->
+                  let generics = m.binder_value.fun_generics in
+                  let sg =
+                    PureUtils.fun_sig_substitute
+                      (PureUtils.make_subst_from_generics t.f.signature.generics
+                         generics)
+                      t.f.signature
+                  in
+                  let ty =
+                    if m.binder_generics = PureUtils.empty_generic_params then
+                      PureUtils.mk_arrows sg.inputs sg.output
+                    else (* Open: the method has its own parameters *)
+                      TVar (Free (TypeVarId.of_int 0))
+                  in
+                  Some (fid, generics, ty, t.f)
+              | _ -> None)
+            impl.methods)
+        trait_impls
+  in
   (* Compute the fields *)
   let fields_of_fun ((fid, base) : FunDeclId.id * string) : field_info list =
     match FunDeclId.Map.find_opt fid translations with
@@ -865,7 +909,72 @@ let apply (trans_ctx : trans_ctx) (info : info)
     if FunDeclId.Set.equal needs needs' then needs else compute needs'
   in
   let selected = FunDeclId.Set.of_list (FunDeclId.Map.keys info.funs) in
-  let closure = FunDeclId.Set.diff (compute selected) selected in
+  (* A trait implementation needs the structure if one of its methods does, or
+     is abstracted, or if it refers to an implementation which needs it: its
+     instance then takes the structure as a parameter. A function which refers
+     to such an implementation needs the structure as well. *)
+  let impl_refs_visitor =
+    object
+      inherit [_] Pure.iter_expr
+      method! visit_TraitImpl env id _ = env := TraitImplId.Set.add id !env
+    end
+  in
+  let impl_references =
+    FunDeclId.Map.map
+      (fun (t : pure_fun_translation) ->
+        let refs = ref TraitImplId.Set.empty in
+        List.iter
+          (fun (d : Pure.fun_decl) ->
+            Option.iter
+              (fun (b : Pure.fun_body) ->
+                impl_refs_visitor#visit_texpr refs b.body)
+              d.body)
+          ((t.f :: t.loops) @ t.bodies);
+        !refs)
+      translations
+  in
+  let impl_impl_references (impl : Pure.trait_impl) =
+    let refs = ref TraitImplId.Set.empty in
+    List.iter (impl_refs_visitor#visit_trait_ref refs) impl.parent_trait_refs;
+    List.iter
+      (fun ((_, _, m) : _ * _ * Pure.fun_decl_ref Pure.binder) ->
+        impl_refs_visitor#visit_generic_args refs m.binder_value.fun_generics)
+      impl.methods;
+    !refs
+  in
+  let rec compute_with_impls (needs : FunDeclId.Set.t)
+      (impls : TraitImplId.Set.t) : FunDeclId.Set.t * TraitImplId.Set.t =
+    let impls' =
+      List.fold_left
+        (fun impls (impl : Pure.trait_impl) ->
+          if
+            List.exists
+              (fun ((_, _, m) : _ * _ * Pure.fun_decl_ref Pure.binder) ->
+                FunDeclId.Set.mem m.binder_value.fun_id needs)
+              impl.methods
+            || not (TraitImplId.Set.disjoint (impl_impl_references impl) impls)
+          then TraitImplId.Set.add impl.def_id impls
+          else impls)
+        impls trait_impls
+    in
+    let needs' =
+      FunDeclId.Map.fold
+        (fun fid refs needs ->
+          if TraitImplId.Set.disjoint refs impls' || FunDeclId.Set.mem fid needs
+          then needs
+          else FunDeclId.Set.add fid needs)
+        impl_references (compute needs)
+    in
+    if FunDeclId.Set.equal needs needs' && TraitImplId.Set.equal impls impls'
+    then (needs, impls)
+    else compute_with_impls needs' impls'
+  in
+  let with_ext, ext_impls = compute_with_impls selected TraitImplId.Set.empty in
+  let closure = FunDeclId.Set.diff with_ext selected in
+  if info.types <> [] && not (TraitImplId.Set.is_empty ext_impls) then
+    [%craise] span
+      "-abstract-externals: a trait implementation uses an abstracted function \
+       (directly or not), which is not supported with -abstract-types for now";
   (* Compute the set of functions which need the abstracted types: those which
      mention them, the users of the structure, and their callers *)
   let typed =
@@ -903,25 +1012,45 @@ let apply (trans_ctx : trans_ctx) (info : info)
             abstracted function or type, which is not supported for now \
             (definition: '" ^ name_of d ^ "')");
       match d.src with
-      | NormalFun -> ()
+      | NormalFun | TraitImplFun _ | TraitDefaultFun _ -> ()
       | _ ->
           [%craise] span
             ("-abstract-externals: the function '" ^ name_of d
            ^ "' uses an abstracted function or type but is not a top-level \
-              function or an inherent method, which is not supported for now"))
+              function, an inherent method or a trait method, which is not \
+              supported for now"))
     closure_and_typed;
   List.iter
     (fun (impl : Pure.trait_impl) ->
       List.iter
         (fun ((_, _, m) : _ * _ * Pure.fun_decl_ref Pure.binder) ->
-          if FunDeclId.Set.mem m.binder_value.fun_id closure_and_typed then
+          if FunDeclId.Set.mem m.binder_value.fun_id typed then
             [%craise] impl.item_meta.span
               ("-abstract-externals: the trait implementation '"
               ^ name_to_string trans_ctx impl.item_meta.name
-              ^ "' has a method which uses an abstracted function or type, \
-                 which is not supported for now"))
+              ^ "' has a method which uses an abstracted type, which is not \
+                 supported for now"))
         impl.methods)
     trait_impls;
+  (* Record what the extraction of the trait implementations needs *)
+  abstract_externals_impls :=
+    Some
+      {
+        ext_struct = info.struct_id;
+        ext_impls;
+        ext_funs = closure;
+        ext_fields =
+          List.filter_map
+            (fun (i, (f : field_info)) ->
+              if FunDeclId.Set.mem f.fid impl_referenced then
+                let sg = (FunDeclId.Map.find f.fid translations).f.signature in
+                let generics =
+                  if Option.is_some f.generic_sig then None else Some f.generics
+                in
+                Some (f.fid, generics, FieldId.of_int i, sg.explicit_info)
+              else None)
+            (List.mapi (fun i f -> (i, f)) fields);
+      };
   (* Update the definitions *)
   let update = update_fun_decl info fields closure typed in
   let fun_decls =
@@ -976,11 +1105,29 @@ let hide_abstracted_funs (trans_ctx : trans_ctx) (info : info)
       end
     in
     List.iter (visitor#visit_ty ()) field_tys;
+    (* The fields which hold generic functions are quantified over their trait
+       clauses *)
+    let used_traits =
+      match !abstract_externals_generic_fields with
+      | None -> TraitDeclId.Set.empty
+      | Some (_, sigs) ->
+          FieldId.Map.fold
+            (fun _ (sg : Pure.fun_sig) set ->
+              List.fold_left
+                (fun set (c : Pure.trait_param) ->
+                  visitor#visit_generic_args () c.generics;
+                  TraitDeclId.Set.add c.trait_id set)
+                set sg.generics.trait_clauses)
+            sigs TraitDeclId.Set.empty
+    in
     let declares_used (g : declaration_group) =
       match g with
       | TypeGroup (NonRecGroup id) -> TypeDeclId.Set.mem id !used
       | TypeGroup (RecGroup ids) ->
           List.exists (fun id -> TypeDeclId.Set.mem id !used) ids
+      | TraitDeclGroup (NonRecGroup id) -> TraitDeclId.Set.mem id used_traits
+      | TraitDeclGroup (RecGroup ids) ->
+          List.exists (fun id -> TraitDeclId.Set.mem id used_traits) ids
       | _ -> false
     in
     let last =

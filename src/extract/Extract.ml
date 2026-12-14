@@ -3645,12 +3645,36 @@ let extract_trait_impl_method_items_aux (ctx : extraction_ctx)
   let span = impl.item_meta.span in
   let trait_decl_id = impl.impl_trait.trait_decl_id in
   let method_decl_id = fn.binder_value.fun_id in
+  (* With [-abstract-externals], the method may be abstracted: we use the field
+     of the structure *)
+  let ext_info = !abstract_externals_impls in
+  let ext_field =
+    Option.bind ext_info (fun info ->
+        Option.map
+          (fun (_, generics, field_id, explicit) ->
+            (info, (field_id, explicit, Option.is_none generics)))
+          (List.find_opt
+             (fun (fid, generics, _, _) ->
+               fid = method_decl_id
+               &&
+               match generics with
+               | None -> true
+               | Some g ->
+                   compare_generic_args g fn.binder_value.fun_generics = 0)
+             info.ext_fields))
+  in
   (* Lookup the definition *)
-  let trans =
-    [%unwrap_with_span] span
-      (ctx_lookup_fun_decl_info ctx method_decl_id)
-      "Could not lookup the translated function, probably because of an error \
-       which happened before"
+  let trans_name, trans_explicit_info =
+    match ext_field with
+    | Some (_, (_, explicit_info, _)) -> (impl.item_meta.name, explicit_info)
+    | None ->
+        let trans =
+          [%unwrap_with_span] span
+            (ctx_lookup_fun_decl_info ctx method_decl_id)
+            "Could not lookup the translated function, probably because of an \
+             error which happened before"
+        in
+        (trans.f.item_meta.name, trans.f.signature.explicit_info)
   in
   (* Extract the items *)
   let fun_name = ctx_get_trait_method span trait_decl_id method_id ctx in
@@ -3662,8 +3686,8 @@ let extract_trait_impl_method_items_aux (ctx : extraction_ctx)
     let method_llbc_generics = fn.binder_llbc_generics in
     let method_explicit_info = fn.binder_explicit_info in
     let ctx, method_tys, method_cgs, method_tcs =
-      ctx_add_generic_params span trans.f.item_meta.name Method
-        method_llbc_generics method_generics ctx
+      ctx_add_generic_params span trans_name Method method_llbc_generics
+        method_generics ctx
     in
     let use_fun = method_generics <> empty_generic_params in
     extract_generic_params span ctx fmt TypeDeclId.Set.empty ~use_fun Method
@@ -3675,11 +3699,29 @@ let extract_trait_impl_method_items_aux (ctx : extraction_ctx)
 
     (* Extract the function call *)
     F.pp_print_space fmt ();
-    let fun_name = ctx_get_local_function span method_decl_id None ctx in
-    F.pp_print_string fmt fun_name;
-    extract_generic_args span ctx fmt TypeDeclId.Set.empty
-      ~explicit:(Some trans.f.signature.explicit_info)
-      fn.binder_value.fun_generics
+    match ext_field with
+    | Some (info, (field_id, _, quantified)) ->
+        (* The method is abstracted by [-abstract-externals]: we use the field
+           of the structure, applied to the generic arguments if it is
+           quantified over them *)
+        F.pp_print_string fmt "(ext.";
+        F.pp_print_string fmt
+          (ctx_get_field span (TAdtId info.ext_struct) field_id ctx);
+        if quantified then
+          extract_generic_args span ctx fmt TypeDeclId.Set.empty
+            ~explicit:(Some trans_explicit_info) fn.binder_value.fun_generics;
+        F.pp_print_string fmt ")"
+    | None ->
+        let fun_name = ctx_get_local_function span method_decl_id None ctx in
+        F.pp_print_string fmt fun_name;
+        extract_generic_args span ctx fmt TypeDeclId.Set.empty
+          ~explicit:(Some trans_explicit_info) fn.binder_value.fun_generics;
+        (* The method takes the structure of [-abstract-externals] *)
+        if
+          match ext_info with
+          | Some info -> FunDeclId.Set.mem method_decl_id info.ext_funs
+          | None -> false
+        then F.pp_print_string fmt " ext"
   in
 
   extract_trait_impl_item ctx fmt fun_name ty
@@ -3819,6 +3861,17 @@ let extract_trait_impl (ctx : extraction_ctx) (fmt : F.formatter)
   in
   extract_generic_params span ctx fmt TypeDeclId.Set.empty Item impl.generics
     (Some impl.explicit_info) type_params cg_params trait_clauses;
+  (* With [-abstract-externals], the instance may take the structure of the
+     externals *)
+  (match !abstract_externals_impls with
+  | Some info when TraitImplId.Set.mem impl.def_id info.ext_impls ->
+      F.pp_print_space fmt ();
+      F.pp_print_string fmt "(ext :";
+      F.pp_print_space fmt ();
+      extract_ty span ctx fmt TypeDeclId.Set.empty ~inside:false
+        (TAdt (TAdtId info.ext_struct, empty_generic_args));
+      F.pp_print_string fmt ")"
+  | _ -> ());
 
   (* Print the type *)
   F.pp_print_space fmt ();

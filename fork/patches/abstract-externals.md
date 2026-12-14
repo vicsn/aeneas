@@ -17,8 +17,11 @@ b34e8f81 on upstream 0a8562fa), its test, generic externals and abstract types.
   parameters (`build : forall {H : Type} (HasherInst : Hasher H), ...`), which every call
   applies to its generic arguments (Lean backend only; not with an abstract type in its
   signature).
-- Top-level functions and inherent methods only (no trait methods), no global initializer
-  which uses an abstracted function.
+- Top-level functions, inherent methods, implementations of trait methods and default
+  methods; no global initializer which uses an abstracted function. A trait implementation
+  which uses the externals (through a method, or an abstracted method) takes the structure,
+  `def Inst (ext : Externals) : Trait T`, and references to it pass `ext` (not with
+  `-abstract-types`).
 - `-abstract-types PATTERN` (repeatable, with `-abstract-externals`) turns opaque types
   without parameters into type parameters of `Externals`. Every definition which mentions
   them, uses the externals, or calls such a definition takes them as implicit type
@@ -51,4 +54,5 @@ b34e8f81 on upstream 0a8562fa), its test, generic externals and abstract types.
 
 - 2026-12-14: ported to the fork (no `InherentImplFun` in this Charon, other item
   metadata, `RustM`); generic externals; abstract types.
-- 2026-12-15: generic externals called at the parameters of their callers.
+- 2026-12-15: generic externals called at the parameters of their callers; trait
+  implementations and trait methods (test `abstract-externals-traits`).
