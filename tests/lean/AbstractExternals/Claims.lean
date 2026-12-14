@@ -102,20 +102,26 @@ theorem bump_twice_deterministic.holds : claim% bump_twice_deterministic := by
   obtain ⟨u, hu⟩ := hb c
   simp [bump_twice_deterministic, bump_twice, hu]
 
+theorem write_generic_consistent.holds : claim% write_generic_consistent := by
+  intro _ ext s x _ _ _ _ _ hw _ _ _ _
+  obtain ⟨u, hu⟩ := hw CountingSink.Insts.Abstract_externalsSink s x
+  simp [write_generic_consistent, write_generic, hu]
+
 theorem finish_passed_consistent.holds : claim% finish_passed_consistent := by
   intro _ ext h _ _ _ _ _ _ _ _ hf _
   obtain ⟨u, hu⟩ := hf h
   simp [finish_passed_consistent, finish_passed, pass_through, hu]
 
 /-- The statement quantifies over the abstract types, and has one hypothesis per field of
-`Externals`, including one per instantiation of the generic externals. -/
+`Externals`, including one per instantiation of the generic externals, and one quantified over
+the generic parameters for a generic external called at the parameters of its caller. -/
 example {Hasher : Type} (ext : Externals Hasher) (x y : U32)
     (h0 : ∀ a, ∃ v, ext.hash a = ok v)
     (h1 : ∀ a b, ∃ v, ext.mix a b = ok v)
     (h2 : ∀ a b, ∃ v, ext.absorb a b = ok v)
     (h3 : ∀ a, ∃ v, ext.digest_0 a = ok v)
     (h4 : ∀ a, ∃ v, ext.digest_1 a = ok v)
-    (h5 : ∀ a b, ∃ v, ext.write_all a b = ok v)
+    (h5 : ∀ {S : Type} (i : Sink S) a b, ∃ v, ext.write_all i a b = ok v)
     (h6 : ∃ v, ext.new_hasher = ok v)
     (h7 : ∀ a b, ∃ v, ext.update a b = ok v)
     (h8 : ∀ a, ∃ v, ext.finish a = ok v)

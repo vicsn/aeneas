@@ -11,7 +11,12 @@ b34e8f81 on upstream 0a8562fa), its test, generic externals and abstract types.
 
 - A generic function gets one field per instantiation used by the extracted definitions
   (named after the function, suffixed with `_0`, `_1`... in the order of the generic
-  arguments if there are several). The generic arguments of every call must be closed.
+  arguments if there are several). If a call instantiates it at the type parameters,
+  const generics or trait clauses of the caller (e.g. `Builder::<H>::build` in
+  `fn root<H: Hasher>`), it instead gets a single field quantified over its generic
+  parameters (`build : forall {H : Type} (HasherInst : Hasher H), ...`), which every call
+  applies to its generic arguments (Lean backend only; not with an abstract type in its
+  signature).
 - Top-level functions and inherent methods only (no trait methods), no global initializer
   which uses an abstracted function.
 - `-abstract-types PATTERN` (repeatable, with `-abstract-externals`) turns opaque types
@@ -37,7 +42,8 @@ b34e8f81 on upstream 0a8562fa), its test, generic externals and abstract types.
 
 - `tests/src/abstract-externals.rs` (`tests/lean/AbstractExternals`): direct, transitive,
   loop, recursive and mutually recursive uses, a generic external at two instantiations,
-  one with a trait clause, an inherent method, an abstract type used in a loop and by a
+  one with a trait clause, also called at the type parameter of a generic caller (a single
+  quantified field), an inherent method, an abstract type used in a loop and by a
   definition which uses no external; `Claims.lean` checks claims over the
   structure with a copy of the claim checker of the Commonware verification (no axioms).
 
@@ -45,3 +51,4 @@ b34e8f81 on upstream 0a8562fa), its test, generic externals and abstract types.
 
 - 2026-12-14: ported to the fork (no `InherentImplFun` in this Charon, other item
   metadata, `RustM`); generic externals; abstract types.
+- 2026-12-15: generic externals called at the parameters of their callers.

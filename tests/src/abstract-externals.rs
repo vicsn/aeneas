@@ -132,6 +132,13 @@ pub fn write_twice(s: &mut CountingSink, x: u32) {
     write_all(s, x);
 }
 
+/// A generic function which uses an external at its own type parameter: the
+/// structure has a single field for all the instantiations of `write_all`,
+/// which the calls apply to their generic arguments.
+pub fn write_generic<S: Sink>(s: &mut S, x: u32) {
+    write_all(s, x);
+}
+
 /// A generic function which uses an external at a closed instantiation.
 pub fn generic_user<T>(x: T, y: u32) -> (T, u32) {
     (x, hash(y))
@@ -215,6 +222,16 @@ pub mod claims {
     /// Inherent methods can also be abstracted.
     pub fn bump_twice_deterministic(c: &Counter) -> bool {
         bump_twice(c) == bump_twice(c)
+    }
+
+    /// A generic external called at a concrete type and at the type parameter
+    /// of a generic caller: both calls use the same field.
+    pub fn write_generic_consistent(s: &CountingSink, x: u32) -> bool {
+        let mut a = CountingSink { len: s.len };
+        let mut b = CountingSink { len: s.len };
+        write_all(&mut a, x);
+        write_generic(&mut b, x);
+        a.len == b.len
     }
 
     /// The claims quantify over the abstract types too.

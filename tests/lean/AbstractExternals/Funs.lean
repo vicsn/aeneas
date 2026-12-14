@@ -230,11 +230,21 @@ def write_twice
   {Hasher : Type _} (ext : Externals Hasher) (s : CountingSink) (x : Std.U32) :
   RustM CountingSink
   := do
-  let s1 ← ext.write_all s x
-  ext.write_all s1 x
+  let s1 ← (ext.write_all CountingSink.Insts.Abstract_externalsSink) s x
+  (ext.write_all CountingSink.Insts.Abstract_externalsSink) s1 x
+
+/-- [abstract_externals::write_generic]:
+    Source: 'tests/src/abstract-externals.rs', lines 138:0-140:1
+    Visibility: public -/
+def write_generic
+  {S : Type _} {Hasher : Type _} (SinkInst : Sink S) (ext : Externals Hasher)
+  (s : S) (x : Std.U32) :
+  RustM S
+  := do
+  (ext.write_all SinkInst) s x
 
 /-- [abstract_externals::generic_user]:
-    Source: 'tests/src/abstract-externals.rs', lines 136:0-138:1
+    Source: 'tests/src/abstract-externals.rs', lines 143:0-145:1
     Visibility: public -/
 def generic_user
   {T : Type _} {Hasher : Type _} (ext : Externals Hasher) (x : T) (y : Std.U32)
@@ -245,7 +255,7 @@ def generic_user
   ok (x, i)
 
 /-- [abstract_externals::bump_twice]:
-    Source: 'tests/src/abstract-externals.rs', lines 152:0-154:1
+    Source: 'tests/src/abstract-externals.rs', lines 159:0-161:1
     Visibility: public -/
 def bump_twice
   {Hasher : Type _} (ext : Externals Hasher) (c : Counter) :
@@ -255,7 +265,7 @@ def bump_twice
   ok (core.num.U32.wrapping_add i i)
 
 /-- [abstract_externals::hash_all]: loop body 0:
-    Source: 'tests/src/abstract-externals.rs', lines 181:4-184:5
+    Source: 'tests/src/abstract-externals.rs', lines 188:4-191:5
     Visibility: public -/
 @[rust_loop_body]
 def hash_all_loop.body
@@ -273,7 +283,7 @@ def hash_all_loop.body
   else ok (done h)
 
 /-- [abstract_externals::hash_all]: loop 0:
-    Source: 'tests/src/abstract-externals.rs', lines 181:4-184:5
+    Source: 'tests/src/abstract-externals.rs', lines 188:4-191:5
     Visibility: public -/
 @[rust_loop]
 def hash_all_loop
@@ -286,7 +296,7 @@ def hash_all_loop
     (h, i)
 
 /-- [abstract_externals::hash_all]:
-    Source: 'tests/src/abstract-externals.rs', lines 178:0-186:1
+    Source: 'tests/src/abstract-externals.rs', lines 185:0-193:1
     Visibility: public -/
 def hash_all
   {Hasher : Type _} (ext : Externals Hasher) (v : Slice Std.U32) :
@@ -297,13 +307,13 @@ def hash_all
   ext.finish h1
 
 /-- [abstract_externals::pass_through]:
-    Source: 'tests/src/abstract-externals.rs', lines 190:0-192:1
+    Source: 'tests/src/abstract-externals.rs', lines 197:0-199:1
     Visibility: public -/
 def pass_through {Hasher : Type _} (h : Hasher) : RustM Hasher := do
   ok h
 
 /-- [abstract_externals::finish_passed]:
-    Source: 'tests/src/abstract-externals.rs', lines 195:0-197:1
+    Source: 'tests/src/abstract-externals.rs', lines 202:0-204:1
     Visibility: public -/
 def finish_passed
   {Hasher : Type _} (ext : Externals Hasher) (h : Hasher) : RustM Std.U32 := do
@@ -311,7 +321,7 @@ def finish_passed
   ext.finish t
 
 /-- [abstract_externals::claims::combine_deterministic]:
-    Source: 'tests/src/abstract-externals.rs', lines 206:4-208:5
+    Source: 'tests/src/abstract-externals.rs', lines 213:4-215:5
     Visibility: public -/
 def claims.combine_deterministic
   {Hasher : Type _} (ext : Externals Hasher) (x : Std.U32) (y : Std.U32) :
@@ -321,7 +331,7 @@ def claims.combine_deterministic
   ok (i = i)
 
 /-- [abstract_externals::claims::digest_both_deterministic]:
-    Source: 'tests/src/abstract-externals.rs', lines 211:4-213:5
+    Source: 'tests/src/abstract-externals.rs', lines 218:4-220:5
     Visibility: public -/
 def claims.digest_both_deterministic
   {Hasher : Type _} (ext : Externals Hasher) (a : Array Std.U8 4#usize)
@@ -332,15 +342,26 @@ def claims.digest_both_deterministic
   ok (i = i)
 
 /-- [abstract_externals::claims::bump_twice_deterministic]:
-    Source: 'tests/src/abstract-externals.rs', lines 216:4-218:5
+    Source: 'tests/src/abstract-externals.rs', lines 223:4-225:5
     Visibility: public -/
 def claims.bump_twice_deterministic
   {Hasher : Type _} (ext : Externals Hasher) (c : Counter) : RustM Bool := do
   let i ← bump_twice ext c
   ok (i = i)
 
+/-- [abstract_externals::claims::write_generic_consistent]:
+    Source: 'tests/src/abstract-externals.rs', lines 229:4-235:5
+    Visibility: public -/
+def claims.write_generic_consistent
+  {Hasher : Type _} (ext : Externals Hasher) (s : CountingSink) (x : Std.U32) :
+  RustM Bool
+  := do
+  let a ← (ext.write_all CountingSink.Insts.Abstract_externalsSink) s x
+  let b ← write_generic CountingSink.Insts.Abstract_externalsSink ext s x
+  ok (a.len = b.len)
+
 /-- [abstract_externals::claims::finish_passed_consistent]:
-    Source: 'tests/src/abstract-externals.rs', lines 221:4-224:5
+    Source: 'tests/src/abstract-externals.rs', lines 238:4-241:5
     Visibility: public -/
 def claims.finish_passed_consistent
   {Hasher : Type _} (ext : Externals Hasher) (h : Hasher) : RustM Bool := do

@@ -1064,143 +1064,6 @@ let extract_type_decl_tuple_struct_body (span : Meta.span)
     (* Close the boxes *)
     F.pp_close_box fmt ())
 
-let extract_type_decl_struct_body (ctx : extraction_ctx) (fmt : F.formatter)
-    (type_decl_group : TypeDeclId.Set.t) (kind : decl_kind) (def : type_decl)
-    (type_params : string list) (cg_params : string list) (fields : field list)
-    : unit =
-  (* We want to generate a definition which looks like this (taking F* as example):
-     {[
-       type t = { x : int; y : bool; }
-     ]}
-
-     If there isn't enough space on one line:
-     {[
-       type t =
-       {
-         x : int; y : bool;
-       }
-     ]}
-
-     And if there is even less space:
-     {[
-       type t =
-       {
-         x : int;
-         y : bool;
-       }
-     ]}
-
-     Also, in case there are no fields, we need to define the type as [unit]
-     ([type t = {}] doesn't work in F* ).
-
-     Coq:
-     ====
-     We need to define the constructor name upon defining the struct (record, in Coq).
-     The syntex is:
-     {[
-       Record Foo = mkFoo { x : int; y : bool; }.
-     }]
-
-     Also, Coq doesn't support groups of mutually recursive inductives and records.
-     This is fine, because we can then define records as inductives, and leverage
-     the fact that when record fields are accessed, the records are symbolically
-     expanded which introduces let bindings of the form: [let RecordCons ... = x in ...].
-     As a consequence, we never use the record projectors (unless we reconstruct
-     them in the micro passes of course).
-
-     HOL4:
-     =====
-     Type definitions are written as follows:
-     {[
-       Datatype:
-         tree =
-           TLeaf 'a
-         | TNode node ;
-
-         node =
-           Node (tree list)
-       End
-     ]}
-  *)
-  (* Note that we already printed: [type t =] *)
-  let is_rec = decl_is_from_rec_group kind in
-  let _ =
-    if backend () = FStar && fields = [] then (
-      F.pp_print_space fmt ();
-      F.pp_print_string fmt (unit_name ()))
-    else if backend () = Lean && fields = [] then ()
-      (* If the definition is recursive, we may need to extract it as an inductive
-         (instead of a record). We start with the "normal" case: we extract it
-         as a record. *)
-    else if (not is_rec) || (backend () <> Coq && backend () <> Lean) then (
-      if backend () <> Lean then F.pp_print_space fmt ();
-      (* If Coq: print the constructor name *)
-      (* TODO: remove superfluous test not is_rec below *)
-      if backend () = Coq && not is_rec then (
-        F.pp_print_string fmt
-          (ctx_get_struct def.item_meta.span (TAdtId def.def_id) ctx);
-        F.pp_print_string fmt " ");
-      (match backend () with
-      | Lean -> ()
-      | FStar | Coq -> F.pp_print_string fmt "{"
-      | HOL4 -> F.pp_print_string fmt "<|");
-      F.pp_print_break fmt 1 ctx.indent_incr;
-      (* The body itself *)
-      (* Open a box for the body *)
-      (match backend () with
-      | Coq | FStar | HOL4 -> F.pp_open_hvbox fmt 0
-      | Lean -> F.pp_open_vbox fmt 0);
-      (* Print the fields *)
-      let print_field (field_id : FieldId.id) (f : field) : unit =
-        let field_name =
-          ctx_get_field def.item_meta.span (TAdtId def.def_id) field_id ctx
-        in
-        (* Open a box for the field *)
-        F.pp_open_box fmt ctx.indent_incr;
-        F.pp_print_string fmt field_name;
-        F.pp_print_space fmt ();
-        F.pp_print_string fmt ":";
-        F.pp_print_space fmt ();
-        extract_ty def.item_meta.span ctx fmt type_decl_group ~inside:false
-          f.field_ty;
-        if backend () <> Lean then F.pp_print_string fmt ";";
-        (* Close the box for the field *)
-        F.pp_close_box fmt ()
-      in
-      let fields = FieldId.mapi (fun fid f -> (fid, f)) fields in
-      Collections.List.iter_link (F.pp_print_space fmt)
-        (fun (fid, f) -> print_field fid f)
-        fields;
-      (* Close the box for the body *)
-      F.pp_close_box fmt ();
-      match backend () with
-      | Lean -> ()
-      | FStar | Coq ->
-          F.pp_print_space fmt ();
-          F.pp_print_string fmt "}"
-      | HOL4 ->
-          F.pp_print_space fmt ();
-          F.pp_print_string fmt "|>")
-    else (
-      (* We extract for Coq or Lean, and we have a recursive record, or a record in
-         a group of mutually recursive types: we extract it as an inductive type *)
-      [%cassert] def.item_meta.span
-        (is_rec && (backend () = Coq || backend () = Lean))
-        "Constant generics are not supported yet when generating code for HOL4";
-      (* Small trick: in Lean we use namespaces, meaning we don't need to prefix
-         the constructor name with the name of the type at definition site,
-         i.e., instead of generating `inductive Foo := | MkFoo ...` like in Coq
-         we generate `inductive Foo := | mk ... *)
-      let cons_name =
-        if backend () = Lean then "mk"
-        else ctx_get_struct def.item_meta.span (TAdtId def.def_id) ctx
-      in
-      let def_name = ctx_get_local_type def.item_meta.span def.def_id ctx in
-      extract_type_decl_variant def.item_meta.span ctx fmt type_decl_group
-        def_name type_params cg_params cons_name fields)
-  in
-  ()
-
 (** Format a multi-line comment block with the given delimiters (ld, space, rd)
 *)
 let extract_comment_block (fmt : F.formatter) (ld, space, rd) (sl : string list)
@@ -1342,9 +1205,10 @@ let extract_generic_params (span : Meta.span) (ctx : extraction_ctx)
     (fmt : F.formatter) (no_params_tys : TypeDeclId.Set.t) ?(use_forall = false)
     ?(use_fun = false) ?(use_forall_use_sep = true) ?(use_arrows = false)
     ?(as_implicits : bool = false) ?(space : bool ref option = None)
-    (origin : generic_origin) (generics : generic_params)
-    (explicit : explicit_info option) (type_params : string list)
-    (cg_params : string list) (trait_clauses : string list) : unit =
+    ?(in_field : bool = false) (origin : generic_origin)
+    (generics : generic_params) (explicit : explicit_info option)
+    (type_params : string list) (cg_params : string list)
+    (trait_clauses : string list) : unit =
   let all_params = List.concat [ type_params; cg_params; trait_clauses ] in
   (* HOL4 doesn't support const generics *)
   [%cassert] span
@@ -1398,8 +1262,10 @@ let extract_generic_params (span : Meta.span) (ctx : extraction_ctx)
               F.pp_print_space fmt ();
               (* Generic trait-method parameters are bound inside a structure
                  field, where Lean can't infer a universe for [Type _]: they
-                 stay in [Type]. *)
-              F.pp_print_string fmt (type_keyword ~poly:(origin = Item) span);
+                 stay in [Type]. Same for the parameters bound in the fields
+                 of the structure of [-abstract-externals] ([in_field]). *)
+              F.pp_print_string fmt
+                (type_keyword ~poly:(origin = Item && not in_field) span);
               (* ) *)
               right_bracket expl)
             type_params;
@@ -1462,12 +1328,174 @@ let extract_generic_params (span : Meta.span) (ctx : extraction_ctx)
     print_generics type_params const_generics trait_clauses
   end
 
+let extract_type_decl_struct_body (ctx : extraction_ctx) (fmt : F.formatter)
+    (type_decl_group : TypeDeclId.Set.t) (kind : decl_kind) (def : type_decl)
+    (type_params : string list) (cg_params : string list) (fields : field list)
+    : unit =
+  (* We want to generate a definition which looks like this (taking F* as example):
+     {[
+       type t = { x : int; y : bool; }
+     ]}
+
+     If there isn't enough space on one line:
+     {[
+       type t =
+       {
+         x : int; y : bool;
+       }
+     ]}
+
+     And if there is even less space:
+     {[
+       type t =
+       {
+         x : int;
+         y : bool;
+       }
+     ]}
+
+     Also, in case there are no fields, we need to define the type as [unit]
+     ([type t = {}] doesn't work in F* ).
+
+     Coq:
+     ====
+     We need to define the constructor name upon defining the struct (record, in Coq).
+     The syntex is:
+     {[
+       Record Foo = mkFoo { x : int; y : bool; }.
+     }]
+
+     Also, Coq doesn't support groups of mutually recursive inductives and records.
+     This is fine, because we can then define records as inductives, and leverage
+     the fact that when record fields are accessed, the records are symbolically
+     expanded which introduces let bindings of the form: [let RecordCons ... = x in ...].
+     As a consequence, we never use the record projectors (unless we reconstruct
+     them in the micro passes of course).
+
+     HOL4:
+     =====
+     Type definitions are written as follows:
+     {[
+       Datatype:
+         tree =
+           TLeaf 'a
+         | TNode node ;
+
+         node =
+           Node (tree list)
+       End
+     ]}
+  *)
+  (* Note that we already printed: [type t =] *)
+  let is_rec = decl_is_from_rec_group kind in
+  let _ =
+    if backend () = FStar && fields = [] then (
+      F.pp_print_space fmt ();
+      F.pp_print_string fmt (unit_name ()))
+    else if backend () = Lean && fields = [] then ()
+      (* If the definition is recursive, we may need to extract it as an inductive
+         (instead of a record). We start with the "normal" case: we extract it
+         as a record. *)
+    else if (not is_rec) || (backend () <> Coq && backend () <> Lean) then (
+      if backend () <> Lean then F.pp_print_space fmt ();
+      (* If Coq: print the constructor name *)
+      (* TODO: remove superfluous test not is_rec below *)
+      if backend () = Coq && not is_rec then (
+        F.pp_print_string fmt
+          (ctx_get_struct def.item_meta.span (TAdtId def.def_id) ctx);
+        F.pp_print_string fmt " ");
+      (match backend () with
+      | Lean -> ()
+      | FStar | Coq -> F.pp_print_string fmt "{"
+      | HOL4 -> F.pp_print_string fmt "<|");
+      F.pp_print_break fmt 1 ctx.indent_incr;
+      (* The body itself *)
+      (* Open a box for the body *)
+      (match backend () with
+      | Coq | FStar | HOL4 -> F.pp_open_hvbox fmt 0
+      | Lean -> F.pp_open_vbox fmt 0);
+      (* Print the fields *)
+      let print_field (field_id : FieldId.id) (f : field) : unit =
+        let field_name =
+          ctx_get_field def.item_meta.span (TAdtId def.def_id) field_id ctx
+        in
+        (* Open a box for the field *)
+        F.pp_open_box fmt ctx.indent_incr;
+        F.pp_print_string fmt field_name;
+        F.pp_print_space fmt ();
+        F.pp_print_string fmt ":";
+        (* A field of the structure of [-abstract-externals] may hold a generic
+           function: we quantify its type over the generic parameters *)
+        let ctx =
+          match !abstract_externals_generic_fields with
+          | Some (struct_id, sigs)
+            when struct_id = def.def_id && FieldId.Map.mem field_id sigs ->
+              let sg = FieldId.Map.find field_id sigs in
+              let span = def.item_meta.span in
+              [%cassert] span
+                (backend () = Lean)
+                "-abstract-externals: the fields which hold generic functions \
+                 are only supported by the Lean backend";
+              let ctx, type_params, cg_params, trait_clauses =
+                ctx_add_generic_params span def.item_meta.name Item
+                  sg.llbc_generics sg.generics ctx
+              in
+              extract_generic_params span ctx fmt TypeDeclId.Set.empty
+                ~use_forall:true ~use_forall_use_sep:false ~in_field:true Item
+                sg.generics (Some sg.explicit_info) type_params cg_params
+                trait_clauses;
+              F.pp_print_string fmt ",";
+              F.pp_print_space fmt ();
+              ctx
+          | _ ->
+              F.pp_print_space fmt ();
+              ctx
+        in
+        extract_ty def.item_meta.span ctx fmt type_decl_group ~inside:false
+          f.field_ty;
+        if backend () <> Lean then F.pp_print_string fmt ";";
+        (* Close the box for the field *)
+        F.pp_close_box fmt ()
+      in
+      let fields = FieldId.mapi (fun fid f -> (fid, f)) fields in
+      Collections.List.iter_link (F.pp_print_space fmt)
+        (fun (fid, f) -> print_field fid f)
+        fields;
+      (* Close the box for the body *)
+      F.pp_close_box fmt ();
+      match backend () with
+      | Lean -> ()
+      | FStar | Coq ->
+          F.pp_print_space fmt ();
+          F.pp_print_string fmt "}"
+      | HOL4 ->
+          F.pp_print_space fmt ();
+          F.pp_print_string fmt "|>")
+    else (
+      (* We extract for Coq or Lean, and we have a recursive record, or a record in
+         a group of mutually recursive types: we extract it as an inductive type *)
+      [%cassert] def.item_meta.span
+        (is_rec && (backend () = Coq || backend () = Lean))
+        "Constant generics are not supported yet when generating code for HOL4";
+      (* Small trick: in Lean we use namespaces, meaning we don't need to prefix
+         the constructor name with the name of the type at definition site,
+         i.e., instead of generating `inductive Foo := | MkFoo ...` like in Coq
+         we generate `inductive Foo := | mk ... *)
+      let cons_name =
+        if backend () = Lean then "mk"
+        else ctx_get_struct def.item_meta.span (TAdtId def.def_id) ctx
+      in
+      let def_name = ctx_get_local_type def.item_meta.span def.def_id ctx in
+      extract_type_decl_variant def.item_meta.span ctx fmt type_decl_group
+        def_name type_params cg_params cons_name fields)
+  in
+  ()
+
 (** Extract a type declaration.
 
     This function is for all type declarations and all backends **at the
-    exception** of opaque (builtin/declared) types format4 HOL4.
-
-    See {!extract_type_decl}. *)
+    exception** of opaque (builtin/declared) types format4 HOL4. See
+    {!extract_type_decl}. *)
 let extract_type_decl_gen (ctx : extraction_ctx) (fmt : F.formatter)
     (type_decl_group : TypeDeclId.Set.t) (kind : decl_kind) (def : type_decl)
     (extract_body : bool) : unit =

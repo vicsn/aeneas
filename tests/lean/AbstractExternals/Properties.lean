@@ -69,7 +69,7 @@ def xorExternals : Externals U32 where
   absorb := fun s x => ok (s ^^^ x)
   digest_0 := fun _ => ok 4#u32
   digest_1 := fun _ => ok 2#u32
-  write_all := fun s _ => ok s
+  write_all := fun _ s _ => ok s
   Counter_bump := fun c => ok c.count
   new_hasher := ok 0#u32
   update := fun s x => ok (s ^^^ x)

@@ -33,7 +33,7 @@ structure CountingSink where
   len : Std.U32
 
 /-- [abstract_externals::Counter]
-    Source: 'tests/src/abstract-externals.rs', lines 140:0-142:1
+    Source: 'tests/src/abstract-externals.rs', lines 147:0-149:1
     Visibility: public -/
 structure Counter where
   count : Std.U32
@@ -47,7 +47,7 @@ structure Externals (Hasher : Type _) where
   absorb : Std.U32 → Std.U32 → RustM Std.U32
   digest_0 : Array Std.U8 4#usize → RustM Std.U32
   digest_1 : Array Std.U32 2#usize → RustM Std.U32
-  write_all : CountingSink → Std.U32 → RustM CountingSink
+  write_all : forall {S : Type} (SinkInst : Sink S), S → Std.U32 → RustM S
   new_hasher : RustM Hasher
   update : Hasher → Std.U32 → RustM Hasher
   finish : Hasher → RustM Std.U32

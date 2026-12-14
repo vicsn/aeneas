@@ -25,10 +25,15 @@
     definitions: the field holds the function at these generic arguments. The
     field is named after the function if there is a single instantiation, and is
     suffixed with [_0], [_1]... (in the order of the generic arguments)
-    otherwise. The generic arguments of a call must be closed: they can't refer
-    to the type parameters, const generics or trait clauses of the caller. The
-    fields of two instantiations are independent, which is weaker than what Rust
-    guarantees (one function for every instantiation), hence sound.
+    otherwise. The fields of two instantiations are independent, which is weaker
+    than what Rust guarantees (one function for every instantiation), hence
+    sound. If a call instantiates the function with arguments which refer to the
+    type parameters, const generics or trait clauses of the caller (e.g.
+    [Builder::<H>::build] called in [fn f<H: Hasher>]), the function instead
+    gets a single field which holds it at all its instantiations: the type of
+    the field is quantified over the generic parameters of the function, like
+    the methods of the structures we generate for traits, and every call applies
+    the field to its generic arguments.
 
     With [-abstract-types PATTERN], the opaque types which match [PATTERN]
     become type parameters of the structure, instead of axiomatized types. Every
@@ -76,6 +81,10 @@ type field_info = {
   generics : Pure.generic_args;
   name : string;
   ty : Pure.ty;
+  generic_sig : Pure.fun_sig option;
+      (** [Some sg] if the field holds the function at all its instantiations:
+          the type of the field is quantified over the generic parameters of
+          [sg] *)
 }
 
 let struct_basename = "Externals"
@@ -585,16 +594,28 @@ let update_fun_decl (info : info) (fields : field_info list)
                     | f :: fields ->
                         if
                           f.fid = fid
-                          && Pure.compare_generic_args f.generics generics = 0
+                          && (Option.is_some f.generic_sig
+                             || Pure.compare_generic_args f.generics generics
+                                = 0)
                         then FieldId.of_int i
                         else find (i + 1) fields
                   in
                   find 0 fields
                 in
+                (* The projection of a field which holds a generic function
+                   carries the generic arguments of the call, which we extract
+                   after the projection *)
+                let generics =
+                  if
+                    Option.is_some
+                      (List.nth fields (FieldId.to_int field_id)).generic_sig
+                  then self#visit_generic_args env generics
+                  else ext_generics
+                in
                 let proj : Pure.qualif =
                   {
                     id = Proj { adt_id = TAdtId info.struct_id; field_id };
-                    generics = ext_generics;
+                    generics;
                   }
                 in
                 let f : Pure.texpr =
@@ -690,8 +711,33 @@ let apply (trans_ctx : trans_ctx) (info : info)
               generics = PureUtils.empty_generic_args;
               name = base;
               ty = PureUtils.mk_arrows sg.inputs sg.output;
+              generic_sig = None;
             };
           ]
+        else if
+          List.exists
+            (fun (fid', generics, ty, _) ->
+              fid' = fid
+              && not (generic_args_are_closed generics && ty_is_closed ty))
+            instances
+        then (
+          (* One field for all the instantiations *)
+          let ty = PureUtils.mk_arrows sg.inputs sg.output in
+          if info.types <> [] && mentions_types info t.f then
+            [%craise] t.f.item_meta.span
+              ("-abstract-externals: the generic function '" ^ name_of t.f
+             ^ "' is called with generic arguments which refer to the \
+                parameters of the caller, and its signature mentions an \
+                abstracted type, which is not supported for now");
+          [
+            {
+              fid;
+              generics = PureUtils.empty_generic_args;
+              name = base;
+              ty;
+              generic_sig = Some sg;
+            };
+          ])
         else
           (* One field per instantiation *)
           let insts =
@@ -699,14 +745,8 @@ let apply (trans_ctx : trans_ctx) (info : info)
               (fun (fid', generics, ty, (user : Pure.fun_decl)) ->
                 if fid' <> fid then None
                 else (
-                  if not (generic_args_are_closed generics && ty_is_closed ty)
-                  then
-                    [%craise] user.item_meta.span
-                      ("-abstract-externals: '" ^ name_of user
-                     ^ "' calls the generic function '" ^ name_of t.f
-                     ^ "' with generic arguments which refer to its own type \
-                        parameters, const generics or trait clauses: only \
-                        closed instantiations can be abstracted");
+                  [%sanity_check] user.item_meta.span
+                    (generic_args_are_closed generics && ty_is_closed ty);
                   Some (generics, ty)))
               instances
           in
@@ -741,12 +781,20 @@ let apply (trans_ctx : trans_ctx) (info : info)
               let name =
                 if single then base else base ^ "_" ^ string_of_int i
               in
-              { fid; generics; name; ty })
+              { fid; generics; name; ty; generic_sig = None })
             insts
   in
   let fields =
     List.concat_map fields_of_fun (FunDeclId.Map.bindings info.funs)
   in
+  abstract_externals_generic_fields :=
+    Some
+      ( info.struct_id,
+        FieldId.Map.of_list
+          (List.filter_map
+             (fun (i, (f : field_info)) ->
+               Option.map (fun sg -> (FieldId.of_int i, sg)) f.generic_sig)
+             (List.mapi (fun i f -> (i, f)) fields)) );
   (* Check that the field names are unique *)
   let _ =
     List.fold_left

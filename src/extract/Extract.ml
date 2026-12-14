@@ -1345,8 +1345,16 @@ and extract_adt_cons (span : Meta.span) (ctx : extraction_ctx)
 (** Subcase of the app case: ADT field projector. *)
 and extract_field_projector (span : Meta.span) (ctx : extraction_ctx)
     (fmt : F.formatter) ~(inside : bool) ~(inside_do : bool)
-    (original_app : texpr) (proj : projection) (_generics : generic_args)
+    (original_app : texpr) (proj : projection) (generics : generic_args)
     (args : texpr list) (out_ty : ty) : unit =
+  (* The fields of the structure of [-abstract-externals] which hold generic
+     functions are applied to the generic arguments of the calls *)
+  let generic_sig =
+    match (!abstract_externals_generic_fields, proj.adt_id) with
+    | Some (struct_id, sigs), TAdtId id when id = struct_id ->
+        FieldId.Map.find_opt proj.field_id sigs
+    | _ -> None
+  in
   (* We isolate the first argument (if there is), in order to pretty print the
    * projection ([x.field] instead of [MkAdt?.field x] *)
   match args with
@@ -1427,6 +1435,7 @@ and extract_field_projector (span : Meta.span) (ctx : extraction_ctx)
         in
         (* Open a box *)
         F.pp_open_hovbox fmt ctx.indent_incr;
+        if Option.is_some generic_sig then F.pp_print_string fmt "(";
         (* Extract the expression *)
         extract_texpr span ctx fmt ~inside:true ~inside_do arg;
         (* We allow to break where the "." appears (except Lean, it's a syntax error) *)
@@ -1436,6 +1445,12 @@ and extract_field_projector (span : Meta.span) (ctx : extraction_ctx)
         (match backend () with
         | FStar | Lean | HOL4 -> F.pp_print_string fmt field_name
         | Coq -> F.pp_print_string fmt ("(" ^ field_name ^ ")"));
+        (match generic_sig with
+        | Some sg ->
+            extract_generic_args span ctx fmt TypeDeclId.Set.empty
+              ~explicit:(Some sg.explicit_info) generics;
+            F.pp_print_string fmt ")"
+        | None -> ());
         (* Close the box *)
         F.pp_close_box fmt ()
   | arg :: args ->
