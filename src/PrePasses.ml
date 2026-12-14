@@ -2806,7 +2806,40 @@ module HaxLateSkipFilterPrePass = struct
       }
 end
 
+(** Replace the regions in the types of function items with ['static].
+
+    A function item is a zero-sized value which holds no borrow, but its type
+    may bind regions, e.g. [for<'a> Vec::len<'a, T>] when [Vec::len] is given to
+    [Option::map_or], which the interpreter and the type analyses don't support.
+    The regions of such a type are irrelevant. *)
+let erase_fn_item_regions (crate : crate) : crate =
+  let static =
+    object
+      inherit [_] map_ty
+      method! visit_region _ _ = RStatic
+    end
+  in
+  let visitor =
+    object
+      inherit [_] map_crate
+
+      method! visit_TFnDef _ (b : fn_ptr region_binder) =
+        TFnDef
+          {
+            b with
+            binder_regions = [];
+            binder_value =
+              {
+                b.binder_value with
+                generics = static#visit_generic_args () b.binder_value.generics;
+              };
+          }
+    end
+  in
+  visitor#visit_crate () crate
+
 let apply_passes (crate : crate) : crate =
+  let crate = erase_fn_item_regions crate in
   (* Passes that apply to the whole crate *)
   let crate = update_array_default crate in
   let crate = anon_consts_to_calls crate in

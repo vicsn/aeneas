@@ -493,6 +493,10 @@ let raise_if_not_rty_visitor =
       (* Ignore dyn traits by default *)
       if Config.type_analysis_ignore_dyn then ()
       else super#visit_TDynTrait env tr
+
+    (* A function item holds no borrow: the regions of its type (bound by the
+       type, e.g. [for<'a> Vec::len<'a, T>], or erased) don't matter *)
+    method! visit_TFnDef _ _ = ()
   end
 
 (** Return [true] if the type is a region type (i.e., it doesn't contain erased

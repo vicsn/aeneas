@@ -50,6 +50,7 @@ package «tests» {}
 @[default_target] lean_lib ExternalNamesSplit
 @[default_target] lean_lib ExternalNamesTraits
 @[default_target] lean_lib ExtraIncludes
+@[default_target] lean_lib FnItemHigherRanked
 @[default_target] lean_lib FnPtrGeneric
 @[default_target] lean_lib FromTo
 @[default_target] lean_lib GenericUnitOutput
