@@ -1,0 +1,2 @@
+[!lean] skip
+[lean] aeneas-args=-external-names tests/external-names/third-party-models.json -extra-includes=BytesModels -split-files

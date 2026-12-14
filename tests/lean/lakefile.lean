@@ -23,6 +23,7 @@ package «tests» {}
 @[default_target] lean_lib Bst
 @[default_target] lean_lib Builtin
 @[default_target] lean_lib BuiltinAuto
+@[default_target] lean_lib BytesModels
 @[default_target] lean_lib CastSigned
 @[default_target] lean_lib ChunksExact
 @[default_target] lean_lib ClosureOutputBorrow
@@ -140,6 +141,7 @@ package «tests» {}
 @[default_target] lean_lib StringChars
 @[default_target] lean_lib SwitchTest
 @[default_target] lean_lib TargetFeatures
+@[default_target] lean_lib ThirdPartyModels
 @[default_target] lean_lib Traits
 @[default_target] lean_lib Tutorial
 @[default_target] lean_lib Vec
