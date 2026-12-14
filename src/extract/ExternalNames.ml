@@ -610,16 +610,18 @@ let external_funs : unit -> (pattern * Pure.external_fun_info) list =
             d.methods)
         (external_trait_decls ())
     in
-    (* A function which a file given through [-external-names] models replaces
-       the packaged model of the same pattern: a project can give a model to a
-       function which the library only declares (such as
-       [core::slice::{[@T]}::get_unchecked], which it leaves opaque). *)
+    (* Under [-external-names-override], a function which a file given through
+       [-external-names] models replaces the packaged model of the same
+       pattern: a project can give a model to a function which the library only
+       declares (such as [core::slice::{[@T]}::get_unchecked], which it leaves
+       opaque). Otherwise both entries remain and the map refuses the run. *)
     let key p = pattern_to_string { tgt = TkPattern } p in
     let loaded = List.concat_map (fun s -> s.functions) !loaded_sources in
     let overridden = List.map (fun (p, _) -> key p) loaded in
     let builtin =
       List.filter
-        (fun (p, _) -> not (List.mem (key p) overridden))
+        (fun (p, _) ->
+          not (!Config.external_names_override && List.mem (key p) overridden))
         (builtin_source ()).functions
     in
     builtin @ loaded @ default_methods

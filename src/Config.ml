@@ -292,6 +292,10 @@ let emit_json = ref false
     over the entries we ship. *)
 let external_names_files : string list ref = ref []
 
+(** Whether a function which a file of [-external-names] models may replace the
+    packaged model of the same pattern, instead of being an error. *)
+let external_names_override : bool ref = ref false
+
 (** Add a file to {!external_names_files}. We append, so that the list stays in
     command-line order. *)
 let add_external_names_file (file : string) : unit =

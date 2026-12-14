@@ -167,6 +167,11 @@ let () =
          and which we map to models in the backend) from a JSON file. Can be \
          given several times: later files take precedence over earlier ones, \
          and over the entries which ship with Aeneas" );
+      ( "-external-names-override",
+        Arg.Set external_names_override,
+        " Let a function which a file of -external-names models replace the \
+         packaged model of the same pattern, instead of refusing the run (for \
+         instance to model a function which the library declares opaque)" );
       ("-print-llbc", Arg.Set print_llbc, " Print the imported LLBC");
       ( "-abort-on-error",
         Arg.Set fail_hard,

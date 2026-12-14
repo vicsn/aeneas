@@ -50,3 +50,12 @@ Names provided by the backend rather than defined in the crate are called
   removal of LLBC builtin functions (#1320) and `-filter-trait-methods` (#1131).
 - 2026-10-20: the global filter's `is_builtin` (now combined with upstream's
   promoted-constant check, #1404) renamed to `is_external`.
+
+## Overriding packaged models
+
+`-external-names-override` lets a function modeled in an `-external-names` file
+replace the packaged model of the same pattern (`ExternalNames.external_funs`),
+for instance to give `core::slice::{[@T]}::get_unchecked`, which the library
+declares opaque, a model. Without the flag a pattern mapped twice still refuses
+the run. The replacement is silent, so a project that passes the flag trusts its
+own models in place of the library's for the patterns it lists.
