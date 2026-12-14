@@ -59,7 +59,7 @@ module NameMatcherMap = struct
   let to_string = NMM.to_string
 end
 
-let pattern_to_extract_name_visitor =
+let pattern_to_extract_name_visitor ?(closure_parents : bool = false) () =
   let all_vars =
     let check (g : generic_arg) : bool =
       match g with
@@ -82,6 +82,16 @@ let pattern_to_extract_name_visitor =
     let shorten (id : pattern) =
       match id with
       | [] | [ _ ] -> id
+      | _
+        when closure_parents
+             &&
+             match List.rev id with
+             | PIdent ("closure", _, _) :: _ :: _ -> true
+             | _ -> false ->
+          (* Preserve the element before a closure, to tell apart the closures
+             of different functions *)
+          let rev = List.rev id in
+          simplify_name [ List.nth rev 1 ] @ [ List.hd rev ]
       | [ id0; (PIdent (id1_s, _, []) as id1) ] ->
           (* If the name ends with a target name, we preserve the element before. *)
           if name_is_target id1_s then
@@ -143,17 +153,17 @@ let pattern_to_extract_name_visitor =
 
     For impl blocks, we simply use the name of the type (without its arguments)
     if all the arguments are variables. *)
-let pattern_to_extract_name (_span : Meta.span option) (name : pattern) :
-    string list =
+let pattern_to_extract_name ?(closure_parents : bool = false)
+    (_span : Meta.span option) (name : pattern) : string list =
   let c = { tgt = TkName } in
-  let visitor = pattern_to_extract_name_visitor in
+  let visitor = pattern_to_extract_name_visitor ~closure_parents () in
   let name = visitor#visit_pattern () name in
   List.map (pattern_elem_to_string c) name
 
 let name_matcher_expr_to_extract_name (_span : Meta.span option) (name : expr) :
     string =
   let c = { tgt = TkName } in
-  let visitor = pattern_to_extract_name_visitor in
+  let visitor = pattern_to_extract_name_visitor () in
   let name = visitor#visit_expr () name in
   expr_to_string c name
 
@@ -215,5 +225,7 @@ let name_to_simple_name (ctx : ctx) (n : Types.name) : string list =
         | [] -> []
         | _ -> name_to_pattern ctx c suffix
       in
-      pattern_to_extract_name None (prefix @ suffix)
+      (* The closures of different functions may instantiate the same item:
+         we keep the names of their functions *)
+      pattern_to_extract_name ~closure_parents:true None (prefix @ suffix)
   | None -> pattern_to_extract_name None (name_to_pattern ctx c n)

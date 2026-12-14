@@ -107,6 +107,7 @@ package «tests» {}
 @[default_target] lean_lib MemTake
 @[default_target] lean_lib MiniTree
 @[default_target] lean_lib MonomorphizeMutBuiltinTrait
+@[default_target] lean_lib MonomorphizeMutClosureCapture
 @[default_target] lean_lib MonomorphizeMutRng
 @[default_target] lean_lib MonomorphizeMutShards
 @[default_target] lean_lib MoveBorrowedByStruct
