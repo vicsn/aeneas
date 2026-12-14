@@ -364,6 +364,28 @@ let translate_type_id (span : Meta.span option) (tref : T.type_decl_ref) :
     (both cases happen, actually).
 
     TODO: factor out the various translation functions. *)
+(** The uninstantiated output type of a function, which decides whether we
+    eliminate the unit output of its forward function (see
+    {!translate_inst_fun_sig_to_decomposed_fun_type}). For the implementation of
+    a trait method whose output is not unit in the trait (e.g. [fn f(&mut self)
+    -> T] implemented with [T = ()], or the [call_once] of a closure), this is
+    the output of the trait method: the implementation must have the type of the
+    method in the trait, which doesn't eliminate its output. *)
+let uninst_output_of_fun (decls_ctx : C.decls_ctx) (fun_id : fn_ptr_kind)
+    (output : T.ty) : T.ty =
+  match fun_id with
+  | FunId fid when Charon.TypesUtils.ty_is_unit output -> (
+      match A.FunDeclId.Map.find_opt fid decls_ctx.crate.fun_decls with
+      | Some { src = TraitImplFun (_, trait_decl_ref, method_id, _); _ } -> (
+          match
+            Substitute.lookup_flat_method_sig decls_ctx.crate trait_decl_ref.id
+              method_id
+          with
+          | Some sg -> sg.item_binder_value.output
+          | None -> output)
+      | _ -> output)
+  | _ -> output
+
 let rec translate_fwd_ty (span : Meta.span option) (decls_ctx : C.decls_ctx)
     (ty : T.ty) : ty =
   let translate = translate_fwd_ty span decls_ctx in
@@ -792,6 +814,7 @@ and translate_inst_fun_sig_to_decomposed_fun_type (span : Meta.span option)
     (decls_ctx : C.decls_ctx) (fun_id : fn_ptr_kind) (sg : A.inst_fun_sig)
     (uninst_output : Types.ty) (input_names : string option list) :
     decomposed_fun_type =
+  let uninst_output = uninst_output_of_fun decls_ctx fun_id uninst_output in
   [%ltrace
     let ctx = Print.Contexts.decls_ctx_to_fmt_env decls_ctx in
     "- sg.regions_hierarchy: "

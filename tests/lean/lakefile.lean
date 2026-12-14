@@ -143,6 +143,7 @@ package «tests» {}
 @[default_target] lean_lib SwitchTest
 @[default_target] lean_lib TargetFeatures
 @[default_target] lean_lib ThirdPartyModels
+@[default_target] lean_lib TraitImplUnitOutput
 @[default_target] lean_lib Traits
 @[default_target] lean_lib TraitTypeConstraints
 @[default_target] lean_lib Tutorial

@@ -1,7 +1,7 @@
 [[92mInfo[39m ] Imported: tests/llbc/gat_error.llbc
 [[91mError[39m] Generic associated types (associated types with parameters) are not supported
 Source: 'tests/src/gat-error.rs', lines 47:0-49:1
-Compiler source: symbolic/SymbolicToPureTypes.ml, line 415
+Compiler source: symbolic/SymbolicToPureTypes.ml, line 437
 [[93mWarn[39m ] Could not translate the function signature of 'gat_error::uses_pending because of previous error
 Name pattern: 'gat_error::uses_pending'
 Definition span: 'tests/src/gat-error.rs', lines 47:0-49:1
@@ -10,7 +10,7 @@ Compiler source: Translate.ml, line 794
 
 [[91mError[39m] Generic associated types (associated types with parameters) are not supported
 Source: 'tests/src/gat-error.rs', lines 21:0-27:1
-Compiler source: symbolic/SymbolicToPureTypes.ml, line 415
+Compiler source: symbolic/SymbolicToPureTypes.ml, line 437
 [[93mWarn[39m ] Could not translate the signature of the method 'pending' of the trait 'gat_error::Family' because of previous error
 Source: 'tests/src/gat-error.rs', lines 21:0-27:1
 Compiler source: Translate.ml, line 815
@@ -29,7 +29,7 @@ Source: 'tests/src/gat-error.rs', lines 21:0-27:1
 Compiler source: symbolic/SymbolicToPure.ml, line 235
 [[91mError[39m] Generic associated types (associated types with parameters) are not supported
 Source: 'tests/src/gat-error.rs', lines 21:0-27:1
-Compiler source: symbolic/SymbolicToPureTypes.ml, line 415
+Compiler source: symbolic/SymbolicToPureTypes.ml, line 437
 [[93mWarn[39m ] Ignoring the method 'pending' of the trait 'gat_error::Family' because of previous error
 Source: 'tests/src/gat-error.rs', lines 21:0-27:1
 Compiler source: symbolic/SymbolicToPure.ml, line 275
