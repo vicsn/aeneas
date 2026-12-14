@@ -18,6 +18,13 @@ Fixes for extracting the public entrypoints of Commonware crates (branch
   traits which have a model; see the commit for the cases it still rejects.
 - `-abstract-externals` supports generic externals called at the parameters of their
   callers (see `abstract-externals.md`).
+- With Charon's `--monomorphize-mut`, a generic function called with a closure which
+  captures a variable by mutable borrow (e.g. `secret.expose(|s| transcript.commit(s))`) is
+  copied for the closure, and the copy gives the state of the closure back. Not for a
+  trait method of a generic `S: Trait` (e.g. `strategy.try_run_batches(..)`): Charon can't
+  copy a method of an unknown implementation, so such calls are still rejected.
+- The implementation of a trait method whose output in the trait is a type parameter
+  instantiated with unit keeps its unit output, as the field of the trait does.
 
 ## Invariants
 
@@ -28,7 +35,9 @@ Fixes for extracting the public entrypoints of Commonware crates (branch
 ## Tests
 
 - Charon: `tests/ui/rpitit-generic-method.rs`, `tests/ui/rpitit-generic-method-called.rs`
-  (known failure), `tests/ui/simple/promoted-byte-str.rs`.
+  (known failure), `tests/ui/simple/promoted-byte-str.rs`,
+  `tests/ui/monomorphize-mut-closure.rs`.
 - Aeneas: `tests/src/trait-type-constraints.rs`, `tests/src/byte-str-literal.rs`,
   `tests/src/trait-method-sig-error.rs` (still rejected for an extracted trait),
-  `tests/src/abstract-externals.rs`.
+  `tests/src/abstract-externals.rs`, `tests/src/monomorphize-mut-closure-capture.rs`,
+  `tests/src/trait-impl-unit-output.rs`.
