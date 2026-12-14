@@ -4,8 +4,8 @@
   inputs = {
     # Remark: when adding inputs here, don't forget to also add them in the
     # arguments to `outputs` below!
-    # The commonware-hide-traits branch of the vicsn fork, as `charon-pin` says.
-    charon.url = "github:vicsn/charon/commonware-hide-traits";
+    # The commonware-public-api branch of the vicsn fork, as `charon-pin` says.
+    charon.url = "github:vicsn/charon/commonware-public-api";
     flake-utils.follows = "charon/flake-utils";
     # We pin a specific commit because charon-ml requires a relatively recent
     # version of some OCaml packages (e.g. ppx_deriving_hash).
