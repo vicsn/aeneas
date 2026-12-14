@@ -11,11 +11,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1797288483,
-        "narHash": "sha256-SgfEO3NV626W4w8ZOVuGYeaNYfUvnXIvXnPCbWQgyik=",
+        "lastModified": 1797291678,
+        "narHash": "sha256-n28GeTqmyycatft8aay9FKdz90gzNDrskvo/DofBD1w=",
         "owner": "vicsn",
         "repo": "charon",
-        "rev": "1c9cdd7f4d7dda19f08cc6b6bc18439204263537",
+        "rev": "f9cb958c4aa14b8b56e0db4c579e1e38c3ae995a",
         "type": "github"
       },
       "original": {
