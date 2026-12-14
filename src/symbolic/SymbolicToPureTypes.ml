@@ -430,10 +430,9 @@ let rec translate_fwd_ty (span : Meta.span option) (decls_ctx : C.decls_ctx)
           in
           let sigs = translate_fun_sigs_from_decl decls_ctx fdecl in
           let sg = sigs.sg in
-          (* Check that the function lives in the expected effect - otherwise we
-                 have to lift it *)
-          [%cassert_opt_span] span sg.fwd_info.effect_info.can_fail
-            "Unimplemented";
+          (* A function which can't fail has a type without the monad: the
+             value of a function item type is only passed around as the
+             receiver of the [FnOnce] shims, which call the function itself. *)
           [%cassert_opt_span] span
             (RegionGroupId.Map.for_all
                (fun _ (e : fun_effect_info) -> not e.can_fail)
@@ -561,7 +560,10 @@ and compute_back_ty_num_levels (span : Meta.span option)
           "Generic associated types (associated types with parameters) are not \
            supported";
         save_count outer_regions
-    | TFnDef _ | TFnPtr _ ->
+    | TFnDef _ ->
+        (* A function item is zero-sized: it holds no borrow *)
+        save_count outer_regions
+    | TFnPtr _ ->
         [%craise_opt_span] span "Arrow types are not supported yet"
     | TDynTrait _ ->
         [%craise_opt_span] span "Dynamic trait types are not supported yet"
@@ -697,7 +699,10 @@ and translate_back_ty_aux (span : Meta.span option) (decls_ctx : C.decls_ctx)
           "Generic associated types (associated types with parameters) are not \
            supported";
         stop outer_regions ty
-    | TFnDef _ | TFnPtr _ ->
+    | TFnDef _ ->
+        (* A function item is zero-sized: it holds no borrow *)
+        stop outer_regions ty
+    | TFnPtr _ ->
         [%craise_opt_span] span "Arrow types are not supported yet"
     | TDynTrait _ ->
         [%craise_opt_span] span "Dynamic trait types are not supported yet"

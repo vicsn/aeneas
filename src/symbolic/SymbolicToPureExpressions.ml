@@ -1665,10 +1665,8 @@ and translate_intro_symbolic (ectx : C.eval_ctx) (p : S.mplace option)
                   "Could not find the signature of the function: its \
                    translation failed (see the previous errors)"
               in
-              (* Check that the function lives in the expected effect - otherwise we
-                 have to lift it *)
-              [%cassert] ctx.span sg.sg.fwd_info.effect_info.can_fail
-                "Unimplemented";
+              (* A function which can't fail has a type without the monad,
+                 which is also the translation of its function item type. *)
               [%cassert] ctx.span
                 (RegionGroupId.Map.for_all
                    (fun _ (e : fun_effect_info) -> not e.can_fail)
