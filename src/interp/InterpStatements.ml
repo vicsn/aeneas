@@ -803,6 +803,15 @@ and eval_statement_raw (config : config) (st : statement) : stl_cm_fun =
   | Assert (assertion, _on_failure, _) ->
       let (ctx, res), cc = eval_assertion config st.span assertion ctx in
       ([ (ctx, res) ], cc_singleton __FILE__ __LINE__ st.span cc)
+  | Call (_, dest, _) when dest.ty = TNever ->
+      (* A function which returns [!] never returns, so the statement has no
+         continuation: this happens for [core::hint::unreachable_unchecked],
+         which is undefined behavior if it is reached. We evaluate the call to a
+         panic, so that a proof that the function succeeds shows that the call is
+         never reached. *)
+      if config.mode = ConcreteMode then
+        ([ (ctx, Panic) ], cf_singleton __FILE__ __LINE__ st.span)
+      else ([], cf_empty __FILE__ __LINE__ st.span SA.Panic)
   | Call (call, dest, _) -> eval_function_call config st.span call dest ctx
   | Panic _ | UnwindTerminate | UndefinedBehavior ->
       (* Evaluate to a panic only if the execution is concrete, otherwise we stop
