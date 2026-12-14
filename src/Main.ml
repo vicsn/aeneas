@@ -137,6 +137,12 @@ let () =
          definitions using them take as an explicit parameter. Can be \
          repeated. Only meaningful if the functions are deterministic \
          functions of their visible arguments." );
+      ( "-abstract-types",
+        Arg.String (fun p -> abstract_types := !abstract_types @ [ p ]),
+        " Abstract the opaque types which match a name pattern: instead of \
+         generating axioms, make them type parameters of the structure of \
+         -abstract-externals, which the definitions mentioning them take as \
+         implicit parameters. Can be repeated." );
       ( "-checks",
         Arg.Set sanity_checks,
         " Activate extensive sanity checks (warning: causes a ~100 times slow \

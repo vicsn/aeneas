@@ -41,13 +41,16 @@ structure Counter where
 /-- [abstract_externals::Externals]
     Source: 'tests/src/abstract-externals.rs', lines 12:0-14:1
     Visibility: public -/
-structure Externals where
+structure Externals (Hasher : Type _) where
   hash : Std.U32 → RustM Std.U32
   mix : Std.U32 → Std.U32 → RustM Std.U32
   absorb : Std.U32 → Std.U32 → RustM Std.U32
   digest_0 : Array Std.U8 4#usize → RustM Std.U32
   digest_1 : Array Std.U32 2#usize → RustM Std.U32
   write_all : CountingSink → Std.U32 → RustM CountingSink
+  new_hasher : RustM Hasher
+  update : Hasher → Std.U32 → RustM Hasher
+  finish : Hasher → RustM Std.U32
   Counter_bump : Counter → RustM Std.U32
 
 end abstract_externals

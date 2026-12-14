@@ -538,6 +538,11 @@ let use_nested_tuple_projectors = ref false
     {!AbstractExternals}. *)
 let abstract_externals : string list ref = ref []
 
+(** Name patterns of the opaque types to abstract: instead of extracting them as
+    axioms, we make them type parameters of the structure of
+    {!abstract_externals}. See {!AbstractExternals}. *)
+let abstract_types : string list ref = ref []
+
 (** Generate name patterns for the external definitions we encounter *)
 let extract_external_name_patterns = ref true
 

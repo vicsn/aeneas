@@ -1,7 +1,7 @@
 //@ [!lean] skip
 //@ [lean] subdir=AbstractExternals
-//@ charon-args=--opaque=crate::hash --opaque=crate::mix --opaque=crate::absorb --opaque=crate::digest --opaque=crate::write_all --opaque=crate::_::bump
-//@ [lean] aeneas-args=-split-files -abstract-externals abstract_externals::hash -abstract-externals abstract_externals::mix -abstract-externals abstract_externals::absorb -abstract-externals abstract_externals::digest -abstract-externals abstract_externals::write_all -abstract-externals abstract_externals::{abstract_externals::Counter}::bump
+//@ charon-args=--opaque=crate::hash --opaque=crate::mix --opaque=crate::absorb --opaque=crate::digest --opaque=crate::write_all --opaque=crate::_::bump --opaque=crate::Hasher --opaque=crate::new_hasher --opaque=crate::update --opaque=crate::finish
+//@ [lean] aeneas-args=-split-files -abstract-types abstract_externals::Hasher -abstract-externals abstract_externals::new_hasher -abstract-externals abstract_externals::update -abstract-externals abstract_externals::finish -abstract-externals abstract_externals::hash -abstract-externals abstract_externals::mix -abstract-externals abstract_externals::absorb -abstract-externals abstract_externals::digest -abstract-externals abstract_externals::write_all -abstract-externals abstract_externals::{abstract_externals::Counter}::bump
 
 //! Abstract external functions: the opaque functions `hash`, `mix` and
 //! `absorb` become fields of a generated `Externals` structure, and every
@@ -153,6 +153,49 @@ pub fn bump_twice(c: &Counter) -> u32 {
     c.bump().wrapping_add(c.bump())
 }
 
+/// External state: with `-abstract-types`, this opaque type becomes a type
+/// parameter of the structure of the externals.
+pub struct Hasher {
+    state: u32,
+}
+
+/// External constructor (its body is hidden with `--opaque`).
+fn new_hasher() -> Hasher {
+    Hasher { state: 0 }
+}
+
+/// External update (its body is hidden with `--opaque`).
+fn update(h: &mut Hasher, x: u32) {
+    h.state = h.state.wrapping_mul(31).wrapping_add(x);
+}
+
+/// External finalization (its body is hidden with `--opaque`).
+fn finish(h: &Hasher) -> u32 {
+    h.state
+}
+
+/// Uses the abstract type through the externals, in a loop.
+pub fn hash_all(v: &[u32]) -> u32 {
+    let mut h = new_hasher();
+    let mut i = 0;
+    while i < v.len() {
+        update(&mut h, v[i]);
+        i += 1;
+    }
+    finish(&h)
+}
+
+/// Mentions the abstract type but uses no external: it only takes the type
+/// parameter.
+pub fn pass_through(h: Hasher) -> Hasher {
+    h
+}
+
+/// Calls a function which takes the type parameter.
+pub fn finish_passed(h: Hasher) -> u32 {
+    finish(&pass_through(h))
+}
+
 /// Claims about the definitions which use externals, checked in Lean by
 /// `#check_claims`: every claim takes the structure of the externals, and
 /// holds for every implementation of the externals which doesn't panic.
@@ -172,5 +215,11 @@ pub mod claims {
     /// Inherent methods can also be abstracted.
     pub fn bump_twice_deterministic(c: &Counter) -> bool {
         bump_twice(c) == bump_twice(c)
+    }
+
+    /// The claims quantify over the abstract types too.
+    pub fn finish_passed_consistent(h: Hasher) -> bool {
+        let a = finish(&h);
+        a == finish_passed(h)
     }
 }

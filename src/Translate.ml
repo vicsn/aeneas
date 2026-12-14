@@ -2787,6 +2787,7 @@ let translate_crate (filename : string) (dest_dir : string)
     try
       let crate, abstract_externals =
         AbstractExternals.prepare_crate crate !Config.abstract_externals
+          !Config.abstract_types
       in
       let trans_ctx, trans_crate = translate_crate_to_pure crate marked_ids in
       match abstract_externals with
@@ -2801,7 +2802,11 @@ let translate_crate (filename : string) (dest_dir : string)
               field_tys
           in
           Some (trans_ctx, { trans_crate with type_decls; fun_decls })
-    with CFailure _ when !Config.abstract_externals <> [] -> None
+    with
+    | CFailure _
+    when !Config.abstract_externals <> [] || !Config.abstract_types <> []
+    ->
+      None
   in
 
   match translated with

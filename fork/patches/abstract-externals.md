@@ -6,17 +6,22 @@
 pattern into the fields of a generated `Externals` structure instead of axioms. Every
 definition which uses them, directly or transitively, takes the structure as its first
 explicit parameter, so theorems quantify over every implementation of the externals.
-Three commits: the option (cherry-picked from the local branch `abstract-externals`,
-b34e8f81 on upstream 0a8562fa), its test, and generic externals.
+Commits: the option (cherry-picked from the local branch `abstract-externals`,
+b34e8f81 on upstream 0a8562fa), its test, generic externals and abstract types.
 
 - A generic function gets one field per instantiation used by the extracted definitions
   (named after the function, suffixed with `_0`, `_1`... in the order of the generic
   arguments if there are several). The generic arguments of every call must be closed.
 - Top-level functions and inherent methods only (no trait methods), no global initializer
   which uses an abstracted function.
-- The opaque types in the signatures stay axiomatized types (`axiom T : Type`): a claim
-  whose statement mentions one depends on that axiom. Model such types with
-  `-external-names` (see `documentation/third-party-models.md`).
+- `-abstract-types PATTERN` (repeatable, with `-abstract-externals`) turns opaque types
+  without parameters into type parameters of `Externals`. Every definition which mentions
+  them, uses the externals, or calls such a definition takes them as implicit type
+  parameters, so the claims quantify over them. They must not appear in type
+  declarations, traits, trait implementations, globals or other opaque functions.
+- The other opaque types in the signatures stay axiomatized types (`axiom T : Type`): a
+  claim whose statement mentions one depends on that axiom. Abstract them, or model them
+  with `-external-names` (see `documentation/third-party-models.md`).
 
 ## Invariants
 
@@ -32,10 +37,11 @@ b34e8f81 on upstream 0a8562fa), its test, and generic externals.
 
 - `tests/src/abstract-externals.rs` (`tests/lean/AbstractExternals`): direct, transitive,
   loop, recursive and mutually recursive uses, a generic external at two instantiations,
-  one with a trait clause, an inherent method; `Claims.lean` checks claims over the
+  one with a trait clause, an inherent method, an abstract type used in a loop and by a
+  definition which uses no external; `Claims.lean` checks claims over the
   structure with a copy of the claim checker of the Commonware verification (no axioms).
 
 ## History
 
 - 2026-12-14: ported to the fork (no `InherentImplFun` in this Charon, other item
-  metadata, `RustM`); generic externals.
+  metadata, `RustM`); generic externals; abstract types.

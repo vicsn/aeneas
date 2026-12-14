@@ -30,6 +30,12 @@
     fields of two instantiations are independent, which is weaker than what Rust
     guarantees (one function for every instantiation), hence sound.
 
+    With [-abstract-types PATTERN], the opaque types which match [PATTERN]
+    become type parameters of the structure, instead of axiomatized types. Every
+    definition which mentions them, directly or through its callees, takes them
+    as implicit type parameters. The types must not appear in type declarations,
+    traits, globals or other opaque functions.
+
     The fields have the types we would give to the axioms: they live in the
     [RustM] monad, and the backward functions are merged with the forward
     function, so a proof can't rely on an external never failing. Abstracting an
@@ -58,6 +64,9 @@ type info = {
   struct_span : Meta.span;
   funs : string FunDeclId.Map.t;
       (** The abstracted functions, with the base name of their fields *)
+  types : (TypeDeclId.id * string) list;
+      (** The abstracted types, with the names of the type parameters, in the
+          order of the parameters of the structure *)
 }
 
 (** A field of the generated structure: an abstracted function at some generic
@@ -103,41 +112,143 @@ let check_selected_fun (crate : crate) (d : fun_decl) : unit =
        ^ "' is not a top-level function or an inherent method: only those can \
           be abstracted for now")
 
+(** Select the items whose names match one of the patterns, and warn about the
+    patterns which match nothing *)
+let select_items (option : string) (kind : string) (crate : crate)
+    (patterns : string list) (items : 'a list) (name : 'a -> name) : 'a list =
+  let pats =
+    List.map (fun p -> (p, Charon.NameMatcher.parse_pattern p)) patterns
+  in
+  let matches pat d = ExtractName.match_name crate pat (name d) in
+  List.iter
+    (fun (p, pat) ->
+      if not (List.exists (matches pat) items) then
+        [%warn_opt_span] None
+          (option ^ ": the pattern '" ^ p ^ "' doesn't match any " ^ kind))
+    pats;
+  List.filter (fun d -> List.exists (fun (_, pat) -> matches pat d) pats) items
+
+(** Check that we support abstracting a type *)
+let check_selected_type (crate : crate) (d : type_decl) : unit =
+  let span = d.item_meta.span in
+  let name () =
+    Print.name_to_string (Print.crate_to_fmt_env crate) d.item_meta.name
+  in
+  (match d.kind with
+  | Opaque -> ()
+  | _ ->
+      [%craise] span
+        ("-abstract-types: the type '" ^ name ()
+       ^ "' has a body: only opaque types can be abstracted (use Charon's \
+          --opaque option to hide its body)"));
+  if d.generics <> TypesUtils.empty_generic_params then
+    [%craise] span
+      ("-abstract-types: the type '" ^ name ()
+     ^ "' has generic parameters: only types without parameters can be \
+        abstracted")
+
+(** Check that the abstracted types only appear in function signatures and
+    bodies: the type declarations, traits, globals and opaque functions which
+    mention them can't take them as parameters. The abstracted functions take
+    them as parameters of the structure, and we check the other functions after
+    the translation. *)
+let check_type_uses (crate : crate) (types : TypeDeclId.Set.t)
+    (funs : FunDeclId.Set.t) : unit =
+  let fmt_env = Print.crate_to_fmt_env crate in
+  let visitor =
+    object
+      inherit [_] iter_trait_impl
+
+      method! visit_type_decl_id _ id =
+        if TypeDeclId.Set.mem id types then raise Exit
+    end
+  in
+  let mentions visit =
+    try
+      visit ();
+      false
+    with Exit -> true
+  in
+  let error span kind name =
+    [%craise] span
+      ("-abstract-types: the " ^ kind ^ " '"
+      ^ Print.name_to_string fmt_env name
+      ^ "' mentions an abstracted type, which is supported only in the \
+         signatures and bodies of functions")
+  in
+  TypeDeclId.Map.iter
+    (fun id (d : type_decl) ->
+      if
+        (not (TypeDeclId.Set.mem id types))
+        && mentions (fun () -> visitor#visit_type_decl () d)
+      then error d.item_meta.span "type" d.item_meta.name)
+    crate.type_decls;
+  TraitDeclId.Map.iter
+    (fun _ (d : trait_decl) ->
+      if mentions (fun () -> visitor#visit_trait_decl () d) then
+        error d.item_meta.span "trait" d.item_meta.name)
+    crate.trait_decls;
+  TraitImplId.Map.iter
+    (fun _ (d : trait_impl) ->
+      if mentions (fun () -> visitor#visit_trait_impl () d) then
+        error d.item_meta.span "trait implementation" d.item_meta.name)
+    crate.trait_impls;
+  GlobalDeclId.Map.iter
+    (fun _ (d : global_decl) ->
+      if mentions (fun () -> visitor#visit_global_decl () d) then
+        error d.item_meta.span "global" d.item_meta.name)
+    crate.global_decls;
+  FunDeclId.Map.iter
+    (fun id (d : fun_decl) ->
+      if
+        (not (FunDeclId.Set.mem id funs))
+        && (not (LlbcAstUtils.body_is_translatable d.body))
+        && mentions (fun () -> visitor#visit_fun_sig () d.signature)
+      then error d.item_meta.span "opaque function" d.item_meta.name)
+    crate.fun_decls
+
 (** Select the functions to abstract, and insert a placeholder declaration for
     the structure in the crate. We update the field types after the translation
     to pure, in {!apply}. *)
-let prepare_crate (crate : crate) (patterns : string list) : crate * info option
-    =
-  if patterns = [] then (crate, None)
+let prepare_crate (crate : crate) (patterns : string list)
+    (type_patterns : string list) : crate * info option =
+  if patterns = [] && type_patterns = [] then (crate, None)
   else
-    let pats =
-      List.map (fun p -> (p, Charon.NameMatcher.parse_pattern p)) patterns
-    in
     let funs =
-      List.filter
-        (fun (d : fun_decl) ->
-          List.exists
-            (fun (_, pat) -> ExtractName.match_name crate pat d.item_meta.name)
-            pats)
-        (FunDeclId.Map.values crate.fun_decls)
+      select_items "-abstract-externals" "function" crate patterns
+        (FunDeclId.Map.values crate.fun_decls) (fun (d : fun_decl) ->
+          d.item_meta.name)
     in
-    (* Warn about the patterns which match nothing *)
-    List.iter
-      (fun (p, pat) ->
-        if
-          not
-            (List.exists
-               (fun (d : fun_decl) ->
-                 ExtractName.match_name crate pat d.item_meta.name)
-               funs)
-        then
-          [%warn_opt_span] None
-            ("-abstract-externals: the pattern '" ^ p
-           ^ "' doesn't match any function"))
-      pats;
-    if funs = [] then (crate, None)
+    let types =
+      select_items "-abstract-types" "type" crate type_patterns
+        (TypeDeclId.Map.values crate.type_decls) (fun (d : type_decl) ->
+          d.item_meta.name)
+    in
+    if funs = [] then (
+      if types <> [] then
+        [%craise] (List.hd types).item_meta.span
+          "-abstract-types: the abstracted types are parameters of the \
+           structure of the abstracted functions: use -abstract-externals too";
+      (crate, None))
     else (
       List.iter (check_selected_fun crate) funs;
+      List.iter (check_selected_type crate) types;
+      check_type_uses crate
+        (TypeDeclId.Set.of_list
+           (List.map (fun (d : type_decl) -> d.def_id) types))
+        (FunDeclId.Set.of_list (List.map (fun (d : fun_decl) -> d.def_id) funs));
+      (* The names of the type parameters *)
+      let type_names =
+        List.map
+          (fun (d : type_decl) ->
+            let mctx = Charon.NameMatcher.ctx_from_crate crate in
+            match
+              List.rev (ExtractName.name_to_simple_name mctx d.item_meta.name)
+            with
+            | n :: _ -> n
+            | [] -> "T")
+          types
+      in
       let first = List.hd funs in
       let struct_span = first.item_meta.span in
       (* Compute the field names and check that they are unique *)
@@ -210,7 +321,19 @@ let prepare_crate (crate : crate) (patterns : string list) : crate * info option
         {
           def_id = struct_id;
           item_meta;
-          generics = TypesUtils.empty_generic_params;
+          generics =
+            {
+              TypesUtils.empty_generic_params with
+              types =
+                List.mapi
+                  (fun i n : type_param ->
+                    {
+                      index = TypeVarId.of_int i;
+                      name = n;
+                      variance = Invariant;
+                    })
+                  type_names;
+            };
           src = NormalType;
           kind = Struct fields;
           layout = [];
@@ -270,7 +393,10 @@ let prepare_crate (crate : crate) (patterns : string list) : crate * info option
         FunDeclId.Map.of_list
           (List.map2 (fun (d : fun_decl) n -> (d.def_id, n)) funs names)
       in
-      (crate, Some { struct_id; struct_span; funs }))
+      let types =
+        List.map2 (fun (d : type_decl) n -> (d.def_id, n)) types type_names
+      in
+      (crate, Some { struct_id; struct_span; funs; types }))
 
 (** Collect the ids of the functions referenced by an expression *)
 let referenced_funs (e : Pure.texpr) : FunDeclId.Set.t =
@@ -340,12 +466,71 @@ let translation_referenced_funs (t : pure_fun_translation) : FunDeclId.Set.t =
     FunDeclId.Set.empty
     ((t.f :: t.loops) @ t.bodies)
 
-(** Update a function definition so that it takes the structure as its first
-    input, and update the references to the abstracted functions and to the
-    functions which need the structure. *)
-let update_fun_decl (info : info) (fields : field_info list) (ext_ty : Pure.ty)
-    (closure : FunDeclId.Set.t) (d : Pure.fun_decl) : Pure.fun_decl =
+(** Replace the abstracted types with type variables *)
+let subst_types_visitor (info : info) (tvar : int -> Pure.ty) =
+  let index =
+    TypeDeclId.Map.of_list (List.mapi (fun i (id, _) -> (id, i)) info.types)
+  in
+  object
+    inherit [_] Pure.map_expr as super
+
+    method! visit_TAdt env id generics =
+      match id with
+      | TAdtId a when TypeDeclId.Map.mem a index ->
+          tvar (TypeDeclId.Map.find a index)
+      | _ -> super#visit_TAdt env id generics
+  end
+
+(** Does a function definition mention an abstracted type? *)
+let mentions_types (info : info) (d : Pure.fun_decl) : bool =
+  let types = TypeDeclId.Set.of_list (List.map fst info.types) in
+  let visitor =
+    object
+      inherit [_] Pure.iter_expr
+      method! visit_TAdtId _ id = if TypeDeclId.Set.mem id types then raise Exit
+    end
+  in
+  try
+    List.iter (visitor#visit_ty ()) d.signature.inputs;
+    visitor#visit_ty () d.signature.output;
+    Option.iter
+      (fun (b : Pure.fun_body) -> visitor#visit_texpr () b.body)
+      d.body;
+    false
+  with Exit -> true
+
+(** Update a function definition: if it is in [closure], it takes the structure
+    as its first input, and if it is in [typed], it takes the abstracted types
+    as its last (implicit) type parameters. We update the references to the
+    abstracted functions and to the functions which need the structure or the
+    types. *)
+let update_fun_decl (info : info) (fields : field_info list)
+    (closure : FunDeclId.Set.t) (typed : FunDeclId.Set.t) (d : Pure.fun_decl) :
+    Pure.fun_decl =
   let span = d.item_meta.span in
+  let needs_ext = FunDeclId.Set.mem d.def_id closure in
+  let needs_types = FunDeclId.Set.mem d.def_id typed in
+  (* The new type parameters *)
+  let sg = d.signature in
+  let offset =
+    List.fold_left
+      (fun m (p : Pure.type_param) -> max m (TypeVarId.to_int p.index + 1))
+      0 sg.generics.types
+  in
+  let new_params =
+    if needs_types then
+      List.mapi
+        (fun i (_, name) : Pure.type_param ->
+          { index = TypeVarId.of_int (offset + i); name })
+        info.types
+    else []
+  in
+  let type_args =
+    List.map (fun (p : Pure.type_param) -> Pure.TVar (Free p.index)) new_params
+  in
+  let ext_generics = { PureUtils.empty_generic_args with types = type_args } in
+  let ext_ty : Pure.ty = TAdt (TAdtId info.struct_id, ext_generics) in
+  let subst = subst_types_visitor info (fun i -> List.nth type_args i) in
   match d.body with
   | None ->
       [%craise] span
@@ -362,16 +547,30 @@ let update_fun_decl (info : info) (fields : field_info list) (ext_ty : Pure.ty)
       in
       let ext_e = PureUtils.mk_texpr_from_fvar ext in
       let visitor =
-        object
+        object (self)
           inherit [_] Pure.map_expr as super
+          method! visit_TAdt env id generics = subst#visit_TAdt env id generics
 
           method! visit_texpr env (e : Pure.texpr) =
             match e.e with
-            | Qualif { id = FunOrOp (Fun (FromLlbc (FunId fid, _))); _ }
-              when FunDeclId.Set.mem fid closure ->
-                (* Pass the structure *)
-                let f : Pure.texpr = { e = e.e; ty = TArrow (ext_ty, e.ty) } in
-                [%add_loc] PureUtils.mk_app span f ext_e
+            | Qualif
+                { id = FunOrOp (Fun (FromLlbc (FunId fid, _))) as id; generics }
+              when FunDeclId.Set.mem fid closure || FunDeclId.Set.mem fid typed
+              ->
+                let generics = self#visit_generic_args env generics in
+                let generics =
+                  if FunDeclId.Set.mem fid typed then
+                    { generics with types = generics.types @ type_args }
+                  else generics
+                in
+                let ty = self#visit_ty env e.ty in
+                if FunDeclId.Set.mem fid closure then
+                  (* Pass the structure *)
+                  let f : Pure.texpr =
+                    { e = Qualif { id; generics }; ty = TArrow (ext_ty, ty) }
+                  in
+                  [%add_loc] PureUtils.mk_app span f ext_e
+                else { e = Qualif { id; generics }; ty }
             | Qualif { id = FunOrOp (Fun (FromLlbc (FunId fid, lp))); generics }
               when FunDeclId.Map.mem fid info.funs ->
                 [%sanity_check] span (lp = None);
@@ -395,21 +594,48 @@ let update_fun_decl (info : info) (fields : field_info list) (ext_ty : Pure.ty)
                 let proj : Pure.qualif =
                   {
                     id = Proj { adt_id = TAdtId info.struct_id; field_id };
-                    generics = PureUtils.empty_generic_args;
+                    generics = ext_generics;
                   }
                 in
                 let f : Pure.texpr =
-                  { e = Qualif proj; ty = TArrow (ext_ty, e.ty) }
+                  {
+                    e = Qualif proj;
+                    ty = TArrow (ext_ty, self#visit_ty env e.ty);
+                  }
                 in
                 [%add_loc] PureUtils.mk_app span f ext_e
             | _ -> super#visit_texpr env e
         end
       in
       let body_e = visitor#visit_texpr () body_e in
-      let inputs = PureUtils.mk_tpat_from_fvar None ext :: inputs in
+      let inputs = List.map (visitor#visit_tpat ()) inputs in
+      let inputs =
+        if needs_ext then PureUtils.mk_tpat_from_fvar None ext :: inputs
+        else inputs
+      in
       let inputs, body_e = PureUtils.close_binders span inputs body_e in
-      let signature =
-        { d.signature with inputs = ext_ty :: d.signature.inputs }
+      let sg_inputs = List.map (subst#visit_ty ()) sg.inputs in
+      let signature : Pure.fun_sig =
+        {
+          sg with
+          generics = { sg.generics with types = sg.generics.types @ new_params };
+          explicit_info =
+            {
+              sg.explicit_info with
+              explicit_types =
+                sg.explicit_info.explicit_types
+                @ List.map (fun _ -> Pure.Implicit) new_params;
+            };
+          known_from_trait_refs =
+            {
+              sg.known_from_trait_refs with
+              known_types =
+                sg.known_from_trait_refs.known_types
+                @ List.map (fun _ -> Pure.Unknown) new_params;
+            };
+          inputs = (if needs_ext then ext_ty :: sg_inputs else sg_inputs);
+          output = subst#visit_ty () sg.output;
+        }
       in
       { d with signature; body = Some { inputs; body = body_e } }
 
@@ -532,6 +758,21 @@ let apply (trans_ctx : trans_ctx) (info : info)
         Collections.StringSet.add f.name set)
       Collections.StringSet.empty fields
   in
+  (* In the structure, the abstracted types are its type parameters *)
+  let struct_fields =
+    let subst =
+      subst_types_visitor info (fun i -> TVar (Free (TypeVarId.of_int i)))
+    in
+    List.map
+      (fun (f : field_info) -> { f with ty = subst#visit_ty () f.ty })
+      fields
+  in
+  let abstracted_types = List.map fst info.types in
+  let type_decls =
+    List.filter
+      (fun (d : Pure.type_decl) -> not (List.mem d.def_id abstracted_types))
+      type_decls
+  in
   let type_decls =
     List.map
       (fun (d : Pure.type_decl) ->
@@ -543,7 +784,7 @@ let apply (trans_ctx : trans_ctx) (info : info)
                 List.map
                   (fun (f : field_info) : Pure.field ->
                     { f0 with field_name = Some f.name; field_ty = f.ty })
-                  fields
+                  struct_fields
               in
               { d with kind = Struct fields }
           | _ -> [%internal_error] span)
@@ -557,9 +798,6 @@ let apply (trans_ctx : trans_ctx) (info : info)
   then
     [%craise] span
       "-abstract-externals: could not translate the generated structure";
-  let ext_ty : Pure.ty =
-    TAdt (TAdtId info.struct_id, PureUtils.empty_generic_args)
-  in
   (* Compute the set of functions which need the structure: those which
      reference an abstracted function or a function which needs the structure
      (we iterate until we reach a fixed point, which takes care of the
@@ -580,6 +818,25 @@ let apply (trans_ctx : trans_ctx) (info : info)
   in
   let selected = FunDeclId.Set.of_list (FunDeclId.Map.keys info.funs) in
   let closure = FunDeclId.Set.diff (compute selected) selected in
+  (* Compute the set of functions which need the abstracted types: those which
+     mention them, the users of the structure, and their callers *)
+  let typed =
+    if info.types = [] then FunDeclId.Set.empty
+    else
+      let mentioning =
+        FunDeclId.Map.fold
+          (fun fid (t : pure_fun_translation) set ->
+            if
+              (not (FunDeclId.Set.mem fid selected))
+              && List.exists (mentions_types info) ((t.f :: t.loops) @ t.bodies)
+            then FunDeclId.Set.add fid set
+            else set)
+          translations FunDeclId.Set.empty
+      in
+      FunDeclId.Set.diff
+        (compute (FunDeclId.Set.union mentioning closure))
+        selected
+  in
   [%ltrace
     "- closure:\n"
     ^ String.concat "\n"
@@ -587,6 +844,7 @@ let apply (trans_ctx : trans_ctx) (info : info)
            (fun fid -> name_of (FunDeclId.Map.find fid translations).f)
            (FunDeclId.Set.elements closure))];
   (* Check that we support all the functions in the closure *)
+  let closure_and_typed = FunDeclId.Set.union closure typed in
   FunDeclId.Set.iter
     (fun fid ->
       let d = (FunDeclId.Map.find fid translations).f in
@@ -594,35 +852,35 @@ let apply (trans_ctx : trans_ctx) (info : info)
       if d.is_global_decl_body then
         [%craise] span
           ("-abstract-externals: the initializer of a global uses an \
-            abstracted function, which is not supported for now (definition: '"
-         ^ name_of d ^ "')");
+            abstracted function or type, which is not supported for now \
+            (definition: '" ^ name_of d ^ "')");
       match d.src with
       | NormalFun -> ()
       | _ ->
           [%craise] span
             ("-abstract-externals: the function '" ^ name_of d
-           ^ "' uses an abstracted function but is not a top-level function or \
-              an inherent method, which is not supported for now"))
-    closure;
+           ^ "' uses an abstracted function or type but is not a top-level \
+              function or an inherent method, which is not supported for now"))
+    closure_and_typed;
   List.iter
     (fun (impl : Pure.trait_impl) ->
       List.iter
         (fun ((_, _, m) : _ * _ * Pure.fun_decl_ref Pure.binder) ->
-          if FunDeclId.Set.mem m.binder_value.fun_id closure then
+          if FunDeclId.Set.mem m.binder_value.fun_id closure_and_typed then
             [%craise] impl.item_meta.span
               ("-abstract-externals: the trait implementation '"
               ^ name_to_string trans_ctx impl.item_meta.name
-              ^ "' has a method which uses an abstracted function, which is \
-                 not supported for now"))
+              ^ "' has a method which uses an abstracted function or type, \
+                 which is not supported for now"))
         impl.methods)
     trait_impls;
   (* Update the definitions *)
-  let update = update_fun_decl info fields ext_ty closure in
+  let update = update_fun_decl info fields closure typed in
   let fun_decls =
     List.filter_map
       (fun (t : pure_fun_translation) ->
         if FunDeclId.Set.mem t.f.def_id selected then None
-        else if FunDeclId.Set.mem t.f.def_id closure then
+        else if FunDeclId.Set.mem t.f.def_id closure_and_typed then
           Some
             {
               f = update t.f;
@@ -635,11 +893,11 @@ let apply (trans_ctx : trans_ctx) (info : info)
   ( type_decls,
     fun_decls,
     closure,
-    List.map (fun (f : field_info) -> f.ty) fields )
+    List.map (fun (f : field_info) -> f.ty) struct_fields )
 
-(** Remove the abstracted functions from the crate and the translation context,
-    so that we don't extract them, and check that the definitions which take the
-    structure as input are extracted after it. *)
+(** Remove the abstracted functions and types from the crate and the translation
+    context, so that we don't extract them, and check that the definitions which
+    take the structure as input are extracted after it. *)
 let hide_abstracted_funs (trans_ctx : trans_ctx) (info : info)
     (closure : FunDeclId.Set.t) (field_tys : Pure.ty list) : trans_ctx =
   let crate = trans_ctx.crate in
@@ -654,6 +912,7 @@ let hide_abstracted_funs (trans_ctx : trans_ctx) (info : info)
       (fun (g : declaration_group) ->
         match g with
         | FunGroup (NonRecGroup id) -> not (is_abstracted id)
+        | TypeGroup (NonRecGroup id) when List.mem_assoc id info.types -> false
         | _ -> not (is_struct g))
       (Option.get crate.declarations)
   in
@@ -728,4 +987,13 @@ let hide_abstracted_funs (trans_ctx : trans_ctx) (info : info)
           trans_ctx.fun_ctx.to_extract;
     }
   in
-  { trans_ctx with crate; fun_ctx }
+  let type_ctx =
+    {
+      trans_ctx.type_ctx with
+      to_extract =
+        TypeDeclId.Map.filter
+          (fun id _ -> not (List.mem_assoc id info.types))
+          trans_ctx.type_ctx.to_extract;
+    }
+  in
+  { trans_ctx with crate; fun_ctx; type_ctx }

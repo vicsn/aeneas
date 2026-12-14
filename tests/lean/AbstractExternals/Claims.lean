@@ -84,36 +84,44 @@ open Aeneas Std RustM
 
 namespace abstract_externals.claims
 
-/-- The statement gives one hypothesis per field of `Externals`, including one per instantiation
-of the generic externals. -/
-example : (claim% combine_deterministic) =
-    ∀ (ext : Externals) (x y : U32),
-      (∀ a, ∃ v, ext.hash a = ok v) →
-      (∀ a b, ∃ v, ext.mix a b = ok v) →
-      (∀ a b, ∃ v, ext.absorb a b = ok v) →
-      (∀ a, ∃ v, ext.digest_0 a = ok v) →
-      (∀ a, ∃ v, ext.digest_1 a = ok v) →
-      (∀ a b, ∃ v, ext.write_all a b = ok v) →
-      (∀ a, ∃ v, ext.Counter_bump a = ok v) →
-      combine_deterministic ext x y = ok true := rfl
-
 theorem combine_deterministic.holds : claim% combine_deterministic := by
-  intro ext x y hh hm _ _ _ _ _
+  intro _ ext x y hh hm _ _ _ _ _ _ _ _
   obtain ⟨a, ha⟩ := hh x
   obtain ⟨b, hb⟩ := hh y
   obtain ⟨c, hc⟩ := hm a b
   simp [combine_deterministic, combine, ha, hb, hc]
 
 theorem digest_both_deterministic.holds : claim% digest_both_deterministic := by
-  intro ext a b _ _ _ h0 h1 _ _
+  intro _ ext a b _ _ _ h0 h1 _ _ _ _ _
   obtain ⟨u, hu⟩ := h0 a
   obtain ⟨v, hv⟩ := h1 b
   simp [digest_both_deterministic, digest_both, hu, hv]
 
 theorem bump_twice_deterministic.holds : claim% bump_twice_deterministic := by
-  intro ext c _ _ _ _ _ _ hb
+  intro _ ext c _ _ _ _ _ _ _ _ _ hb
   obtain ⟨u, hu⟩ := hb c
   simp [bump_twice_deterministic, bump_twice, hu]
+
+theorem finish_passed_consistent.holds : claim% finish_passed_consistent := by
+  intro _ ext h _ _ _ _ _ _ _ _ hf _
+  obtain ⟨u, hu⟩ := hf h
+  simp [finish_passed_consistent, finish_passed, pass_through, hu]
+
+/-- The statement quantifies over the abstract types, and has one hypothesis per field of
+`Externals`, including one per instantiation of the generic externals. -/
+example {Hasher : Type} (ext : Externals Hasher) (x y : U32)
+    (h0 : ∀ a, ∃ v, ext.hash a = ok v)
+    (h1 : ∀ a b, ∃ v, ext.mix a b = ok v)
+    (h2 : ∀ a b, ∃ v, ext.absorb a b = ok v)
+    (h3 : ∀ a, ∃ v, ext.digest_0 a = ok v)
+    (h4 : ∀ a, ∃ v, ext.digest_1 a = ok v)
+    (h5 : ∀ a b, ∃ v, ext.write_all a b = ok v)
+    (h6 : ∃ v, ext.new_hasher = ok v)
+    (h7 : ∀ a b, ∃ v, ext.update a b = ok v)
+    (h8 : ∀ a, ∃ v, ext.finish a = ok v)
+    (h9 : ∀ a, ∃ v, ext.Counter_bump a = ok v) :
+    combine_deterministic ext x y = ok true :=
+  combine_deterministic.holds ext x y h0 h1 h2 h3 h4 h5 h6 h7 h8 h9
 
 end abstract_externals.claims
 

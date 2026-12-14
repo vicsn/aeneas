@@ -24,7 +24,10 @@ namespace abstract_externals
 /-- [abstract_externals::combine]:
     Source: 'tests/src/abstract-externals.rs', lines 28:0-30:1
     Visibility: public -/
-def combine (ext : Externals) (x : Std.U32) (y : Std.U32) : RustM Std.U32 := do
+def combine
+  {Hasher : Type _} (ext : Externals Hasher) (x : Std.U32) (y : Std.U32) :
+  RustM Std.U32
+  := do
   let i ← ext.hash x
   let i1 ← ext.hash y
   ext.mix i i1
@@ -33,7 +36,9 @@ def combine (ext : Externals) (x : Std.U32) (y : Std.U32) : RustM Std.U32 := do
     Source: 'tests/src/abstract-externals.rs', lines 33:0-36:1
     Visibility: public -/
 def combine_twice
-  (ext : Externals) (x : Std.U32) (y : Std.U32) : RustM Std.U32 := do
+  {Hasher : Type _} (ext : Externals Hasher) (x : Std.U32) (y : Std.U32) :
+  RustM Std.U32
+  := do
   let z ← combine ext x y
   combine ext z z
 
@@ -42,7 +47,8 @@ def combine_twice
     Visibility: public -/
 @[rust_loop_body]
 def sum_hashes_loop.body
-  (ext : Externals) (v : Slice Std.U32) (acc : Std.U32) (i : Std.Usize) :
+  {Hasher : Type _} (ext : Externals Hasher) (v : Slice Std.U32)
+  (acc : Std.U32) (i : Std.Usize) :
   RustM (ControlFlow (Std.U32 × Std.Usize) Std.U32)
   := do
   let i1 := Slice.len v
@@ -60,7 +66,8 @@ def sum_hashes_loop.body
     Visibility: public -/
 @[rust_loop]
 def sum_hashes_loop
-  (ext : Externals) (v : Slice Std.U32) (acc : Std.U32) (i : Std.Usize) :
+  {Hasher : Type _} (ext : Externals Hasher) (v : Slice Std.U32)
+  (acc : Std.U32) (i : Std.Usize) :
   RustM Std.U32
   := do
   loop
@@ -71,7 +78,10 @@ def sum_hashes_loop
     Source: 'tests/src/abstract-externals.rs', lines 39:0-47:1
     Visibility: public -/
 @[reducible]
-def sum_hashes (ext : Externals) (v : Slice Std.U32) : RustM Std.U32 := do
+def sum_hashes
+  {Hasher : Type _} (ext : Externals Hasher) (v : Slice Std.U32) :
+  RustM Std.U32
+  := do
   sum_hashes_loop ext v 0#u32 0#usize
 
 /-- [abstract_externals::absorb_all]: loop body 0:
@@ -79,7 +89,8 @@ def sum_hashes (ext : Externals) (v : Slice Std.U32) : RustM Std.U32 := do
     Visibility: public -/
 @[rust_loop_body]
 def absorb_all_loop.body
-  (ext : Externals) (v : Slice Std.U32) (state : Std.U32) (i : Std.Usize) :
+  {Hasher : Type _} (ext : Externals Hasher) (v : Slice Std.U32)
+  (state : Std.U32) (i : Std.Usize) :
   RustM (ControlFlow (Std.U32 × Std.Usize) Std.U32)
   := do
   let i1 := Slice.len v
@@ -96,7 +107,8 @@ def absorb_all_loop.body
     Visibility: public -/
 @[rust_loop]
 def absorb_all_loop
-  (ext : Externals) (state : Std.U32) (v : Slice Std.U32) (i : Std.Usize) :
+  {Hasher : Type _} (ext : Externals Hasher) (state : Std.U32)
+  (v : Slice Std.U32) (i : Std.Usize) :
   RustM Std.U32
   := do
   loop
@@ -108,13 +120,19 @@ def absorb_all_loop
     Visibility: public -/
 @[reducible]
 def absorb_all
-  (ext : Externals) (state : Std.U32) (v : Slice Std.U32) : RustM Std.U32 := do
+  {Hasher : Type _} (ext : Externals Hasher) (state : Std.U32)
+  (v : Slice Std.U32) :
+  RustM Std.U32
+  := do
   absorb_all_loop ext state v 0#usize
 
 /-- [abstract_externals::iterate]:
     Source: 'tests/src/abstract-externals.rs', lines 59:0-65:1
     Visibility: public -/
-def iterate (ext : Externals) (n : Std.U32) (x : Std.U32) : RustM Std.U32 := do
+def iterate
+  {Hasher : Type _} (ext : Externals Hasher) (n : Std.U32) (x : Std.U32) :
+  RustM Std.U32
+  := do
   if n = 0#u32
   then ok x
   else let i ← n - 1#u32
@@ -128,7 +146,9 @@ mutual
     Source: 'tests/src/abstract-externals.rs', lines 68:0-74:1
     Visibility: public -/
 def even_hash
-  (ext : Externals) (n : Std.U32) (x : Std.U32) : RustM Std.U32 := do
+  {Hasher : Type _} (ext : Externals Hasher) (n : Std.U32) (x : Std.U32) :
+  RustM Std.U32
+  := do
   if n = 0#u32
   then ok x
   else let i ← n - 1#u32
@@ -140,7 +160,9 @@ partial_fixpoint
     Source: 'tests/src/abstract-externals.rs', lines 76:0-82:1
     Visibility: public -/
 def odd_hash
-  (ext : Externals) (n : Std.U32) (x : Std.U32) : RustM Std.U32 := do
+  {Hasher : Type _} (ext : Externals Hasher) (n : Std.U32) (x : Std.U32) :
+  RustM Std.U32
+  := do
   if n = 0#u32
   then ext.mix x x
   else let i ← n - 1#u32
@@ -158,7 +180,10 @@ def unrelated (x : Std.U32) : RustM Std.U32 := do
 /-- [abstract_externals::mixed]:
     Source: 'tests/src/abstract-externals.rs', lines 90:0-92:1
     Visibility: public -/
-def mixed (ext : Externals) (x : Std.U32) : RustM Std.U32 := do
+def mixed
+  {Hasher : Type _} (ext : Externals Hasher) (x : Std.U32) :
+  RustM Std.U32
+  := do
   let i ← unrelated x
   ext.hash i
 
@@ -166,7 +191,8 @@ def mixed (ext : Externals) (x : Std.U32) : RustM Std.U32 := do
     Source: 'tests/src/abstract-externals.rs', lines 101:0-103:1
     Visibility: public -/
 def digest_both
-  (ext : Externals) (a : Array Std.U8 4#usize) (b : Array Std.U32 2#usize) :
+  {Hasher : Type _} (ext : Externals Hasher) (a : Array Std.U8 4#usize)
+  (b : Array Std.U32 2#usize) :
   RustM Std.U32
   := do
   let i ← ext.digest_0 a
@@ -177,7 +203,9 @@ def digest_both
     Source: 'tests/src/abstract-externals.rs', lines 106:0-108:1
     Visibility: public -/
 def digest_bytes
-  (ext : Externals) (a : Array Std.U8 4#usize) : RustM Std.U32 := do
+  {Hasher : Type _} (ext : Externals Hasher) (a : Array Std.U8 4#usize) :
+  RustM Std.U32
+  := do
   ext.digest_0 a
 
 /-- [abstract_externals::{impl abstract_externals::Sink for abstract_externals::CountingSink}::put]:
@@ -199,7 +227,9 @@ def CountingSink.Insts.Abstract_externalsSink : Sink CountingSink := {
     Source: 'tests/src/abstract-externals.rs', lines 130:0-133:1
     Visibility: public -/
 def write_twice
-  (ext : Externals) (s : CountingSink) (x : Std.U32) : RustM CountingSink := do
+  {Hasher : Type _} (ext : Externals Hasher) (s : CountingSink) (x : Std.U32) :
+  RustM CountingSink
+  := do
   let s1 ← ext.write_all s x
   ext.write_all s1 x
 
@@ -207,7 +237,8 @@ def write_twice
     Source: 'tests/src/abstract-externals.rs', lines 136:0-138:1
     Visibility: public -/
 def generic_user
-  {T : Type _} (ext : Externals) (x : T) (y : Std.U32) :
+  {T : Type _} {Hasher : Type _} (ext : Externals Hasher) (x : T) (y : Std.U32)
+  :
   RustM (T × Std.U32)
   := do
   let i ← ext.hash y
@@ -216,34 +247,105 @@ def generic_user
 /-- [abstract_externals::bump_twice]:
     Source: 'tests/src/abstract-externals.rs', lines 152:0-154:1
     Visibility: public -/
-def bump_twice (ext : Externals) (c : Counter) : RustM Std.U32 := do
+def bump_twice
+  {Hasher : Type _} (ext : Externals Hasher) (c : Counter) :
+  RustM Std.U32
+  := do
   let i ← ext.Counter_bump c
   ok (core.num.U32.wrapping_add i i)
 
+/-- [abstract_externals::hash_all]: loop body 0:
+    Source: 'tests/src/abstract-externals.rs', lines 181:4-184:5
+    Visibility: public -/
+@[rust_loop_body]
+def hash_all_loop.body
+  {Hasher : Type _} (ext : Externals Hasher) (v : Slice Std.U32) (h : Hasher)
+  (i : Std.Usize) :
+  RustM (ControlFlow (Hasher × Std.Usize) Hasher)
+  := do
+  let i1 := Slice.len v
+  if i < i1
+  then
+    let i2 ← Slice.index_usize v i
+    let h1 ← ext.update h i2
+    let i3 ← i + 1#usize
+    ok (cont (h1, i3))
+  else ok (done h)
+
+/-- [abstract_externals::hash_all]: loop 0:
+    Source: 'tests/src/abstract-externals.rs', lines 181:4-184:5
+    Visibility: public -/
+@[rust_loop]
+def hash_all_loop
+  {Hasher : Type _} (ext : Externals Hasher) (v : Slice Std.U32) (h : Hasher)
+  (i : Std.Usize) :
+  RustM Hasher
+  := do
+  loop
+    (fun (h1, i1) => hash_all_loop.body ext v h1 i1)
+    (h, i)
+
+/-- [abstract_externals::hash_all]:
+    Source: 'tests/src/abstract-externals.rs', lines 178:0-186:1
+    Visibility: public -/
+def hash_all
+  {Hasher : Type _} (ext : Externals Hasher) (v : Slice Std.U32) :
+  RustM Std.U32
+  := do
+  let h ← ext.new_hasher
+  let h1 ← hash_all_loop ext v h 0#usize
+  ext.finish h1
+
+/-- [abstract_externals::pass_through]:
+    Source: 'tests/src/abstract-externals.rs', lines 190:0-192:1
+    Visibility: public -/
+def pass_through {Hasher : Type _} (h : Hasher) : RustM Hasher := do
+  ok h
+
+/-- [abstract_externals::finish_passed]:
+    Source: 'tests/src/abstract-externals.rs', lines 195:0-197:1
+    Visibility: public -/
+def finish_passed
+  {Hasher : Type _} (ext : Externals Hasher) (h : Hasher) : RustM Std.U32 := do
+  let t ← pass_through h
+  ext.finish t
+
 /-- [abstract_externals::claims::combine_deterministic]:
-    Source: 'tests/src/abstract-externals.rs', lines 163:4-165:5
+    Source: 'tests/src/abstract-externals.rs', lines 206:4-208:5
     Visibility: public -/
 def claims.combine_deterministic
-  (ext : Externals) (x : Std.U32) (y : Std.U32) : RustM Bool := do
+  {Hasher : Type _} (ext : Externals Hasher) (x : Std.U32) (y : Std.U32) :
+  RustM Bool
+  := do
   let i ← combine ext x y
   ok (i = i)
 
 /-- [abstract_externals::claims::digest_both_deterministic]:
-    Source: 'tests/src/abstract-externals.rs', lines 168:4-170:5
+    Source: 'tests/src/abstract-externals.rs', lines 211:4-213:5
     Visibility: public -/
 def claims.digest_both_deterministic
-  (ext : Externals) (a : Array Std.U8 4#usize) (b : Array Std.U32 2#usize) :
+  {Hasher : Type _} (ext : Externals Hasher) (a : Array Std.U8 4#usize)
+  (b : Array Std.U32 2#usize) :
   RustM Bool
   := do
   let i ← digest_both ext a b
   ok (i = i)
 
 /-- [abstract_externals::claims::bump_twice_deterministic]:
-    Source: 'tests/src/abstract-externals.rs', lines 173:4-175:5
+    Source: 'tests/src/abstract-externals.rs', lines 216:4-218:5
     Visibility: public -/
 def claims.bump_twice_deterministic
-  (ext : Externals) (c : Counter) : RustM Bool := do
+  {Hasher : Type _} (ext : Externals Hasher) (c : Counter) : RustM Bool := do
   let i ← bump_twice ext c
   ok (i = i)
+
+/-- [abstract_externals::claims::finish_passed_consistent]:
+    Source: 'tests/src/abstract-externals.rs', lines 221:4-224:5
+    Visibility: public -/
+def claims.finish_passed_consistent
+  {Hasher : Type _} (ext : Externals Hasher) (h : Hasher) : RustM Bool := do
+  let a ← ext.finish h
+  let i ← finish_passed ext h
+  ok (a = i)
 
 end abstract_externals
