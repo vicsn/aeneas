@@ -649,12 +649,23 @@ let eval_global_as_fresh_symbolic_value (span : Meta.span)
       let cc =
         match Charon.GAstUtils.init_fun_id_of_global global with
         | Some _ -> S.synthesize_global_eval gref sval
-        | None ->
-            (* The global has no initializer: its value is a constant *)
-            let value = VLiteral (constant_expr_as_literal global.value) in
-            fun e ->
-              SymbolicAst.IntroSymbolic
-                (ctx, None, sval, VaSingleValue { value; ty }, e)
+        | None -> (
+            (* The global has no initializer: its value is a constant, e.g. a
+               literal or an array of literals (Charon promotes the constant
+               arrays behind references, such as `b"abc"`, to such globals) *)
+            let literal (c : constant_expr) : tvalue =
+              { value = VLiteral (constant_expr_as_literal c); ty = c.ty }
+            in
+            match global.value.kind with
+            | CArray elems ->
+                let values = List.map literal elems in
+                fun e ->
+                  SymbolicAst.IntroSymbolic (ctx, None, sval, VaArray values, e)
+            | _ ->
+                let value = (literal global.value).value in
+                fun e ->
+                  SymbolicAst.IntroSymbolic
+                    (ctx, None, sval, VaSingleValue { value; ty }, e))
       in
       (ctx, mk_tvalue_from_symbolic_value sval, ty, cc)
 
