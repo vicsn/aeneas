@@ -1140,12 +1140,15 @@ let keywords () =
   List.concat [ named_unops; named_binops; misc ]
 
 let builtin_adts () : (builtin_ty * string) list =
-  (* We voluntarily omit the type [Error]: it is never directly
+  (* We voluntarily omit the type [Error] outside of Lean: it is never directly
      referenced in the generated translation, and easily collides
-     with user-defined types *)
+     with user-defined types. In Lean it stands for the fields whose type
+     mentions a trait object, under its qualified name, which collides with no
+     user-defined type. *)
   match backend () with
   | Lean ->
       [
+        (TError, "Aeneas.Std.Error");
         (TResult, "RustM");
         (TLoopResult, "ControlFlow");
         (TFuel, "Nat");

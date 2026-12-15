@@ -264,12 +264,19 @@ let ty_has_dyn (ty : T.ty) : bool =
 (** [modeled]: whether a model in the backend replaces the type declaration of
     this field. We only use its fields to name its variants and fields, so we
     don't translate a field type which mentions a trait object, which Aeneas
-    can't translate in a type declaration. *)
+    can't translate in a type declaration.
+
+    In a declaration that we do extract, a field whose type mentions a trait
+    object gets the builtin type [Error] as a placeholder: an inhabited type
+    about which the generated code knows nothing. A function which reads or
+    writes such a field still fails to translate, as the type of the value does
+    not translate. *)
 let translate_field ?(modeled = false) (span : Meta.span) (f : T.field) : field
     =
   let field_name = if f.is_positional then None else Some f.field_name in
   let field_ty =
-    if modeled && ty_has_dyn f.field_ty then TError
+    if ty_has_dyn f.field_ty then
+      if modeled then TError else PureUtils.mk_error_ty
     else translate_sty (Some span) f.field_ty
   in
   let field_attr_info = f.attr_info in
