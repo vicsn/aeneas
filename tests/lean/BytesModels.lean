@@ -18,6 +18,17 @@ models of the library of Aeneas are left out, as Aeneas already ships them. -/
 
 namespace BytesModels
 
+/-- `bytes::Error`: `Wrapped` drops its trait object, which nothing reads. -/
+@[rust_type "bytes::Error"]
+inductive Error where
+  | EndOfBuffer
+  | Invalid (msg : Str)
+  | Wrapped (msg : Str)
+
+/-- `bytes::MAX_LEN`. -/
+@[rust_const "bytes::MAX_LEN"]
+def MAX_LEN : U16 := 1000#u16
+
 /-- `bytes::Bytes` is modeled by its contents. -/
 @[rust_type "bytes::Bytes"]
 abbrev Bytes : Type := Slice U8

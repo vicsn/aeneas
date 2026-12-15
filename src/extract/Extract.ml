@@ -284,7 +284,17 @@ let extract_fun_decl_register_names (ctx : extraction_ctx)
 (** Simply add the global name to the context. *)
 let extract_global_decl_register_names (ctx : extraction_ctx)
     (def : global_decl) : extraction_ctx =
-  ctx_add_global_decl def ctx
+  (* Use the external name if the global is mapped to a model: we do not extract
+     the declaration of such a global (see [Translate.export_global]), so the
+     name we would compute from its Rust name refers to no definition, unless
+     the model happens to have exactly this name. *)
+  match
+    TranslateCore.match_name_find_opt ctx.trans_ctx def.item_meta.name
+      (ExternalNames.external_globals_map ())
+  with
+  | Some info ->
+      ctx_add def.item_meta.span (GlobalId def.def_id) info.extract_name ctx
+  | None -> ctx_add_global_decl def ctx
 
 (** The following function factorizes the extraction of ADT values.
 

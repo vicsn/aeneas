@@ -1,7 +1,7 @@
 [[92mInfo[39m ] Imported: tests/llbc/failed_item_dependents.llbc
 [[91mError[39m] Arrow types are not supported yet
 Source: 'tests/src/failed-item-dependents.rs', lines 24:4-24:33
-Compiler source: symbolic/SymbolicToPureTypes.ml, line 468
+Compiler source: symbolic/SymbolicToPureTypes.ml, line 496
 [[93mWarn[39m ] Could not translate the global declaration 'failed_item_dependents::{impl failed_item_dependents::Bad for failed_item_dependents::S}::F because of previous error
 Name pattern: 'failed_item_dependents::{failed_item_dependents::Bad<failed_item_dependents::S>}::F'
 Definition span: 'tests/src/failed-item-dependents.rs', lines 24:4-24:33
@@ -10,7 +10,7 @@ Compiler source: Translate.ml, line 758
 
 [[91mError[39m] Arrow types are not supported yet
 Source: 'tests/src/failed-item-dependents.rs', lines 24:4-24:33
-Compiler source: symbolic/SymbolicToPureTypes.ml, line 468
+Compiler source: symbolic/SymbolicToPureTypes.ml, line 496
 [[93mWarn[39m ] Could not translate the function signature of 'failed_item_dependents::{impl failed_item_dependents::Bad for failed_item_dependents::S}::F because of previous error
 Name pattern: 'failed_item_dependents::{failed_item_dependents::Bad<failed_item_dependents::S>}::F'
 Definition span: 'tests/src/failed-item-dependents.rs', lines 24:4-24:33
@@ -37,7 +37,7 @@ Compiler source: Translate.ml, line 306
 
 [[91mError[39m] Arrow types are not supported yet
 Source: 'tests/src/failed-item-dependents.rs', lines 11:0-15:1
-Compiler source: symbolic/SymbolicToPureTypes.ml, line 468
+Compiler source: symbolic/SymbolicToPureTypes.ml, line 496
 [[93mWarn[39m ] Could not translate the trait declaration 'failed_item_dependents::Bad because of previous error
 Name pattern: 'failed_item_dependents::Bad'
 Definition span: 'tests/src/failed-item-dependents.rs', lines 11:0-15:1

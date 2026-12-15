@@ -248,18 +248,41 @@ let translate_generic_params (span : Meta.span option)
   in
   ({ types; const_generics; trait_clauses }, { trait_type_constraints })
 
-let translate_field (span : Meta.span) (f : T.field) : field =
+(** Whether a type mentions a trait object. *)
+let ty_has_dyn (ty : T.ty) : bool =
+  let obj =
+    object
+      inherit [_] T.iter_ty
+      method! visit_TDynTrait _ _ = raise Utils.Found
+    end
+  in
+  try
+    obj#visit_ty () ty;
+    false
+  with Utils.Found -> true
+
+(** [modeled]: whether a model in the backend replaces the type declaration of
+    this field. We only use its fields to name its variants and fields, so we
+    don't translate a field type which mentions a trait object, which Aeneas
+    can't translate in a type declaration. *)
+let translate_field ?(modeled = false) (span : Meta.span) (f : T.field) : field
+    =
   let field_name = if f.is_positional then None else Some f.field_name in
-  let field_ty = translate_sty (Some span) f.field_ty in
+  let field_ty =
+    if modeled && ty_has_dyn f.field_ty then TError
+    else translate_sty (Some span) f.field_ty
+  in
   let field_attr_info = f.attr_info in
   { field_name; field_ty; field_attr_info }
 
-let translate_fields (span : Meta.span) (fl : T.field list) : field list =
-  List.map (translate_field span) fl
+let translate_fields ?(modeled = false) (span : Meta.span) (fl : T.field list) :
+    field list =
+  List.map (translate_field ~modeled span) fl
 
-let translate_variant (span : Meta.span) (v : T.variant) : variant =
+let translate_variant ?(modeled = false) (span : Meta.span) (v : T.variant) :
+    variant =
   let variant_name = v.variant_name in
-  let fields = translate_fields span v.fields in
+  let fields = translate_fields ~modeled span v.fields in
   let variant_attr_info = v.attr_info in
   let discriminant, ty =
     match v.discriminant with
@@ -268,15 +291,16 @@ let translate_variant (span : Meta.span) (v : T.variant) : variant =
   in
   { variant_name; fields; variant_attr_info; discriminant; ty }
 
-let translate_variants (span : Meta.span) (vl : T.variant list) : variant list =
-  List.map (translate_variant span) vl
+let translate_variants ?(modeled = false) (span : Meta.span)
+    (vl : T.variant list) : variant list =
+  List.map (translate_variant ~modeled span) vl
 
 (** Translate a type def kind from LLBC *)
-let translate_type_decl_kind (span : Meta.span) (kind : T.type_decl_kind) :
-    type_decl_kind =
+let translate_type_decl_kind ?(modeled = false) (span : Meta.span)
+    (kind : T.type_decl_kind) : type_decl_kind =
   match kind with
-  | T.Struct fields -> Struct (translate_fields span fields)
-  | T.Enum variants -> Enum (translate_variants span variants)
+  | T.Struct fields -> Struct (translate_fields ~modeled span fields)
+  | T.Enum variants -> Enum (translate_variants ~modeled span variants)
   | Alias _ -> [%craise] span "type aliases should have been removed earlier"
   | T.Union _ | T.Opaque | T.TDeclError _ -> Opaque
 
@@ -306,12 +330,16 @@ let translate_type_decl (ctx : Contexts.decls_ctx) (def : T.type_decl) :
     ^ PrintPure.generic_params_to_string ctx generics];
   let explicit_info = compute_explicit_info generics [] in
   [%ldebug "explicit info:\n" ^ show_explicit_info explicit_info];
-  let kind = translate_type_decl_kind span def.T.kind in
   let item_meta = def.item_meta in
   (* Lookup the external information, if there is *)
   let external_info =
     match_name_find_opt ctx def.item_meta.name
       (ExternalNames.external_types_map ())
+  in
+  let kind =
+    translate_type_decl_kind
+      ~modeled:(Option.is_some external_info)
+      span def.T.kind
   in
   (* Check if the type is mapped to an external name *)
   LlbcAstUtils.check_not_external ctx.crate "This type"

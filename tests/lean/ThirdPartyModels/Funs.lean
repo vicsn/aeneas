@@ -65,4 +65,18 @@ def first_or_zero (b : BytesModels.Bytes) : RustM Std.U8 := do
   then ok 0#u8
   else BytesModels.Bytes.first b
 
+/-- [third_party_models::check_len]:
+    Source: 'src/lib.rs', lines 40:0-48:1
+    Visibility: public -/
+def check_len
+  (len : Std.U16) : RustM (core.result.Result Std.U16 BytesModels.Error) := do
+  if len = 0#u16
+  then ok (core.result.Result.Err BytesModels.Error.EndOfBuffer)
+  else
+    if len > BytesModels.MAX_LEN
+    then
+      ok (core.result.Result.Err (BytesModels.Error.Invalid (toStr
+        "too long")))
+    else ok (core.result.Result.Ok len)
+
 end third_party_models

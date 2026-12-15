@@ -770,25 +770,54 @@ let ctx_get_shared_borrow_ids (ctx : eval_ctx) : BorrowId.Set.t =
     are still in use.
 
     We consider that a shared loan is not in use if there are no shared borrows
-    for this loan in the context. *)
+    for this loan in the context.
+
+    The shared value of a shared loan which is not in use (or which ended) can
+    not be reached anymore: the only way of accessing it is through a borrow of
+    this loan. For this reason we do not consider that the *shared* borrows
+    which appear in such a value are in use: they are dead values, and ending a
+    shared borrow whose value is dead is always a valid reorganization of the
+    context (it has no effect on the loan it borrows from, apart from allowing
+    it to end later). This happens when we take a reference to a global whose
+    value is itself a reference (the loan of the global contains the borrow of
+    the value it refers to) and this reference to the global then dies. We
+    remain conservative for the other borrows and for the loans which appear in
+    such a shared value: a mutable borrow would have to be given back, and a
+    loan may still have borrows. *)
 let abs_has_borrows_or_loans (ctx : eval_ctx) (abs : abs) : bool =
   let shared_borrows = lazy (ctx_get_shared_borrow_ids ctx) in
-  let visitor =
+  (* Explore a shared value which can not be reached anymore *)
+  let dead_shared_value_visitor =
     object
+      inherit [_] iter_tvalue
+
+      method! visit_VBorrow _ bc =
+        match bc with
+        | VSharedBorrow _ -> ()
+        | VMutBorrow _ | VReservedMutBorrow _ -> raise Utils.Found
+
+      method! visit_VLoan _ _ = raise Utils.Found
+    end
+  in
+  let visitor =
+    object (self)
       inherit [_] iter_abs as super
 
       method! visit_ALoan env lc =
-        (match lc with
+        match lc with
         | AMutLoan _ -> raise Utils.Found
-        | ASharedLoan (_, bid, _, _) ->
+        | ASharedLoan (_, bid, sv, child) ->
             if BorrowId.Set.mem bid (Lazy.force shared_borrows) then
-              raise Utils.Found
+              raise Utils.Found;
+            dead_shared_value_visitor#visit_tvalue () sv;
+            self#visit_tavalue env child
+        | AEndedSharedLoan (sv, child) ->
+            dead_shared_value_visitor#visit_tvalue () sv;
+            self#visit_tavalue env child
         | AEndedMutLoan _
-        | AEndedSharedLoan _
         | AIgnoredMutLoan _
         | AEndedIgnoredMutLoan _
-        | AIgnoredSharedLoan _ -> ());
-        super#visit_ALoan env lc
+        | AIgnoredSharedLoan _ -> super#visit_ALoan env lc
 
       method! visit_ABorrow env bc =
         (match bc with

@@ -34,3 +34,15 @@ pub fn first_or_zero(b: &Bytes) -> u8 {
         b.first()
     }
 }
+
+/// Builds the variants of a modeled type whose declaration holds a trait object, and reads a
+/// modeled constant.
+pub fn check_len(len: u16) -> Result<u16, bytes::Error> {
+    if len == 0 {
+        Err(bytes::Error::EndOfBuffer)
+    } else if len > bytes::MAX_LEN {
+        Err(bytes::Error::Invalid("too long"))
+    } else {
+        Ok(len)
+    }
+}

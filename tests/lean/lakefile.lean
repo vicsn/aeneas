@@ -95,12 +95,15 @@ package «tests» {}
 @[default_target] lean_lib ListBorrows
 @[default_target] lean_lib LoopBreak
 @[default_target] lean_lib LoopEndedValues
+@[default_target] lean_lib LoopLocalBufferStaticError
 @[default_target] lean_lib LoopNestedSharedBorrows
+@[default_target] lean_lib LoopReturnConstRef
 @[default_target] lean_lib LoopReturnContinuation
 @[default_target] lean_lib Loops
 @[default_target] lean_lib LoopsAdts
 @[default_target] lean_lib LoopSharedBorrowProj
 @[default_target] lean_lib LoopSharedLoanInJoin
+@[default_target] lean_lib LoopSliceCursor
 @[default_target] lean_lib LoopsIssues
 @[default_target] lean_lib LoopsNested
 @[default_target] lean_lib LoopsNestedRec

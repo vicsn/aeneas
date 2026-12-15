@@ -1,6 +1,9 @@
 //! A mock of the `bytes` crate: a third-party crate whose items are modeled in Lean by the
 //! project which uses it.
 
+/// The longest payload. A constant of the crate, which the project models too.
+pub const MAX_LEN: u16 = 1000;
+
 /// An immutable sequence of bytes. Its representation is private.
 pub struct Bytes {
     data: Vec<u8>,
@@ -50,4 +53,12 @@ impl BufMut for Vec<u8> {
     fn put_u8(&mut self, b: u8) {
         self.push(b);
     }
+}
+
+/// The error of a read. `Wrapped` holds a trait object, which Aeneas does not translate in a
+/// type declaration: the Lean model of the type replaces its declaration.
+pub enum Error {
+    EndOfBuffer,
+    Invalid(&'static str),
+    Wrapped(&'static str, Box<dyn core::fmt::Debug + Send + Sync>),
 }

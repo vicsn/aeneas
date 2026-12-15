@@ -663,6 +663,35 @@ let give_back_value (span : Meta.span) (bid : BorrowId.id) (nv : tvalue)
   (* *)
   ctx
 
+(** When we end the borrow projector [proj] of the regions [ended_regions], we
+    give back a fresh symbolic value [nsv] which stands for the value of
+    [proj.sv_id] once those regions ended, and we have to project the borrows
+    and the loans of the *other* regions which appear in [nsv] into the region
+    abstractions which have a projector over [proj.sv_id] (we say those
+    projectors "outlive" the ended one: see {!end_aproj_borrows} and
+    {!give_back_symbolic_value}).
+
+    Those projections are necessary only if the given back value can be
+    different from the original value, that is if the projection type contains a
+    *mutable* borrow for one of the ended regions: the borrows of the other
+    regions which are below such a mutable borrow may have been replaced while
+    it was live. If the ended regions only appear in shared borrows (as in
+    [Result<&'a [u8], Error>] when we end ['a], where [Error] contains ['static]
+    references) nothing could be modified through them: the borrows and the
+    loans of the other regions in [nsv] are exactly the ones of the original
+    value, which the existing projectors over [proj.sv_id] already track.
+    Introducing projectors over [nsv] would then only track them a second time,
+    with nested projectors that the joins do not support (which is a problem
+    when such a region ends before the exit of a loop, for instance because the
+    value it borrows from goes out of scope).
+
+    We use {!ty_has_mut_borrow_for_region_in_set}, which is conservative for the
+    regions hidden in ADTs. *)
+let ended_proj_borrows_can_update_outlive (ctx : eval_ctx)
+    (ended_regions : region_set) (proj : symbolic_proj) : bool =
+  ty_has_mut_borrow_for_region_in_set ctx.type_ctx.type_infos ended_regions
+    proj.proj_ty
+
 (** Update the borrow projectors upon ending some regions in a symbolic value.
 
     Because doing this introduces a fresh symbolic value which may contain
@@ -739,8 +768,11 @@ let end_aproj_borrows (span : Meta.span) (ended_regions : region_set)
       EProjBorrows
         { proj = { sv_id; proj_ty }; loans = (consumed, loan) :: aproj.loans }
   in
+  let include_outlive =
+    ended_proj_borrows_can_update_outlive ctx ended_regions proj
+  in
   update_intersecting_aproj_borrows span ~fail_if_unchanged:true
-    ~include_owned:true ~include_outlive:true ~update_shared:None ~update_mut
+    ~include_owned:true ~include_outlive ~update_shared:None ~update_mut
     ~update_emut ended_regions proj ctx
 
 (** Give back a *modified* symbolic value. *)
@@ -820,9 +852,11 @@ let give_back_symbolic_value (_config : config) (span : Meta.span)
       in
       EProjLoans { aproj with borrows = (consumed, borrow) :: aproj.borrows }
   in
+  let include_outlive =
+    ended_proj_borrows_can_update_outlive ctx ended_regions proj
+  in
   update_intersecting_aproj_loans span ~fail_if_unchanged:true
-    ~include_owned:true ~include_outlive:true ended_regions proj subst esubst
-    ctx
+    ~include_owned:true ~include_outlive ended_regions proj subst esubst ctx
 
 (** Convert an {!type:avalue} to a {!type:value}.
 
@@ -2286,11 +2320,16 @@ let abs_mut_borrows_loans_in_fixed span (ctx : eval_ctx)
     object
       inherit [_] iter_eval_ctx as super
 
-      method! visit_borrow_content _ _ =
-        (* We can get there through shared loans: let's just ignore it for now
-           (this function should be used to explore abstractions which don't
-           have remaining loans - see its use below) *)
-        [%internal_error] span
+      method! visit_borrow_content _ bc =
+        (* We can get there through the shared values of the (ended) shared
+           loans (this function should be used to explore abstractions which
+           don't have remaining loans - see its use below). Ending a shared
+           borrow doesn't modify its loan, so we can ignore the shared borrows
+           like we ignore the shared aborrows below. We don't support the other
+           cases for now. *)
+        match bc with
+        | VSharedBorrow _ -> ()
+        | VMutBorrow _ | VReservedMutBorrow _ -> [%internal_error] span
 
       method! visit_aborrow_content env lc =
         super#visit_aborrow_content env lc;

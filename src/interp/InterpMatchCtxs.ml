@@ -1801,7 +1801,12 @@ struct
             k1)
       | Some k1' ->
           (* It is: check that the bindings are consistent *)
-          if k1 <> k1' then raise (Distinct (msg ^ "already a binding for k0"))
+          if k1 <> k1' then
+            raise
+              (Distinct
+                 (msg ^ "adding [k0=" ^ Id.to_string k0 ^ " -> k1="
+                ^ Id.to_string k1 ^ " ]: already a binding for k0 (k1'="
+                ^ Id.to_string k1' ^ ")"))
           else k1
 
     let match_e (msg : string) (m : Inj.t ref) (k0 : Id.id) (k1 : Id.id) : Id.id
@@ -2478,7 +2483,21 @@ let match_ctxs (span : Meta.span) ~(check_equiv : bool)
                 match_abstractions ~recover:true abs0 abs1;
                 [%ltrace "Found matching abs:\n" ^ abs_to_string span ctx1 abs1];
                 Some abs1
-              with Distinct _ | Errors.RFailure ->
+              with (Distinct _ | Errors.RFailure) as exn ->
+                [%ltrace
+                  "Could not match with abs "
+                  ^ AbsId.to_string abs1.abs_id
+                  ^ ": "
+                  ^ (match exn with
+                    | Distinct msg -> msg
+                    | _ -> "recoverable failure")
+                  ^ "\n- rid_map: "
+                  ^ RegionId.InjSubst.show_t !rid_map
+                  ^ "\n- types of the values:\n"
+                  ^ String.concat "\n"
+                      (List.map
+                         (fun (v : tavalue) -> ty_to_string ctx1 v.ty)
+                         abs1.avalues)];
                 (* Restore the state and continue exploring *)
                 restore_maps maps;
                 None

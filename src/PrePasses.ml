@@ -1643,8 +1643,21 @@ let simplify_panics (crate : crate) (f : fun_decl) : fun_decl =
         ~~>
 
       let tmp = &C;
-      let x = copy *C;
+      let x = copy *tmp;
+      StorageDead tmp;
     ]}
+
+    The temporary is fresh and the statement we decompose is its only use: it is
+    dead right after this statement, which is why we end its storage there.
+    Doing so is a no-op for the program (no later statement mentions [tmp]) but
+    it matters for the symbolic execution: [tmp] holds a shared borrow of the
+    (static) loan of the global, and if the value of the global itself contains
+    borrows (e.g., [const C: &str]) this is a nested borrow, which the joins (in
+    particular at the exits of the loops) don't support. Once [tmp] is dropped
+    no borrow refers to this loan anymore, and the region abstraction which
+    holds it is removed from the context like the abstraction of any other
+    unused shared loan. The values which were copied out of the global are not
+    affected: they are copies and borrow from other loans.
 
     Remark: we use the crate to lookup the type of the globals.
 
@@ -1679,6 +1692,8 @@ let decompose_global_accesses (crate : crate) (f : fun_decl) : fun_decl =
         let decompose_in_statement (st : statement) : statement list =
           let span = st.span in
           let new_statements = ref [] in
+          (* The statements which end the storage of the temporaries *)
+          let dead_statements = ref [] in
 
           (* Visit the rvalue *)
           let visitor =
@@ -1709,6 +1724,15 @@ let decompose_global_accesses (crate : crate) (f : fun_decl) : fun_decl =
                     }
                   in
                   new_statements := st :: !new_statements;
+                  let dead =
+                    {
+                      span;
+                      statement_id = StatementId.zero;
+                      kind = StorageDead local_id;
+                      comments_before = [];
+                    }
+                  in
+                  dead_statements := dead :: !dead_statements;
                   local_id
                 in
 
@@ -1746,7 +1770,7 @@ let decompose_global_accesses (crate : crate) (f : fun_decl) : fun_decl =
           in
           let st = { st with kind } in
 
-          List.rev (st :: !new_statements)
+          List.rev (st :: !new_statements) @ !dead_statements
         in
 
         (* Visit all the statements and decompose the operands *)
