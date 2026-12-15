@@ -3919,7 +3919,20 @@ let extract_trait_impl (ctx : extraction_ctx) (fmt : F.formatter)
     | Some info -> TraitImplId.Set.mem impl.def_id info.ext_impls
     | None -> false
   in
-  extract_generic_params span ctx fmt TypeDeclId.Set.empty ~in_field:takes_ext
+  (* A method with type parameters is a field which quantifies over types in
+     [Type]. An instance which refers to itself gives such a field the default
+     method applied to the instance, and the default binds values of those
+     types with results of the type of the instance: its type parameters are
+     in [Type] too *)
+  let generic_methods =
+    is_rec
+    && List.exists
+         (fun ((_, _, m) : _ * _ * fun_decl_ref binder) ->
+           m.binder_generics.types <> [])
+         impl.methods
+  in
+  extract_generic_params span ctx fmt TypeDeclId.Set.empty
+    ~in_field:(takes_ext || generic_methods)
     Item impl.generics (Some impl.explicit_info) type_params cg_params
     trait_clauses;
   (* With [-abstract-externals], the instance may take the structure of the
