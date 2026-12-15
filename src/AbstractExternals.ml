@@ -1038,8 +1038,12 @@ let apply (trans_ctx : trans_ctx) (info : info)
      to such an implementation needs the structure as well. *)
   let impl_refs_visitor =
     object
-      inherit [_] Pure.iter_expr
-      method! visit_TraitImpl env id _ = env := TraitImplId.Set.add id !env
+      inherit [_] Pure.iter_expr as super
+
+      (* The arguments of an instance may refer to other instances *)
+      method! visit_TraitImpl env id generics =
+        env := TraitImplId.Set.add id !env;
+        super#visit_TraitImpl env id generics
     end
   in
   let impl_references =
