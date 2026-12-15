@@ -129,6 +129,11 @@ type abstract_externals_impls_info = {
       (** The function, its generic arguments if the field holds one
           instantiation ([None] if the field is quantified over them), the
           field, and the explicit parameters of the function *)
+  ext_impl_fields :
+    (Types.FunDeclId.id * Types.TraitImplId.id * Types.FieldId.id) list;
+      (** The fields which hold an abstracted default method at the instance
+          of an implementation, quantified over the parameters of the
+          implementation *)
       (** The fields which hold the abstracted implementations of trait methods
           (quantified over their generic parameters, if any) *)
 }

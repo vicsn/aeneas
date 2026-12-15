@@ -84,18 +84,23 @@ open Aeneas Std RustM
 
 namespace abstract_externals_traits.claims
 
+theorem enc_consistent.holds : claim% enc_consistent := by
+  intro ext _ _ _ he
+  obtain ⟨v, hv⟩ := he Scheme.Insts.Abstract_externals_traitsSize ()
+  simp [enc_consistent, enc_scheme, enc_generic, hv]
+
 theorem run_deterministic.holds : claim% run_deterministic := by
-  intro ext x hh _ _
+  intro ext x hh _ _ _
   obtain ⟨a, ha⟩ := hh x
   simp [run_deterministic, run_scheme, run, Scheme.Insts.Abstract_externals_traitsTerms.time, ha]
 
 theorem same_consistent.holds : claim% same_consistent := by
-  intro ext a b _ he _
+  intro ext a b _ he _ _
   obtain ⟨v, hv⟩ := he a b
   simp [same_consistent, same, same_summary, same_generic, core.cmp.impls.PartialEqShared.eq, hv]
 
 theorem encode_consistent.holds : claim% encode_consistent := by
-  intro ext s _ _ hc
+  intro ext s _ _ hc _
   obtain ⟨v, hv⟩ := hc s
   simp [encode_consistent, encode_summary, encode_generic, hv]
 

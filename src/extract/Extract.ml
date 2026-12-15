@@ -3673,6 +3673,14 @@ let extract_trait_impl_method_items_aux (ctx : extraction_ctx)
   let trans_name, trans_explicit_info =
     match ext_field with
     | Some (_, (_, explicit_info, _)) -> (impl.item_meta.name, explicit_info)
+    | None
+      when match ext_info with
+           | Some info ->
+               List.exists
+                 (fun (fid, impl_id, _) ->
+                   fid = method_decl_id && impl_id = impl.def_id)
+                 info.ext_impl_fields
+           | None -> false -> (impl.item_meta.name, impl.explicit_info)
     | None ->
         let trans =
           [%unwrap_with_span] span
@@ -3705,8 +3713,36 @@ let extract_trait_impl_method_items_aux (ctx : extraction_ctx)
 
     (* Extract the function call *)
     F.pp_print_space fmt ();
-    match ext_field with
-    | Some (info, (field_id, _, quantified)) ->
+    let impl_field =
+      Option.bind ext_info (fun info ->
+          List.find_map
+            (fun (fid, impl_id, field_id) ->
+              if fid = method_decl_id && impl_id = impl.def_id then
+                Some (info, field_id)
+              else None)
+            info.ext_impl_fields)
+    in
+    match (impl_field, ext_field) with
+    | Some (info, field_id), _ ->
+        (* An abstracted default method, with a field for this implementation:
+           we apply it to the arguments of the instance *)
+        F.pp_print_string fmt "(ext.";
+        F.pp_print_string fmt
+          (ctx_get_field span (TAdtId info.ext_struct) field_id ctx);
+        (match
+           List.find_map
+             (fun (tr : trait_ref) ->
+               match tr.trait_id with
+               | TraitImpl (id, g) when id = impl.def_id -> Some g
+               | _ -> None)
+             fn.binder_value.fun_generics.trait_refs
+         with
+        | Some g ->
+            extract_generic_args span ctx fmt TypeDeclId.Set.empty
+              ~explicit:(Some impl.explicit_info) g
+        | None -> [%internal_error] span);
+        F.pp_print_string fmt ")"
+    | None, Some (info, (field_id, _, quantified)) ->
         (* The method is abstracted by [-abstract-externals]: we use the field
            of the structure, applied to the generic arguments if it is
            quantified over them *)
@@ -3717,7 +3753,7 @@ let extract_trait_impl_method_items_aux (ctx : extraction_ctx)
           extract_generic_args span ctx fmt TypeDeclId.Set.empty
             ~explicit:(Some trans_explicit_info) fn.binder_value.fun_generics;
         F.pp_print_string fmt ")"
-    | None ->
+    | None, None ->
         let fun_name = ctx_get_local_function span method_decl_id None ctx in
         F.pp_print_string fmt fun_name;
         extract_generic_args span ctx fmt TypeDeclId.Set.empty
@@ -3865,8 +3901,17 @@ let extract_trait_impl (ctx : extraction_ctx) (fmt : F.formatter)
     ctx_add_generic_params span impl.item_meta.name Item impl.llbc_generics
       impl.generics ctx
   in
-  extract_generic_params span ctx fmt TypeDeclId.Set.empty Item impl.generics
-    (Some impl.explicit_info) type_params cg_params trait_clauses;
+  (* With [-abstract-externals], an instance which takes the structure of the
+     externals may apply its fields, which quantify over types in [Type]: its
+     type parameters are in [Type] too *)
+  let takes_ext =
+    match !abstract_externals_impls with
+    | Some info -> TraitImplId.Set.mem impl.def_id info.ext_impls
+    | None -> false
+  in
+  extract_generic_params span ctx fmt TypeDeclId.Set.empty ~in_field:takes_ext
+    Item impl.generics (Some impl.explicit_info) type_params cg_params
+    trait_clauses;
   (* With [-abstract-externals], the instance may take the structure of the
      externals *)
   (match !abstract_externals_impls with

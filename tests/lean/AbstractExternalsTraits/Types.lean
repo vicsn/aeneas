@@ -38,6 +38,19 @@ def Scheme := Unit
 structure Summary where
   v : Std.U32
 
+/-- Trait declaration: [abstract_externals_traits::Encode]
+    Source: 'tests/src/abstract-externals-traits.rs', lines 62:0-68:1
+    Visibility: public -/
+structure Encode (Self : Type _) where
+  size : Self → RustM Std.U32
+  encode : Self → RustM Std.U32
+
+/-- Trait declaration: [abstract_externals_traits::Size]
+    Source: 'tests/src/abstract-externals-traits.rs', lines 84:0-86:1
+    Visibility: public -/
+structure Size (Self : Type _) where
+  sz : Self → RustM Std.U32
+
 /-- [abstract_externals_traits::Externals]
     Source: 'tests/src/abstract-externals-traits.rs', lines 12:0-14:1
     Visibility: public -/
@@ -45,12 +58,13 @@ structure Externals where
   hash : Std.U32 → RustM Std.U32
   PartialEqSummarySummary_eq : Summary → Summary → RustM Bool
   Encode_encode : Summary → RustM Std.U32
+  Enc_enc_impl9 : forall {T : Type} (SizeInst : Size T), T → RustM Std.U32
 
-/-- Trait declaration: [abstract_externals_traits::Encode]
-    Source: 'tests/src/abstract-externals-traits.rs', lines 62:0-68:1
+/-- Trait declaration: [abstract_externals_traits::Enc]
+    Source: 'tests/src/abstract-externals-traits.rs', lines 88:0-95:1
     Visibility: public -/
-structure Encode (Self : Type _) where
-  size : Self → RustM Std.U32
-  encode : Self → RustM Std.U32
+structure Enc (Self : Type _) where
+  SizeInst : Size Self
+  enc : Self → RustM Std.U32
 
 end abstract_externals_traits

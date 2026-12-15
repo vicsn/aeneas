@@ -1,7 +1,7 @@
 //@ [!lean] skip
 //@ [lean] subdir=AbstractExternalsTraits
-//@ charon-args=--opaque=crate::hash --opaque=crate::_::eq --opaque=crate::Encode::encode
-//@ [lean] aeneas-args=-split-files -abstract-externals abstract_externals_traits::hash -abstract-externals abstract_externals_traits::_::eq -abstract-externals abstract_externals_traits::Encode::encode
+//@ charon-args=--opaque=crate::hash --opaque=crate::_::eq --opaque=crate::Encode::encode --opaque=crate::Enc::enc
+//@ [lean] aeneas-args=-split-files -abstract-externals abstract_externals_traits::hash -abstract-externals abstract_externals_traits::_::eq -abstract-externals abstract_externals_traits::Encode::encode -abstract-externals abstract_externals_traits::Enc::enc
 
 //! Abstract externals and traits: the implementations of trait methods which
 //! use externals, the abstracted implementations of trait methods and the
@@ -81,8 +81,41 @@ pub fn encode_generic<E: Encode>(e: &E) -> u32 {
     e.encode()
 }
 
+pub trait Size {
+    fn sz(&self) -> u32;
+}
+
+pub trait Enc: Size {
+    /// An abstracted default method (its body is hidden with `--opaque`),
+    /// used by a blanket implementation: its field is quantified over the
+    /// parameters of the implementation.
+    fn enc(&self) -> u32 {
+        self.sz()
+    }
+}
+
+impl<T: Size> Enc for T {}
+
+impl Size for Scheme {
+    fn sz(&self) -> u32 {
+        1
+    }
+}
+
+pub fn enc_generic<T: Size>(t: &T) -> u32 {
+    t.enc()
+}
+
+pub fn enc_scheme() -> u32 {
+    enc_generic(&Scheme)
+}
+
 pub mod claims {
     use super::*;
+
+    pub fn enc_consistent() -> bool {
+        enc_scheme() == Scheme.enc()
+    }
 
     pub fn run_deterministic(x: u32) -> bool {
         run_scheme(x) == run(&Scheme, x)

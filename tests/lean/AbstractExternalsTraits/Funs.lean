@@ -111,8 +111,54 @@ def encode_generic
   {E : Type _} (EncodeInst : Encode E) (e : E) : RustM Std.U32 := do
   EncodeInst.encode e
 
+/-- Trait implementation: [abstract_externals_traits::{impl abstract_externals_traits::Enc for T}]
+    Source: 'tests/src/abstract-externals-traits.rs', lines 97:0-97:26 -/
+@[reducible]
+impl_def Enc.Blanket {T : Type} (SizeInst1 : Size T) (ext : Externals) : Enc T
+  := {
+  SizeInst := SizeInst1
+  enc := (ext.Enc_enc_impl9 SizeInst1)
+}
+
+/-- [abstract_externals_traits::{impl abstract_externals_traits::Size for abstract_externals_traits::Scheme}::sz]:
+    Source: 'tests/src/abstract-externals-traits.rs', lines 100:4-102:5
+    Visibility: public -/
+def Scheme.Insts.Abstract_externals_traitsSize.sz
+  (self : Scheme) : RustM Std.U32 := do
+  ok 1#u32
+
+/-- Trait implementation: [abstract_externals_traits::{impl abstract_externals_traits::Size for abstract_externals_traits::Scheme}]
+    Source: 'tests/src/abstract-externals-traits.rs', lines 99:0-103:1 -/
+@[reducible]
+def Scheme.Insts.Abstract_externals_traitsSize : Size Scheme := {
+  sz := Scheme.Insts.Abstract_externals_traitsSize.sz
+}
+
+/-- [abstract_externals_traits::enc_generic]:
+    Source: 'tests/src/abstract-externals-traits.rs', lines 105:0-107:1
+    Visibility: public -/
+def enc_generic
+  {T : Type _} (SizeInst : Size T) (ext : Externals) (t : T) :
+  RustM Std.U32
+  := do
+  (ext.Enc_enc_impl9 SizeInst) t
+
+/-- [abstract_externals_traits::enc_scheme]:
+    Source: 'tests/src/abstract-externals-traits.rs', lines 109:0-111:1
+    Visibility: public -/
+def enc_scheme (ext : Externals) : RustM Std.U32 := do
+  enc_generic Scheme.Insts.Abstract_externals_traitsSize ext ()
+
+/-- [abstract_externals_traits::claims::enc_consistent]:
+    Source: 'tests/src/abstract-externals-traits.rs', lines 116:4-118:5
+    Visibility: public -/
+def claims.enc_consistent (ext : Externals) : RustM Bool := do
+  let i ← enc_scheme ext
+  let i1 ← (ext.Enc_enc_impl9 Scheme.Insts.Abstract_externals_traitsSize) ()
+  ok (i = i1)
+
 /-- [abstract_externals_traits::claims::run_deterministic]:
-    Source: 'tests/src/abstract-externals-traits.rs', lines 87:4-89:5
+    Source: 'tests/src/abstract-externals-traits.rs', lines 120:4-122:5
     Visibility: public -/
 def claims.run_deterministic (ext : Externals) (x : Std.U32) : RustM Bool := do
   let i ← run_scheme ext x
@@ -120,7 +166,7 @@ def claims.run_deterministic (ext : Externals) (x : Std.U32) : RustM Bool := do
   ok (i = i1)
 
 /-- [abstract_externals_traits::claims::same_consistent]:
-    Source: 'tests/src/abstract-externals-traits.rs', lines 91:4-93:5
+    Source: 'tests/src/abstract-externals-traits.rs', lines 124:4-126:5
     Visibility: public -/
 def claims.same_consistent
   (ext : Externals) (a : Summary) (b : Summary) : RustM Bool := do
@@ -129,7 +175,7 @@ def claims.same_consistent
   ok (b1 = b2)
 
 /-- [abstract_externals_traits::claims::encode_consistent]:
-    Source: 'tests/src/abstract-externals-traits.rs', lines 95:4-97:5
+    Source: 'tests/src/abstract-externals-traits.rs', lines 128:4-130:5
     Visibility: public -/
 def claims.encode_consistent (ext : Externals) (s : Summary) : RustM Bool := do
   let i ← encode_summary ext s

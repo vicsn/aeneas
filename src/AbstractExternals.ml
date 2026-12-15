@@ -85,7 +85,23 @@ type field_info = {
       (** [Some sg] if the field holds the function at all its instantiations:
           the type of the field is quantified over the generic parameters of
           [sg] *)
+  for_impl : TraitImplId.id option;
+      (** [Some impl] if the field holds an abstracted default method at the
+          instance of [impl], quantified over the generic parameters of the
+          implementation: the instance of [impl] uses the field, which must not
+          take the instance itself *)
 }
+
+(** The implementation whose instance a call to a default method uses, if any,
+    with the generic arguments of the instance *)
+let self_impl_of_generics (impls : TraitImplId.Set.t) (g : Pure.generic_args) :
+    (TraitImplId.id * Pure.generic_args) option =
+  List.find_map
+    (fun (tr : Pure.trait_ref) ->
+      match tr.trait_id with
+      | TraitImpl (id, g) when TraitImplId.Set.mem id impls -> Some (id, g)
+      | _ -> None)
+    g.trait_refs
 
 let struct_basename = "Externals"
 let param_basename = "ext"
@@ -585,6 +601,18 @@ let update_fun_decl (info : info) (fields : field_info list)
               when FunDeclId.Map.mem fid info.funs ->
                 [%sanity_check] span (lp = None);
                 (* Project the field *)
+                (* A call to a default method at the instance of an
+                   implementation which has its own field *)
+                let impls_with_field =
+                  TraitImplId.Set.of_list
+                    (List.filter_map
+                       (fun (f : field_info) ->
+                         if f.fid = fid then f.for_impl else None)
+                       fields)
+                in
+                let self_impl =
+                  self_impl_of_generics impls_with_field generics
+                in
                 let field_id =
                   let rec find i (fields : field_info list) =
                     match fields with
@@ -593,25 +621,31 @@ let update_fun_decl (info : info) (fields : field_info list)
                           "-abstract-externals: internal error: no field for \
                            an instantiation of an abstracted function"
                     | f :: fields ->
-                        if
+                        let ok =
                           f.fid = fid
-                          && (Option.is_some f.generic_sig
-                             || Pure.compare_generic_args f.generics generics
-                                = 0)
-                        then FieldId.of_int i
-                        else find (i + 1) fields
+                          &&
+                          match (self_impl, f.for_impl) with
+                          | Some (id, _), Some id' -> id = id'
+                          | Some _, None | None, Some _ -> false
+                          | None, None ->
+                              Option.is_some f.generic_sig
+                              || Pure.compare_generic_args f.generics generics
+                                 = 0
+                        in
+                        if ok then FieldId.of_int i else find (i + 1) fields
                   in
                   find 0 fields
                 in
                 (* The projection of a field which holds a generic function
-                   carries the generic arguments of the call, which we extract
-                   after the projection *)
+                   carries the generic arguments of the call (or of the
+                   instance, for the field of an implementation), which we
+                   extract after the projection *)
                 let generics =
-                  if
-                    Option.is_some
-                      (List.nth fields (FieldId.to_int field_id)).generic_sig
-                  then self#visit_generic_args env generics
-                  else ext_generics
+                  let fi = List.nth fields (FieldId.to_int field_id) in
+                  match (self_impl, fi.generic_sig) with
+                  | Some (_, g), Some _ -> self#visit_generic_args env g
+                  | None, Some _ -> self#visit_generic_args env generics
+                  | _, None -> ext_generics
                 in
                 let proj : Pure.qualif =
                   {
@@ -737,96 +771,185 @@ let apply (trans_ctx : trans_ctx) (info : info)
             impl.methods)
         trait_impls
   in
+  (* An abstracted default method which a generic implementation uses (e.g. the
+     default `Encode::encode` in `impl<T: Write> Encode for T`) takes the
+     instance of the implementation: a field quantified over the parameters of
+     the method would make the instance refer to itself. Such a method gets a
+     field per implementation, quantified over the parameters of the
+     implementation instead. *)
+  let impl_default_fields =
+    List.concat_map
+      (fun (impl : Pure.trait_impl) ->
+        if impl.generics = PureUtils.empty_generic_params then []
+        else
+          List.filter_map
+            (fun ((_, _, m) : _ * _ * Pure.fun_decl_ref Pure.binder) ->
+              let fid = m.binder_value.fun_id in
+              match FunDeclId.Map.find_opt fid translations with
+              | Some t
+                when FunDeclId.Map.mem fid info.funs
+                     && m.binder_generics = PureUtils.empty_generic_params
+                     && (match t.f.src with
+                        | TraitDefaultFun _ -> true
+                        | _ -> false)
+                     && Option.is_some
+                          (self_impl_of_generics
+                             (TraitImplId.Set.singleton impl.def_id)
+                             m.binder_value.fun_generics) ->
+                  let inst =
+                    PureUtils.fun_sig_substitute
+                      (PureUtils.make_subst_from_generics t.f.signature.generics
+                         m.binder_value.fun_generics)
+                      t.f.signature
+                  in
+                  let sg : Pure.fun_sig =
+                    {
+                      t.f.signature with
+                      generics = impl.generics;
+                      explicit_info = impl.explicit_info;
+                      llbc_generics = impl.llbc_generics;
+                      inputs = inst.inputs;
+                      output = inst.output;
+                    }
+                  in
+                  Some (fid, impl.def_id, sg)
+              | _ -> None)
+            impl.methods)
+      trait_impls
+  in
+  let has_impl_field fid impl_id =
+    List.exists (fun (f, i, _) -> f = fid && i = impl_id) impl_default_fields
+  in
+  let instances =
+    List.filter
+      (fun (fid, generics, _, _) ->
+        match
+          self_impl_of_generics
+            (TraitImplId.Set.of_list
+               (List.map (fun (_, i, _) -> i) impl_default_fields))
+            generics
+        with
+        | Some (impl_id, _) -> not (has_impl_field fid impl_id)
+        | None -> true)
+      instances
+  in
   (* Compute the fields *)
   let fields_of_fun ((fid, base) : FunDeclId.id * string) : field_info list =
-    match FunDeclId.Map.find_opt fid translations with
-    | None ->
-        let d = FunDeclId.Map.find fid trans_ctx.fun_ctx.fun_decls in
-        [%craise] d.item_meta.span
-          ("-abstract-externals: could not translate the signature of '"
-          ^ name_to_string trans_ctx d.item_meta.name
-          ^ "'")
-    | Some t ->
-        let sg = t.f.signature in
-        if sg.generics = PureUtils.empty_generic_params then
-          [
-            {
-              fid;
-              generics = PureUtils.empty_generic_args;
-              name = base;
-              ty = PureUtils.mk_arrows sg.inputs sg.output;
-              generic_sig = None;
-            };
-          ]
-        else if
-          List.exists
-            (fun (fid', generics, ty, _) ->
-              fid' = fid
-              && not (generic_args_are_closed generics && ty_is_closed ty))
-            instances
-        then (
-          (* One field for all the instantiations *)
-          let ty = PureUtils.mk_arrows sg.inputs sg.output in
-          if info.types <> [] && mentions_types info t.f then
-            [%craise] t.f.item_meta.span
-              ("-abstract-externals: the generic function '" ^ name_of t.f
-             ^ "' is called with generic arguments which refer to the \
-                parameters of the caller, and its signature mentions an \
-                abstracted type, which is not supported for now");
-          [
-            {
-              fid;
-              generics = PureUtils.empty_generic_args;
-              name = base;
-              ty;
-              generic_sig = Some sg;
-            };
-          ])
-        else
-          (* One field per instantiation *)
-          let insts =
-            List.filter_map
-              (fun (fid', generics, ty, (user : Pure.fun_decl)) ->
-                if fid' <> fid then None
-                else (
-                  [%sanity_check] user.item_meta.span
-                    (generic_args_are_closed generics && ty_is_closed ty);
-                  Some (generics, ty)))
+    let impl_fields =
+      List.filter_map
+        (fun (fid', impl_id, (sg : Pure.fun_sig)) ->
+          if fid' <> fid then None
+          else
+            Some
+              {
+                fid;
+                generics = PureUtils.empty_generic_args;
+                name = base ^ "_impl" ^ TraitImplId.to_string impl_id;
+                ty = PureUtils.mk_arrows sg.inputs sg.output;
+                generic_sig = Some sg;
+                for_impl = Some impl_id;
+              })
+        impl_default_fields
+    in
+    impl_fields
+    @
+    if
+      impl_fields <> []
+      && not (List.exists (fun (fid', _, _, _) -> fid' = fid) instances)
+    then []
+    else
+      match FunDeclId.Map.find_opt fid translations with
+      | None ->
+          let d = FunDeclId.Map.find fid trans_ctx.fun_ctx.fun_decls in
+          [%craise] d.item_meta.span
+            ("-abstract-externals: could not translate the signature of '"
+            ^ name_to_string trans_ctx d.item_meta.name
+            ^ "'")
+      | Some t ->
+          let sg = t.f.signature in
+          if sg.generics = PureUtils.empty_generic_params then
+            [
+              {
+                fid;
+                generics = PureUtils.empty_generic_args;
+                name = base;
+                ty = PureUtils.mk_arrows sg.inputs sg.output;
+                generic_sig = None;
+                for_impl = None;
+              };
+            ]
+          else if
+            List.exists
+              (fun (fid', generics, ty, _) ->
+                fid' = fid
+                && not (generic_args_are_closed generics && ty_is_closed ty))
               instances
-          in
-          let insts =
-            List.sort_uniq
-              (fun (g0, _) (g1, _) -> Pure.compare_generic_args g0 g1)
-              insts
-          in
-          (* Sanity check: the calls with the same generic arguments have the
+          then (
+            (* One field for all the instantiations *)
+            let ty = PureUtils.mk_arrows sg.inputs sg.output in
+            if info.types <> [] && mentions_types info t.f then
+              [%craise] t.f.item_meta.span
+                ("-abstract-externals: the generic function '" ^ name_of t.f
+               ^ "' is called with generic arguments which refer to the \
+                  parameters of the caller, and its signature mentions an \
+                  abstracted type, which is not supported for now");
+            [
+              {
+                fid;
+                generics = PureUtils.empty_generic_args;
+                name = base;
+                ty;
+                generic_sig = Some sg;
+                for_impl = None;
+              };
+            ])
+          else
+            (* One field per instantiation *)
+            let insts =
+              List.filter_map
+                (fun (fid', generics, ty, (user : Pure.fun_decl)) ->
+                  if fid' <> fid then None
+                  else (
+                    [%sanity_check] user.item_meta.span
+                      (generic_args_are_closed generics && ty_is_closed ty);
+                    Some (generics, ty)))
+                instances
+            in
+            let insts =
+              List.sort_uniq
+                (fun (g0, _) (g1, _) -> Pure.compare_generic_args g0 g1)
+                insts
+            in
+            (* Sanity check: the calls with the same generic arguments have the
              same type *)
-          List.iter
-            (fun (fid', generics, ty, (user : Pure.fun_decl)) ->
-              if fid' = fid then
-                let ty' =
-                  snd
-                    (List.find
-                       (fun (g, _) -> Pure.compare_generic_args g generics = 0)
-                       insts)
+            List.iter
+              (fun (fid', generics, ty, (user : Pure.fun_decl)) ->
+                if fid' = fid then
+                  let ty' =
+                    snd
+                      (List.find
+                         (fun (g, _) ->
+                           Pure.compare_generic_args g generics = 0)
+                         insts)
+                  in
+                  if Pure.compare_ty ty ty' <> 0 then
+                    [%craise] user.item_meta.span
+                      ("-abstract-externals: two calls to '" ^ name_of t.f
+                     ^ "' with the same generic arguments have different types"
+                      ))
+              instances;
+            if insts = [] then
+              [%warn_opt_span] (Some t.f.item_meta.span)
+                ("-abstract-externals: the generic function '" ^ name_of t.f
+               ^ "' is never called: the structure has no field for it");
+            let single = List.length insts = 1 in
+            List.mapi
+              (fun i (generics, ty) ->
+                let name =
+                  if single then base else base ^ "_" ^ string_of_int i
                 in
-                if Pure.compare_ty ty ty' <> 0 then
-                  [%craise] user.item_meta.span
-                    ("-abstract-externals: two calls to '" ^ name_of t.f
-                   ^ "' with the same generic arguments have different types"))
-            instances;
-          if insts = [] then
-            [%warn_opt_span] (Some t.f.item_meta.span)
-              ("-abstract-externals: the generic function '" ^ name_of t.f
-             ^ "' is never called: the structure has no field for it");
-          let single = List.length insts = 1 in
-          List.mapi
-            (fun i (generics, ty) ->
-              let name =
-                if single then base else base ^ "_" ^ string_of_int i
-              in
-              { fid; generics; name; ty; generic_sig = None })
-            insts
+                { fid; generics; name; ty; generic_sig = None; for_impl = None })
+              insts
   in
   let fields =
     List.concat_map fields_of_fun (FunDeclId.Map.bindings info.funs)
@@ -1042,13 +1165,21 @@ let apply (trans_ctx : trans_ctx) (info : info)
         ext_fields =
           List.filter_map
             (fun (i, (f : field_info)) ->
-              if FunDeclId.Set.mem f.fid impl_referenced then
+              if FunDeclId.Set.mem f.fid impl_referenced && f.for_impl = None
+              then
                 let sg = (FunDeclId.Map.find f.fid translations).f.signature in
                 let generics =
                   if Option.is_some f.generic_sig then None else Some f.generics
                 in
                 Some (f.fid, generics, FieldId.of_int i, sg.explicit_info)
               else None)
+            (List.mapi (fun i f -> (i, f)) fields);
+        ext_impl_fields =
+          List.filter_map
+            (fun (i, (f : field_info)) ->
+              Option.map
+                (fun impl_id -> (f.fid, impl_id, FieldId.of_int i))
+                f.for_impl)
             (List.mapi (fun i f -> (i, f)) fields);
       };
   (* Update the definitions *)
