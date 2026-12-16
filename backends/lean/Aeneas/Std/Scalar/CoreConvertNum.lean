@@ -819,6 +819,13 @@ def core.convert.num.ptr_try_from_impls.TryFromU32Usize.try_from (i : Usize) :
   Result (core.result.Result U32 core.num.error.TryFromIntError) :=
   core.num.tryFromUScalar .U32 i
 
+/-- Model of `impl TryFrom<u64> for usize` (`core/src/convert/num.rs`): `Ok` if the value fits in
+`usize`. -/
+@[expose, rust_fun "core::convert::num::ptr_try_from_impls::{core::convert::TryFrom<usize, u64, core::num::error::TryFromIntError>}::try_from"]
+def core.convert.num.ptr_try_from_impls.TryFromUsizeU64.try_from (i : U64) :
+  Result (core.result.Result Usize core.num.error.TryFromIntError) :=
+  core.num.tryFromUScalar .Usize i
+
 -- TODO: define for all scalar pairs
 @[step]
 theorem core.convert.num.ptr_try_from_impls.TryFromU32Usize.try_from.step_spec

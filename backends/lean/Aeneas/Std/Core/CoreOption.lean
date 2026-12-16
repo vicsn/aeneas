@@ -264,4 +264,26 @@ example : (do
     Result (Option Nat)) =
     .ok (some 2) := by simp
 
+/-- Model of `Option::unwrap_unchecked` (`core/src/option.rs`): the value of `Some`. On `None` it
+is undefined behavior, so the model fails. -/
+@[expose, rust_fun "core::option::{core::option::Option<@T>}::unwrap_unchecked"]
+def core.option.Option.unwrap_unchecked {T : Type _} : Option T → Result T
+  | some x => ok x
+  | none => fail .panic
+
+/-- Model of `Option::ok_or_else` (`core/src/option.rs`): `Ok` of the value of `Some`; on `None`,
+`Err` of what `err` returns. `err` is not called on `Some`. -/
+@[expose, rust_fun "core::option::{core::option::Option<@T>}::ok_or_else"]
+def core.option.Option.ok_or_else {T E F : Type _} (inst : core.ops.function.FnOnce F Unit E)
+    (o : Option T) (err : F) : Result (core.result.Result T E) :=
+  match o with
+  | some x => ok (.Ok x)
+  | none => do
+    let e ← inst.call_once err ()
+    ok (.Err e)
+
+/-- Model of `impl<T> Default for Option<T>` (`core/src/option.rs`): `None`. -/
+@[expose, rust_fun "core::option::{core::default::Default<core::option::Option<@T>>}::default"]
+def core.option.Option.default (T : Type _) : Result (Option T) := ok none
+
 end Aeneas.Std

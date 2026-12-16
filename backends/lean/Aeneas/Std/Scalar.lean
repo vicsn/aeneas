@@ -11,6 +11,7 @@ public import Aeneas.Std.Scalar.Display
 public import Aeneas.Std.Scalar.DivCeil
 public import Aeneas.Std.Scalar.EqOrd
 public import Aeneas.Std.Scalar.Fmt
+public import Aeneas.Std.Scalar.FnItems
 public import Aeneas.Std.Scalar.LeadingZeros
 public import Aeneas.Std.Scalar.Misc
 public import Aeneas.Std.Scalar.Notations

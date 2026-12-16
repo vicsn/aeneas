@@ -364,12 +364,24 @@ def core.slice.Slice.get
   (s : Slice T) (i : I) : Result (Option Output) :=
   inst.get i s
 
-@[rust_fun "core::slice::{[@T]}::get_unchecked"]
-opaque core.slice.Slice.get_unchecked
+/-- Model of `<[T]>::get_unchecked` (`core/src/slice/mod.rs`): what indexing with `i` returns. Where
+`get_unchecked` is undefined behavior (an index or a range out of bounds) indexing panics, so the
+model fails there. -/
+@[expose, rust_fun "core::slice::{[@T]}::get_unchecked"]
+def core.slice.Slice.get_unchecked
   {T : Type _} {I : Type _} {Output : Type _}
   (SliceIndexInst : core.slice.index.SliceIndex I (Slice T) Output)
-  (s : Slice T) (i : I) : Result Output
-  -- TODO: we need to model the heap to call `SliceIndexInst.get_unchecked`
+  (s : Slice T) (i : I) : Result Output :=
+  SliceIndexInst.index i s
+
+/-- Model of `<[T]>::get_unchecked_mut` (`core/src/slice/mod.rs`): `index_mut`, which fails where
+`get_unchecked_mut` is undefined behavior. -/
+@[expose, rust_fun "core::slice::{[@T]}::get_unchecked_mut"]
+def core.slice.Slice.get_unchecked_mut
+  {T : Type _} {I : Type _} {Output : Type _}
+  (SliceIndexInst : core.slice.index.SliceIndex I (Slice T) Output)
+  (s : Slice T) (i : I) : Result (Output × (Output → Slice T)) :=
+  SliceIndexInst.index_mut i s
 
 @[expose, rust_fun "core::slice::{[@T]}::get_mut"]
 def core.slice.Slice.get_mut
