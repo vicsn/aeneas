@@ -632,11 +632,12 @@ def core.slice.index.SliceIndexUsizeSlice (T : Type _) :
 }
 
 @[step]
-axiom core.slice.Slice.get_unchecked_SliceIndexUsizeSlice_spec {T s i} [Inhabited T]
+theorem core.slice.Slice.get_unchecked_SliceIndexUsizeSlice_spec {T s i} [Inhabited T]
   (h : i.val < s.length) :
   core.slice.Slice.get_unchecked  (core.slice.index.SliceIndexUsizeSlice T) s i
-  ⦃ x => x = s[i] ⦄
-  -- TODO: awaiting a full definition for `core.slice.Slice.get_unchecked`
+  ⦃ x => x = s[i] ⦄ := by
+  simp only [core.slice.Slice.get_unchecked, core.slice.index.Usize.index]
+  exact Slice.index_usize_spec s i h
 
 @[expose, rust_fun "core::slice::{[@T]}::copy_from_slice"]
 def core.slice.Slice.copy_from_slice {T : Type _} (_ : core.marker.Copy T)

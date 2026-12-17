@@ -846,6 +846,25 @@ theorem core.convert.num.ptr_try_from_impls.TryFromU32Usize.try_from.step_spec
     exact hcast
   · refine ⟨fun habsurd => by scalar_tac, fun _ => trivial⟩
 
+@[step]
+theorem core.convert.num.ptr_try_from_impls.TryFromUsizeU64.try_from.step_spec
+    (i : U64) :
+    core.convert.num.ptr_try_from_impls.TryFromUsizeU64.try_from i
+    ⦃ (r : core.result.Result Usize core.num.error.TryFromIntError) =>
+      (i.val ≤ Usize.max →
+         ∃ x : Usize, r = .Ok x ∧ x.val = i.val) ∧
+      (Usize.max < i.val → r = .Err ()) ⦄ := by
+  unfold core.convert.num.ptr_try_from_impls.TryFromUsizeU64.try_from
+    core.num.tryFromUScalar
+  split <;> rename_i hb <;> simp only [WP.spec_ok]
+  · refine ⟨fun _ => ⟨_, rfl, ?_⟩, fun habsurd => by scalar_tac⟩
+    have hcast :=
+      (UScalar.cast_inBounds_spec (src_ty := .U64) (tgt_ty := .Usize) i
+        (by scalar_tac))
+    simp only [lift, WP.spec_ok] at hcast
+    exact hcast
+  · refine ⟨fun habsurd => by scalar_tac, fun _ => trivial⟩
+
 end Std
 
 end Aeneas
