@@ -217,6 +217,46 @@ theorem map_forall₂ {I : Type u} {T : Type v} {B : Type w} {F : Type x}
       · simp [core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator.next, hn, hxy]
       · exact ih hl'
 
+/-- An iterator yields the same items from two states on which `next` returns the same. -/
+theorem of_next_eq {I : Type u} {T : Type v} {inst : Iterator I T} {a b : I} {l : List T}
+    (hn : inst.next a = inst.next b) (h : Yields inst b l) : Yields inst a l := by
+  cases h with
+  | nil _ b' hb => exact Yields.nil a b' (hn.trans hb)
+  | cons _ b' x l hb hl => exact Yields.cons a b' x l (hn.trans hb) hl
+
+/-- `Filter` of an iterator which yields `l`, with a predicate which returns `g x` and keeps its
+    state, yields the items of `l` on which `g` holds. -/
+theorem filter {I : Type u} {T : Type v} {P : Type w}
+    {inst : Iterator I T} {pInst : core.ops.function.FnMut P T Bool} {it : I} {l : List T}
+    (h : Yields inst it l) (st : P) (g : T → Bool)
+    (hg : ∀ x ∈ l, pInst.call_mut st x = ok (g x, st)) :
+    Yields (core.iter.adapters.filter.Filter.Insts.CoreIterTraitsIteratorIterator inst pInst)
+      ⟨it, st⟩ (l.filter g) := by
+  induction h with
+  | nil it it' hn =>
+    apply Yields.nil _ ⟨it', st⟩
+    simp only [core.iter.adapters.filter.Filter.Insts.CoreIterTraitsIteratorIterator.next]
+    rw [core.iter.adapters.filter.Filter.Insts.CoreIterTraitsIteratorIterator.next_loop]
+    simp [hn]
+  | cons it it' x l hn _ ih =>
+    have ih := ih (fun y hy => hg y (by simp [hy]))
+    have hx := hg x (by simp)
+    -- The `next` of the adapter from `it` is the `next` from `it'` when `x` is skipped.
+    have hstep : (core.iter.adapters.filter.Filter.Insts.CoreIterTraitsIteratorIterator inst
+        pInst).next ⟨it, st⟩ =
+        if g x then ok (some x, ⟨it', st⟩)
+        else (core.iter.adapters.filter.Filter.Insts.CoreIterTraitsIteratorIterator inst
+          pInst).next ⟨it', st⟩ := by
+      simp only [core.iter.adapters.filter.Filter.Insts.CoreIterTraitsIteratorIterator.next]
+      rw [core.iter.adapters.filter.Filter.Insts.CoreIterTraitsIteratorIterator.next_loop]
+      cases hgx : g x <;>
+        simp [hn, hx, hgx]
+    cases hgx : g x
+    · simp only [List.filter_cons, hgx, Bool.false_eq_true, ↓reduceIte]
+      exact of_next_eq (hstep.trans (by rw [hgx]; rfl)) ih
+    · simp only [List.filter_cons, hgx, ↓reduceIte]
+      exact Yields.cons _ ⟨it', st⟩ x _ (hstep.trans (by rw [hgx]; rfl)) ih
+
 theorem usize_sub_one {n : Usize} (h : n.val ≠ 0) :
     ∃ n', n - 1#usize = ok n' ∧ n'.val = n.val - 1 := by
   have := UScalar.sub_equiv n 1#usize

@@ -94,6 +94,27 @@ theorem core.result.Result.map_err_err
     let mapped ← fnOnce.call_once f error
     ok (core.result.Result.Err mapped : core.result.Result T F)) := rfl
 
+/-- Model of `Result::unwrap_or_else` (`core/src/result.rs`): the payload of `Ok`, or what `op`
+returns on the error of `Err`. `op` is not called on `Ok`. -/
+@[expose, rust_fun "core::result::{core::result::Result<@T, @E>}::unwrap_or_else"]
+def core.result.Result.unwrap_or_else {T E F : Type _} (inst : core.ops.function.FnOnce F E T)
+    (x : core.result.Result T E) (op : F) : Std.Result T :=
+  match x with
+  | .Ok value => ok value
+  | .Err error => inst.call_once op error
+
+@[simp]
+theorem core.result.Result.unwrap_or_else_ok {T E F : Type _}
+    (inst : core.ops.function.FnOnce F E T) (value : T) (op : F) :
+  core.result.Result.unwrap_or_else inst (.Ok value : core.result.Result T E) op = ok value :=
+  rfl
+
+@[simp]
+theorem core.result.Result.unwrap_or_else_err {T E F : Type _}
+    (inst : core.ops.function.FnOnce F E T) (error : E) (op : F) :
+  core.result.Result.unwrap_or_else inst (.Err error : core.result.Result T E) op =
+    inst.call_once op error := rfl
+
 /-- Pure model of `Result::unwrap_or`: the payload of `Ok`, or `default` on
     `Err`. -/
 @[expose, step_pure_def, rust_fun "core::result::{core::result::Result<@T, @E>}::unwrap_or" -canFail]

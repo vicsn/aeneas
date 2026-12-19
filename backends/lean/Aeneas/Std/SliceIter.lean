@@ -127,6 +127,58 @@ impl_def core.iter.traits.iterator.IteratorSliceIter (T : Type _) :
     (core.iter.traits.iterator.IteratorSliceIter T)
 }
 
+/-- The loop of `Iterator::any` on a slice iterator: the predicate on each remaining element in
+    order, until it holds or the slice ends. The predicate's new state is kept after each call. -/
+def core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.any_loop
+    {T : Type _} {F : Type _} (FnMutInst : core.ops.function.FnMut F T Bool)
+    (it : core.slice.iter.Iter T) (f : F) : Result (Bool × (core.slice.iter.Iter T)) := do
+  let (o, it) ← core.slice.iter.IteratorSliceIter.next it
+  match o with
+  | none => ok (false, it)
+  | some x => do
+    let (b, f) ← FnMutInst.call_mut f x
+    if b then ok (true, it)
+    else core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.any_loop FnMutInst it f
+partial_fixpoint
+
+/-- Model of `Iterator::any` on a slice iterator
+    (<https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.any>): `true` if the predicate
+    holds of a remaining element; the iterator stops after the first such element. -/
+@[rust_fun
+  "core::slice::iter::{core::iter::traits::iterator::Iterator<core::slice::iter::Iter<'a, @T>, &'a @T>}::any"]
+def core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.any
+    {T : Type _} {F : Type _} (FnMutInst : core.ops.function.FnMut F T Bool)
+    (it : core.slice.iter.Iter T) (f : F) : Result (Bool × (core.slice.iter.Iter T)) :=
+  core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.any_loop FnMutInst it f
+
+/-- `Iterator::any` on a slice iterator with a predicate `p` that keeps its state `f` is
+    `List.any` on the remaining elements. -/
+theorem core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.any_pure
+    {T : Type _} {F : Type _} (FnMutInst : core.ops.function.FnMut F T Bool) (p : T → Bool)
+    (it : core.slice.iter.Iter T) (f : F) (h : ∀ x, FnMutInst.call_mut f x = ok (p x, f)) :
+    ∃ it', core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.any FnMutInst it f =
+      ok ((it.slice.val.drop it.i).any p, it') := by
+  unfold core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.any
+  generalize hn : it.slice.val.length - it.i = n
+  induction n generalizing it with
+  | zero =>
+    rw [core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.any_loop]
+    have hle : ¬ it.i < it.slice.val.length := by omega
+    have hd : it.slice.val.drop it.i = [] := List.drop_of_length_le (by omega)
+    simp [core.slice.iter.IteratorSliceIter.next, hle, hd]
+  | succ n ih =>
+    rw [core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.any_loop]
+    have hlt : it.i < it.slice.val.length := by omega
+    have hd : it.slice.val.drop it.i = it.slice.val[it.i] :: it.slice.val.drop (it.i + 1) :=
+      List.drop_eq_getElem_cons hlt
+    obtain ⟨it', h'⟩ := ih { it with i := it.i + 1 } (by simp only; omega)
+    have hlt' : it.i < it.slice.len.val := by rw [Slice.len_val]; exact hlt
+    simp only [core.slice.iter.IteratorSliceIter.next]
+    split
+    · simp only [bind_ok, h, hd, List.any_cons]
+      cases hp : p (it.slice[it.i]) <;> simp_all
+    · contradiction
+
 -- ============================================================================
 -- IntoIterator for shared array references: &[T; N] → Iter<T>
 -- ============================================================================

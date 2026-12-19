@@ -21,6 +21,26 @@ theorem core.option.Option.expect.spec {T : Type _} (x : Option T) (msg: Str) (h
   expect x msg ⦃ v => x = some v ⦄ := by
   simp only [expect, Result.ofOption]; grind
 
+/-- Model of `Option::as_ref` (<https://doc.rust-lang.org/std/option/enum.Option.html#method.as_ref>):
+    references are erased, so it is the option itself. -/
+@[expose, rust_fun "core::option::{core::option::Option<@T>}::as_ref"]
+def core.option.Option.as_ref {T : Type _} (x : Option T) : Result (Option T) := ok x
+
+@[simp]
+theorem core.option.Option.as_ref_eq {T : Type _} (x : Option T) :
+  core.option.Option.as_ref x = ok x := rfl
+
+/-- Model of `Option<&T>::copied`
+    (<https://doc.rust-lang.org/std/option/enum.Option.html#method.copied>): references are
+    erased, so it is the option itself. -/
+@[expose, rust_fun "core::option::{core::option::Option<&'0 @T>}::copied"]
+def core.option.OptionShared0T.copied {T : Type _} (_ : core.marker.Copy T) (x : Option T) :
+    Result (Option T) := ok x
+
+@[simp]
+theorem core.option.OptionShared0T.copied_eq {T : Type _} (copyInst : core.marker.Copy T)
+    (x : Option T) : core.option.OptionShared0T.copied copyInst x = ok x := rfl
+
 @[expose, rust_fun "core::option::{core::option::Option<@T>}::ok_or"]
 def core.option.Option.ok_or {T E : Type _} (x : Option T) (e : E) :
   Result (core.result.Result T E) :=
@@ -281,6 +301,16 @@ def core.option.Option.ok_or_else {T E F : Type _} (inst : core.ops.function.FnO
   | none => do
     let e ← inst.call_once err ()
     ok (.Err e)
+
+/-- Model of `impl<T: PartialEq> PartialEq for Option<T>`'s `eq` (`core/src/option.rs`): two `None`s
+are equal, two `Some`s compare their values, and a `None` differs from a `Some`. -/
+@[expose, rust_fun
+  "core::option::{core::cmp::PartialEq<core::option::Option<@T>, core::option::Option<@T>>}::eq"]
+def core.option.Option.Insts.CoreCmpPartialEqOption.eq {T : Type _}
+    (cmpPartialEqInst : core.cmp.PartialEq T T) : Option T → Option T → Result Bool
+  | none, none => ok true
+  | some a, some b => cmpPartialEqInst.eq a b
+  | _, _ => ok false
 
 /-- Model of `impl<T> Default for Option<T>` (`core/src/option.rs`): `None`. -/
 @[expose, rust_fun "core::option::{core::default::Default<core::option::Option<@T>>}::default"]

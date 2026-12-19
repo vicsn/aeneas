@@ -1095,6 +1095,96 @@ theorem core.iter.adapters.map.Map.Insts.CoreIterTraitsIteratorIterator.next.spe
     exact ⟨some x, it, ho, b, f, hbf, rfl⟩
 
 -- ============================================================================
+-- `Iterator::filter`
+-- ============================================================================
+
+/-- Model of `iter::Filter<I, P>` (<https://doc.rust-lang.org/std/iter/struct.Filter.html>): the
+    inner iterator and the predicate. -/
+@[rust_type "core::iter::adapters::filter::Filter"]
+structure core.iter.adapters.filter.Filter (I : Type u) (P : Type v) where
+  iter : I
+  predicate : P
+
+/-- Model of `Iterator::filter` (<https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.filter>):
+    the `Filter` adapter of the iterator and the predicate. -/
+@[trait_default, rust_fun "core::iter::traits::iterator::Iterator::filter"]
+def core.iter.traits.iterator.Iterator.filter.default
+  {Self P Item : Type _}
+  (_IteratorInst : core.iter.traits.iterator.Iterator Self Item)
+  (_PredInst : core.ops.function.FnMut P Item Bool) :
+  Self → P → Result (core.iter.adapters.filter.Filter Self P) :=
+  fun self predicate => ok ⟨self, predicate⟩
+
+@[simp]
+theorem core.iter.traits.iterator.Iterator.filter.default_eq
+    {Self P Item : Type _}
+    (IteratorInst : core.iter.traits.iterator.Iterator Self Item)
+    (PredInst : core.ops.function.FnMut P Item Bool) (self : Self) (predicate : P) :
+    core.iter.traits.iterator.Iterator.filter.default IteratorInst PredInst self predicate =
+      ok ⟨self, predicate⟩ :=
+  rfl
+
+@[step]
+theorem core.iter.traits.iterator.Iterator.filter.default.spec
+    {Self P Item : Type _}
+    (IteratorInst : core.iter.traits.iterator.Iterator Self Item)
+    (PredInst : core.ops.function.FnMut P Item Bool) (self : Self) (predicate : P) :
+    core.iter.traits.iterator.Iterator.filter.default IteratorInst PredInst self predicate
+    ⦃ f => f.iter = self ∧ f.predicate = predicate ⦄ := by
+  simp [WP.spec_ok]
+
+/-- The loop of `Iterator::next` on `Filter<I, P>`: as in Rust (`self.iter.find(&mut
+    self.predicate)`), the `next` of the inner iterator until it returns `None` or an item on
+    which the predicate holds. The predicate's new state is kept after each call. -/
+def core.iter.adapters.filter.Filter.Insts.CoreIterTraitsIteratorIterator.next_loop
+  {I P Item : Type _}
+  (IterInst : core.iter.traits.iterator.Iterator I Item)
+  (PredInst : core.ops.function.FnMut P Item Bool)
+  (iter : I) (predicate : P) : Result ((Option Item) × I × P) := do
+  let (o, it) ← IterInst.next iter
+  match o with
+  | none => ok (none, it, predicate)
+  | some x => do
+    let (b, p) ← PredInst.call_mut predicate x
+    if b then ok (some x, it, p)
+    else
+      core.iter.adapters.filter.Filter.Insts.CoreIterTraitsIteratorIterator.next_loop IterInst
+        PredInst it p
+partial_fixpoint
+
+/-- Model of `Iterator::next` on `Filter<I, P>`
+    (<https://doc.rust-lang.org/std/iter/struct.Filter.html>). -/
+@[rust_fun
+  "core::iter::adapters::filter::{core::iter::traits::iterator::Iterator<core::iter::adapters::filter::Filter<@I, @P>, @Clause0_Item>}::next"]
+def core.iter.adapters.filter.Filter.Insts.CoreIterTraitsIteratorIterator.next
+  {I P Item : Type _}
+  (IterInst : core.iter.traits.iterator.Iterator I Item)
+  (PredInst : core.ops.function.FnMut P Item Bool)
+  (self : core.iter.adapters.filter.Filter I P) :
+  Result ((Option Item) × core.iter.adapters.filter.Filter I P) := do
+  let (o, it, p) ←
+    core.iter.adapters.filter.Filter.Insts.CoreIterTraitsIteratorIterator.next_loop IterInst
+      PredInst self.iter self.predicate
+  ok (o, ⟨it, p⟩)
+
+@[reducible, rust_trait_impl
+  "core::iter::traits::iterator::Iterator<core::iter::adapters::filter::Filter<@I, @P>, @Clause0_Item>"]
+impl_def core.iter.adapters.filter.Filter.Insts.CoreIterTraitsIteratorIterator
+    {I P Item : Type _}
+    (IterInst : core.iter.traits.iterator.Iterator I Item)
+    (PredInst : core.ops.function.FnMut P Item Bool) :
+    core.iter.traits.iterator.Iterator (core.iter.adapters.filter.Filter I P) Item := {
+  next := core.iter.adapters.filter.Filter.Insts.CoreIterTraitsIteratorIterator.next IterInst
+    PredInst
+  step_by := core.iter.traits.iterator.Iterator.step_by.trait_default
+    (core.iter.adapters.filter.Filter.Insts.CoreIterTraitsIteratorIterator IterInst PredInst)
+  enumerate := core.iter.traits.iterator.Iterator.enumerate.trait_default
+    (core.iter.adapters.filter.Filter.Insts.CoreIterTraitsIteratorIterator IterInst PredInst)
+  take := core.iter.traits.iterator.Iterator.take.trait_default
+    (core.iter.adapters.filter.Filter.Insts.CoreIterTraitsIteratorIterator IterInst PredInst)
+}
+
+-- ============================================================================
 -- `iter::empty`
 -- ============================================================================
 

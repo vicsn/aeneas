@@ -510,4 +510,45 @@ theorem Slice.Insts.CoreConvertAsRefSlice.as_ref.spec {T : Type _} (s : Slice T)
     Slice.Insts.CoreConvertAsRefSlice.as_ref s ⦃ s' => s' = s ⦄ := by
   simp [WP.spec_ok]
 
+/-- Model of `slice::split_first_chunk`
+    (<https://doc.rust-lang.org/std/primitive.slice.html#method.split_first_chunk>):
+    the first `N` elements as an array and the rest of the slice, or `None` if the slice is
+    shorter than `N`. -/
+@[expose, rust_fun "core::slice::{[@T]}::split_first_chunk"]
+def core.slice.Slice.split_first_chunk {T : Type _} (N : Usize) (s : Slice T) :
+    Result (Option (Array T N × Slice T)) :=
+  if h : N.val ≤ s.val.length then
+    ok (some (Array.make N (s.val.take N.val) (by simp only [List.length_take]; omega),
+      Slice.from (s.val.drop N.val) (by
+        have := s.property; simp only [List.length_drop]; omega)))
+  else ok none
+
+/-- `core::slice::{[@T]}::split_first_chunk`: the slice is the chunk followed by the rest, and
+    there is a chunk exactly when the slice has at least `N` elements. -/
+@[step]
+theorem core.slice.Slice.split_first_chunk.spec {T : Type _} (N : Usize) (s : Slice T) :
+    core.slice.Slice.split_first_chunk N s ⦃ r => (r.isSome ↔ N.val ≤ s.val.length) ∧
+      ∀ c tl, r = some (c, tl) → s.val = c.val ++ tl.val ⦄ := by
+  unfold split_first_chunk
+  split <;> simp_all [Array.make_val, Slice.from_val]
+
+/-- Model of `slice::first_chunk`
+    (<https://doc.rust-lang.org/std/primitive.slice.html#method.first_chunk>): the first `N`
+    elements as an array, or `None` if the slice is shorter than `N`. -/
+@[expose, rust_fun "core::slice::{[@T]}::first_chunk"]
+def core.slice.Slice.first_chunk {T : Type _} (N : Usize) (s : Slice T) :
+    Result (Option (Array T N)) :=
+  if h : N.val ≤ s.val.length then
+    ok (some (Array.make N (s.val.take N.val) (by simp only [List.length_take]; omega)))
+  else ok none
+
+/-- `core::slice::{[@T]}::first_chunk`: there is a chunk exactly when the slice has at least `N`
+    elements, and it is the slice's first `N`. -/
+@[step]
+theorem core.slice.Slice.first_chunk.spec {T : Type _} (N : Usize) (s : Slice T) :
+    core.slice.Slice.first_chunk N s ⦃ r => (r.isSome ↔ N.val ≤ s.val.length) ∧
+      ∀ c, r = some c → c.val = s.val.take N.val ⦄ := by
+  unfold first_chunk
+  split <;> simp_all [Array.make_val]
+
 end Aeneas.Std
