@@ -525,6 +525,77 @@ def core.slice.index.SliceIndexRangeToUsizeSlice (T : Type _) :
   index_mut := core.slice.index.SliceIndexRangeToUsizeSlice.index_mut
 }
 
+/-! ## `SliceIndex<RangeToInclusive<usize>, [T]>`
+
+Rust indexes with `..=end` as with `..end + 1`, after a panic when `end` is `usize::MAX`
+(<https://doc.rust-lang.org/src/core/slice/index.rs.html>). A slice is shorter than `usize::MAX`, so
+both cases reduce to `end < s.length`. -/
+
+@[expose, rust_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeToInclusive<usize>, [@T], [@T]>}::get"]
+def core.slice.index.SliceIndexRangeToInclusiveUsizeSlice.get
+  {T : Type _} (r : core.ops.range.RangeToInclusive Usize) (s : Slice T) :
+  Result (Option (Slice T)) :=
+  if r.end < s.length then
+    ok (some (.from (s.val.slice 0 (r.end.val + 1)) (by scalar_tac)))
+  else ok none
+
+@[expose, rust_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeToInclusive<usize>, [@T], [@T]>}::get_mut"]
+def core.slice.index.SliceIndexRangeToInclusiveUsizeSlice.get_mut
+  {T : Type _} (r : core.ops.range.RangeToInclusive Usize) (s : Slice T) :
+  Result ((Option (Slice T)) × (Option (Slice T) → Slice T)) :=
+  if r.end < s.length then
+    ok (some (.from (s.val.slice 0 (r.end.val + 1)) (by scalar_tac)),
+        fun s' =>
+        match s' with
+        | none => s
+        | some s' =>
+          if s'.length = r.end.val + 1 then
+            .from (List.setSlice! s.val 0 s'.val) (by simp)
+          else s)
+  else ok (none, fun _ => s)
+
+@[expose, rust_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeToInclusive<usize>, [@T], [@T]>}::get_unchecked"]
+def core.slice.index.SliceIndexRangeToInclusiveUsizeSlice.get_unchecked
+  {T : Type _} (_ : core.ops.range.RangeToInclusive Usize) (_ : ConstRawPtr (Slice T)) :
+  Result (ConstRawPtr (Slice T)) :=
+  -- TODO: update once we make the model of computation more stateful (for now we just fail)
+  fail .undef
+
+@[expose, rust_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeToInclusive<usize>, [@T], [@T]>}::get_unchecked_mut"]
+def core.slice.index.SliceIndexRangeToInclusiveUsizeSlice.get_unchecked_mut
+  {T : Type _} (_ : core.ops.range.RangeToInclusive Usize) (_ : MutRawPtr (Slice T)) :
+  Result (MutRawPtr (Slice T)) :=
+  -- TODO: update once we make the model of computation more stateful (for now we just fail)
+  fail .undef
+
+@[expose, rust_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeToInclusive<usize>, [@T], [@T]>}::index"]
+def core.slice.index.SliceIndexRangeToInclusiveUsizeSlice.index
+  {T : Type _} (r : core.ops.range.RangeToInclusive Usize) (s : Slice T) : Result (Slice T) :=
+  if r.end < s.length then
+    ok (.from (s.val.slice 0 (r.end.val + 1)) (by scalar_tac))
+  else fail .panic
+
+@[expose, rust_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeToInclusive<usize>, [@T], [@T]>}::index_mut"]
+def core.slice.index.SliceIndexRangeToInclusiveUsizeSlice.index_mut
+  {T : Type _} (r : core.ops.range.RangeToInclusive Usize) (s : Slice T) :
+  Result ((Slice T) × (Slice T → Slice T)) :=
+  if r.end < s.length then
+    ok (.from (s.val.slice 0 (r.end.val + 1)) (by scalar_tac),
+        -- As for `RangeTo`, `setSlice!` writes back a subslice of any length.
+        fun s' => .from (List.setSlice! s.val 0 s'.val) (by simp))
+  else fail .panic
+
+@[expose, reducible, rust_trait_impl "core::slice::index::SliceIndex<core::ops::range::RangeToInclusive<usize>, [@T], [@T]>"]
+def core.slice.index.SliceIndexRangeToInclusiveUsizeSlice (T : Type _) :
+  core.slice.index.SliceIndex (core.ops.range.RangeToInclusive Usize) (Slice T) (Slice T) := {
+  get := core.slice.index.SliceIndexRangeToInclusiveUsizeSlice.get
+  get_mut := core.slice.index.SliceIndexRangeToInclusiveUsizeSlice.get_mut
+  get_unchecked := core.slice.index.SliceIndexRangeToInclusiveUsizeSlice.get_unchecked
+  get_unchecked_mut := core.slice.index.SliceIndexRangeToInclusiveUsizeSlice.get_unchecked_mut
+  index := core.slice.index.SliceIndexRangeToInclusiveUsizeSlice.index
+  index_mut := core.slice.index.SliceIndexRangeToInclusiveUsizeSlice.index_mut
+}
+
 /-! ## `SliceIndex<RangeFull, [T]>`
 
 Indexing a slice with `RangeFull` yields the whole slice. -/
@@ -1107,6 +1178,46 @@ theorem core.slice.index.SliceIndexRangeToUsizeSlice.index.step_spec
     ⦃ s1 =>
       s1.val = s.val.slice 0 r.end ∧
       s1.length = r.end ⦄ := by
+  simp only [index]
+  split
+  · simp only [spec_ok, Slice.length]
+    simp; scalar_tac
+  · scalar_tac
+
+-- RangeToInclusive step specs
+
+@[simp, step_simps]
+theorem Slice.index_mut_SliceIndexRangeToInclusiveUsizeSliceInst (s : Slice α)
+    (r : core.ops.range.RangeToInclusive Usize) :
+  core.slice.index.Slice.index_mut (core.slice.index.SliceIndexRangeToInclusiveUsizeSlice α) s r =
+  core.slice.index.SliceIndexRangeToInclusiveUsizeSlice.index_mut r s := by rfl
+
+@[simp, step_simps]
+theorem Slice.index_SliceIndexRangeToInclusiveUsizeSliceInst (s : Slice α)
+    (r : core.ops.range.RangeToInclusive Usize) :
+  core.slice.index.Slice.index (core.slice.index.SliceIndexRangeToInclusiveUsizeSlice α) s r =
+  core.slice.index.SliceIndexRangeToInclusiveUsizeSlice.index r s := by rfl
+
+@[step]
+theorem core.slice.index.SliceIndexRangeToInclusiveUsizeSlice.index_mut.step_spec
+    (r : core.ops.range.RangeToInclusive Usize) (s : Slice α) (h : r.end < s.length) :
+  core.slice.index.SliceIndexRangeToInclusiveUsizeSlice.index_mut r s
+    ⦃ (s1 : Slice α) (back : Slice α → Slice α) =>
+      s1.val = s.val.slice 0 (r.end.val + 1) ∧
+      s1.length = r.end.val + 1 ∧
+      ∀ s', (back s').val = s.val.setSlice! 0 s'.val ⦄ := by
+  simp only [index_mut]
+  split
+  · grind [Std.WP.uncurry']
+  · scalar_tac
+
+@[step]
+theorem core.slice.index.SliceIndexRangeToInclusiveUsizeSlice.index.step_spec
+    (r : core.ops.range.RangeToInclusive Usize) (s : Slice α) (h : r.end < s.length) :
+  core.slice.index.SliceIndexRangeToInclusiveUsizeSlice.index r s
+    ⦃ s1 =>
+      s1.val = s.val.slice 0 (r.end.val + 1) ∧
+      s1.length = r.end.val + 1 ⦄ := by
   simp only [index]
   split
   · simp only [spec_ok, Slice.length]

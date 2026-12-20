@@ -34,6 +34,17 @@ impl_def core.iter.traits.iterator.IteratorVecIntoIter (T : Type _) :
     (core.iter.traits.iterator.IteratorVecIntoIter T)
 }
 
+/-- Model of the `fold` of `vec::IntoIter`, which overrides the default method: the closure gets
+    the same items in the same order, so the model is the default fold over `next`. -/
+@[expose, rust_fun
+  "alloc::vec::into_iter::{core::iter::traits::iterator::Iterator<alloc::vec::into_iter::IntoIter<@T, @A>, @T>}::fold"
+  (keepParams := [true, false, true, true])]
+def alloc.vec.into_iter.IteratorIntoIter.fold {T B F : Type _}
+    (FnMutInst : core.ops.function.FnMut F (B × T) B)
+    (it : alloc.vec.into_iter.IntoIter T) (init : B) (f : F) : Result B :=
+  core.iter.traits.iterator.Iterator.fold_loop (core.iter.traits.iterator.IteratorVecIntoIter T)
+    FnMutInst it init f
+
 @[expose, rust_fun
   "alloc::vec::{core::iter::traits::collect::IntoIterator<alloc::vec::Vec<@T>, @T, alloc::vec::into_iter::IntoIter<@T, @A>>}::into_iter"
   (keepParams := [true, false])]

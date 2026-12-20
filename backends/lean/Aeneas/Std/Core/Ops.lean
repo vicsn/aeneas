@@ -32,6 +32,34 @@ structure core.ops.deref.DerefMut (Self Target : Type _) where
 structure core.ops.bit.BitAnd (Self : Type _) (Rhs : Type _) (Self_Output : Type _) where
   bitand : Self → Rhs → Result Self_Output
 
+/-- `core::ops::bit::ShrAssign` (<https://doc.rust-lang.org/std/ops/trait.ShrAssign.html>): the
+    method returns the new value of `*self`. -/
+@[rust_trait "core::ops::bit::ShrAssign"]
+structure core.ops.bit.ShrAssign (Self : Type _) (Rhs : Type _) where
+  shr_assign : Self → Rhs → Result Self
+
+/-- `core::ops::bit::ShlAssign` (<https://doc.rust-lang.org/std/ops/trait.ShlAssign.html>): the
+    method returns the new value of `*self`. -/
+@[rust_trait "core::ops::bit::ShlAssign"]
+structure core.ops.bit.ShlAssign (Self : Type _) (Rhs : Type _) where
+  shl_assign : Self → Rhs → Result Self
+
+/-- `core::ops::bit::Shl` (<https://doc.rust-lang.org/std/ops/trait.Shl.html>). -/
+@[rust_trait "core::ops::bit::Shl"]
+structure core.ops.bit.Shl (Self : Type _) (Rhs : Type _) (Self_Output : Type _) where
+  shl : Self → Rhs → Result Self_Output
+
+/-- `core::ops::bit::Shr` (<https://doc.rust-lang.org/std/ops/trait.Shr.html>). -/
+@[rust_trait "core::ops::bit::Shr"]
+structure core.ops.bit.Shr (Self : Type _) (Rhs : Type _) (Self_Output : Type _) where
+  shr : Self → Rhs → Result Self_Output
+
+/-- `core::ops::bit::BitOrAssign` (<https://doc.rust-lang.org/std/ops/trait.BitOrAssign.html>): the
+    method returns the new value of `*self`. -/
+@[rust_trait "core::ops::bit::BitOrAssign"]
+structure core.ops.bit.BitOrAssign (Self : Type _) (Rhs : Type _) where
+  bitor_assign : Self → Rhs → Result Self
+
 @[rust_trait "core::ops::drop::Drop"]
 structure core.ops.drop.Drop (Self : Type _) where
   drop : Self → Result Self

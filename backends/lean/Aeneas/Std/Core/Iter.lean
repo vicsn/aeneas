@@ -1284,6 +1284,25 @@ def core.iter.traits.iterator.Iterator.fold_loop {Self Item B F : Type _}
     core.iter.traits.iterator.Iterator.fold_loop IteratorInst FnMutInst self acc f
 partial_fixpoint
 
+/-- Model of `Iterator::fold` (<https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.fold>):
+    the default method, which calls the closure on the accumulator and each item that `next`
+    returns. Aeneas calls it for every iterator whose `fold` it reaches through a trait bound:
+    the iterators which override `fold` call the closure on the same items in the same order. -/
+@[trait_default, rust_fun "core::iter::traits::iterator::Iterator::fold"]
+def core.iter.traits.iterator.Iterator.fold.default {Self B F Item : Type _}
+    (IteratorInst : core.iter.traits.iterator.Iterator Self Item)
+    (FnMutInst : core.ops.function.FnMut F (B × Item) B) :
+    Self → B → F → Result B :=
+  fun self init f => core.iter.traits.iterator.Iterator.fold_loop IteratorInst FnMutInst self init f
+
+@[simp]
+theorem core.iter.traits.iterator.Iterator.fold.default_eq {Self B F Item : Type _}
+    (IteratorInst : core.iter.traits.iterator.Iterator Self Item)
+    (FnMutInst : core.ops.function.FnMut F (B × Item) B) (self : Self) (init : B) (f : F) :
+    core.iter.traits.iterator.Iterator.fold.default IteratorInst FnMutInst self init f =
+      core.iter.traits.iterator.Iterator.fold_loop IteratorInst FnMutInst self init f :=
+  rfl
+
 /-- Model of `Iterator::reduce` (<https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.reduce>):
     as in Rust (`let first = self.next()?; Some(self.fold(first, f))`), `None` for an empty
     iterator, and otherwise the fold of the other items with the first as initial value. The model

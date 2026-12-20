@@ -85,6 +85,15 @@ theorem fold_loop {I : Type u} {T : Type v} {B : Type w} {F : Type x}
     rw [Iterator.fold_loop]
     simp [hn, hg acc x (by simp), ih (fun a y hy => hg a y (by simp [hy]))]
 
+/-- `fold` on an iterator which yields `l`, with a closure which returns `g acc x` and keeps its
+    state: `l.foldl g init`. -/
+theorem fold {I : Type u} {T : Type v} {B : Type w} {F : Type x}
+    {inst : Iterator I T} {fInst : core.ops.function.FnMut F (B × T) B} {it : I} {l : List T}
+    (h : Yields inst it l) (st : F) (g : B → T → B)
+    (hg : ∀ acc, ∀ x ∈ l, fInst.call_mut st (acc, x) = ok (g acc x, st)) (init : B) :
+    Iterator.fold.default inst fInst it init st = ok (l.foldl g init) := by
+  simp [h.fold_loop st g hg init]
+
 /-- `reduce` on an iterator which yields `l`, with a closure which returns `g acc x` and keeps its
     state: `None` if `l` is empty, and the fold of the tail of `l` from its head otherwise. -/
 theorem reduce {I : Type u} {T : Type v} {F : Type w}

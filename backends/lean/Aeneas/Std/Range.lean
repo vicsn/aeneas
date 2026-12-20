@@ -24,6 +24,13 @@ structure core.ops.range.RangeTo (Idx : Type u) where
   mk ::
   «end»: Idx
 
+/-- `core::ops::range::RangeToInclusive` (`..=end`,
+    <https://doc.rust-lang.org/std/ops/struct.RangeToInclusive.html>). -/
+@[rust_type "core::ops::range::RangeToInclusive"]
+structure core.ops.range.RangeToInclusive (Idx : Type u) where
+  mk ::
+  «end»: Idx
+
 /-- `core::ops::range::RangeFull`
 
     The Rust struct is a unit struct: it carries no bounds, so indexing a slice

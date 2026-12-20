@@ -127,6 +127,17 @@ impl_def core.iter.traits.iterator.IteratorSliceIter (T : Type _) :
     (core.iter.traits.iterator.IteratorSliceIter T)
 }
 
+/-- Model of the `fold` of `core::slice::Iter`, which overrides the default method to fold
+    with a counted loop: the closure gets the same items in the same order, so the model is
+    the default fold over `next`. -/
+@[rust_fun
+  "core::slice::iter::{core::iter::traits::iterator::Iterator<core::slice::iter::Iter<'a, @T>, &'a @T>}::fold"]
+def core.slice.iter.IteratorSliceIter.fold {T B F : Type _}
+    (FnMutInst : core.ops.function.FnMut F (B × T) B)
+    (it : core.slice.iter.Iter T) (init : B) (f : F) : Result B :=
+  core.iter.traits.iterator.Iterator.fold_loop (core.iter.traits.iterator.IteratorSliceIter T)
+    FnMutInst it init f
+
 -- ============================================================================
 -- IntoIterator for shared array references: &[T; N] → Iter<T>
 -- ============================================================================
