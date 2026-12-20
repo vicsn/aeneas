@@ -52,20 +52,22 @@ let lean_builtin_types = [
   mk_type "core::num::niche_types::NonZeroU64Inner" "core.num.niche_types.NonZeroU64Inner";
   (* file: "Aeneas/Std/Core/NonZero.lean", line: 33 *)
   mk_type "core::num::nonzero::NonZero" "core.num.nonzero.NonZero";
-  (* file: "Aeneas/Std/Core/Ops.lean", line: 78 *)
+  (* file: "Aeneas/Std/Core/Ops.lean", line: 106 *)
   mk_type "core::ops::control_flow::ControlFlow" "core.ops.control_flow.ControlFlow" ~kind:(KEnum [("Continue", Some "Continue"); ("Break", Some "Break")]);
-  (* file: "Aeneas/Std/Range.lean", line: 47 *)
+  (* file: "Aeneas/Std/Range.lean", line: 54 *)
   mk_type "core::ops::range::Bound" "core.ops.range.Bound" ~kind:(KEnum [("Included", Some "Included"); ("Excluded", Some "Excluded"); ("Unbounded", Some "Unbounded")]);
   (* file: "Aeneas/Std/Range.lean", line: 16 *)
   mk_type "core::ops::range::Range" "core.ops.range.Range" ~kind:(KStruct [("start", Some "start"); ("end", Some "end")]);
   (* file: "Aeneas/Std/Core/Core.lean", line: 105 *)
   mk_type "core::ops::range::RangeFrom" "core.ops.range.RangeFrom" ~kind:(KStruct [("start", Some "start")]);
-  (* file: "Aeneas/Std/Range.lean", line: 31 *)
+  (* file: "Aeneas/Std/Range.lean", line: 38 *)
   mk_type "core::ops::range::RangeFull" "core.ops.range.RangeFull";
-  (* file: "Aeneas/Std/Range.lean", line: 39 *)
+  (* file: "Aeneas/Std/Range.lean", line: 46 *)
   mk_type "core::ops::range::RangeInclusive" "core.ops.range.RangeInclusive" ~kind:(KStruct [("start", Some "start"); ("end", Some "end"); ("exhausted", Some "exhausted")]);
   (* file: "Aeneas/Std/Range.lean", line: 22 *)
   mk_type "core::ops::range::RangeTo" "core.ops.range.RangeTo" ~kind:(KStruct [("end", Some "end")]);
+  (* file: "Aeneas/Std/Range.lean", line: 29 *)
+  mk_type "core::ops::range::RangeToInclusive" "core.ops.range.RangeToInclusive" ~kind:(KStruct [("end", Some "end")]);
   (* file: "Aeneas/Std/Core/Core.lean", line: 14 *)
   mk_type "core::option::Option" "Option" ~prefix_variant_names:false ~kind:(KEnum [("None", Some "none"); ("Some", Some "some")]);
   (* file: "Aeneas/Std/Core/Panic.lean", line: 9 *)
@@ -82,7 +84,7 @@ let lean_builtin_types = [
   mk_type "core::ptr::alignment::AlignmentEnum" "core.ptr.alignment.AlignmentEnum" ~kind:(KEnum [("_Align1Shl0", Some "_Align1Shl0"); ("_Align1Shl1", Some "_Align1Shl1"); ("_Align1Shl2", Some "_Align1Shl2"); ("_Align1Shl3", Some "_Align1Shl3"); ("_Align1Shl4", Some "_Align1Shl4"); ("_Align1Shl5", Some "_Align1Shl5"); ("_Align1Shl6", Some "_Align1Shl6"); ("_Align1Shl7", Some "_Align1Shl7"); ("_Align1Shl8", Some "_Align1Shl8"); ("_Align1Shl9", Some "_Align1Shl9"); ("_Align1Shl10", Some "_Align1Shl10"); ("_Align1Shl11", Some "_Align1Shl11"); ("_Align1Shl12", Some "_Align1Shl12"); ("_Align1Shl13", Some "_Align1Shl13"); ("_Align1Shl14", Some "_Align1Shl14"); ("_Align1Shl15", Some "_Align1Shl15"); ("_Align1Shl16", Some "_Align1Shl16"); ("_Align1Shl17", Some "_Align1Shl17"); ("_Align1Shl18", Some "_Align1Shl18"); ("_Align1Shl19", Some "_Align1Shl19"); ("_Align1Shl20", Some "_Align1Shl20"); ("_Align1Shl21", Some "_Align1Shl21"); ("_Align1Shl22", Some "_Align1Shl22"); ("_Align1Shl23", Some "_Align1Shl23"); ("_Align1Shl24", Some "_Align1Shl24"); ("_Align1Shl25", Some "_Align1Shl25"); ("_Align1Shl26", Some "_Align1Shl26"); ("_Align1Shl27", Some "_Align1Shl27"); ("_Align1Shl28", Some "_Align1Shl28"); ("_Align1Shl29", Some "_Align1Shl29"); ("_Align1Shl30", Some "_Align1Shl30"); ("_Align1Shl31", Some "_Align1Shl31"); ("_Align1Shl32", Some "_Align1Shl32"); ("_Align1Shl33", Some "_Align1Shl33"); ("_Align1Shl34", Some "_Align1Shl34"); ("_Align1Shl35", Some "_Align1Shl35"); ("_Align1Shl36", Some "_Align1Shl36"); ("_Align1Shl37", Some "_Align1Shl37"); ("_Align1Shl38", Some "_Align1Shl38"); ("_Align1Shl39", Some "_Align1Shl39"); ("_Align1Shl40", Some "_Align1Shl40"); ("_Align1Shl41", Some "_Align1Shl41"); ("_Align1Shl42", Some "_Align1Shl42"); ("_Align1Shl43", Some "_Align1Shl43"); ("_Align1Shl44", Some "_Align1Shl44"); ("_Align1Shl45", Some "_Align1Shl45"); ("_Align1Shl46", Some "_Align1Shl46"); ("_Align1Shl47", Some "_Align1Shl47"); ("_Align1Shl48", Some "_Align1Shl48"); ("_Align1Shl49", Some "_Align1Shl49"); ("_Align1Shl50", Some "_Align1Shl50"); ("_Align1Shl51", Some "_Align1Shl51"); ("_Align1Shl52", Some "_Align1Shl52"); ("_Align1Shl53", Some "_Align1Shl53"); ("_Align1Shl54", Some "_Align1Shl54"); ("_Align1Shl55", Some "_Align1Shl55"); ("_Align1Shl56", Some "_Align1Shl56"); ("_Align1Shl57", Some "_Align1Shl57"); ("_Align1Shl58", Some "_Align1Shl58"); ("_Align1Shl59", Some "_Align1Shl59"); ("_Align1Shl60", Some "_Align1Shl60"); ("_Align1Shl61", Some "_Align1Shl61"); ("_Align1Shl62", Some "_Align1Shl62"); ("_Align1Shl63", Some "_Align1Shl63")]);
   (* file: "Aeneas/Std/Core/Result.lean", line: 7 *)
   mk_type "core::result::Result" "core.result.Result" ~kind:(KEnum [("Ok", Some "Ok"); ("Err", Some "Err")]);
-  (* file: "Aeneas/Std/SliceIter.lean", line: 186 *)
+  (* file: "Aeneas/Std/SliceIter.lean", line: 197 *)
   mk_type "core::slice::iter::ChunksExact" "core.slice.iter.ChunksExact";
   (* file: "Aeneas/Std/SliceIter.lean", line: 23 *)
   mk_type "core::slice::iter::Iter" "core.slice.iter.Iter" ~kind:(KStruct [("slice", Some "slice"); ("i", Some "i")]);
@@ -126,7 +128,9 @@ let lean_builtin_funs = [
   mk_fun "alloc::sync::{core::ops::deref::Deref<alloc::sync::Arc<@T>, @T>}::deref" "alloc.sync.Arc.deref";
   (* file: "Aeneas/Std/Alloc/Vec.lean", line: 387 *)
   mk_fun "alloc::vec::from_elem" "alloc.vec.from_elem";
-  (* file: "Aeneas/Std/Alloc/Vec/IntoIter.lean", line: 85 *)
+  (* file: "Aeneas/Std/Alloc/Vec/IntoIter.lean", line: 39 *)
+  mk_fun "alloc::vec::into_iter::{core::iter::traits::iterator::Iterator<alloc::vec::into_iter::IntoIter<@T, @A>, @T>}::fold" "alloc.vec.into_iter.IteratorIntoIter.fold" ~keep_params:(Some [true; false; true; true]);
+  (* file: "Aeneas/Std/Alloc/Vec/IntoIter.lean", line: 96 *)
   mk_fun "alloc::vec::into_iter::{core::iter::traits::iterator::Iterator<alloc::vec::into_iter::IntoIter<@T, @A>, @T>}::map" "alloc.vec.into_iter.IntoIter.Insts.CoreIterTraitsIteratorIterator.map";
   (* file: "Aeneas/Std/Alloc/Vec/IntoIter.lean", line: 14 *)
   mk_fun "alloc::vec::into_iter::{core::iter::traits::iterator::Iterator<alloc::vec::into_iter::IntoIter<@T, @A>, @T>}::next" "alloc.vec.into_iter.IteratorIntoIter.next" ~keep_params:(Some [true; false]);
@@ -164,11 +168,11 @@ let lean_builtin_funs = [
   mk_fun "alloc::vec::{core::default::Default<alloc::vec::Vec<@T>>}::default" "alloc.vec.DefaultVec.default";
   (* file: "Aeneas/Std/Alloc/Vec.lean", line: 707 *)
   mk_fun "alloc::vec::{core::fmt::Debug<alloc::vec::Vec<@T>>}::fmt" "alloc.vec.DebugVec.fmt" ~keep_params:(Some [true; false]);
-  (* file: "Aeneas/Std/Alloc/Vec/IntoIter.lean", line: 111 *)
+  (* file: "Aeneas/Std/Alloc/Vec/IntoIter.lean", line: 122 *)
   mk_fun "alloc::vec::{core::iter::traits::collect::Extend<alloc::vec::Vec<@T>, @T>}::extend" "alloc.vec.Vec.Insts.CoreIterTraitsCollectExtend.extend" ~keep_params:(Some [true; false; true; true]);
-  (* file: "Aeneas/Std/Alloc/Vec/IntoIter.lean", line: 64 *)
+  (* file: "Aeneas/Std/Alloc/Vec/IntoIter.lean", line: 75 *)
   mk_fun "alloc::vec::{core::iter::traits::collect::FromIterator<alloc::vec::Vec<@T>, @T>}::from_iter" "alloc.vec.FromIteratorVec.from_iter";
-  (* file: "Aeneas/Std/Alloc/Vec/IntoIter.lean", line: 37 *)
+  (* file: "Aeneas/Std/Alloc/Vec/IntoIter.lean", line: 48 *)
   mk_fun "alloc::vec::{core::iter::traits::collect::IntoIterator<alloc::vec::Vec<@T>, @T, alloc::vec::into_iter::IntoIter<@T, @A>>}::into_iter" "alloc.vec.IntoIteratorVec.into_iter" ~keep_params:(Some [true; false]);
   (* file: "Aeneas/Std/Alloc/Vec.lean", line: 418 *)
   mk_fun "alloc::vec::{core::ops::deref::Deref<alloc::vec::Vec<@T>, [@T]>}::deref" "alloc.vec.Vec.deref" ~keep_params:(Some [true; false]) ~can_fail:false ~lift:false;
@@ -218,9 +222,9 @@ let lean_builtin_funs = [
   mk_fun "core::array::{core::fmt::Debug<[@T; @N]>}::fmt" "core.array.DebugArray.fmt";
   (* file: "Aeneas/Std/Array/ArraySlice.lean", line: 282 *)
   mk_fun "core::array::{core::fmt::Debug<core::array::TryFromSliceError>}::fmt" "core.array.DebugTryFromSliceError.fmt";
-  (* file: "Aeneas/Std/SliceIter.lean", line: 137 *)
+  (* file: "Aeneas/Std/SliceIter.lean", line: 148 *)
   mk_fun "core::array::{core::iter::traits::collect::IntoIterator<&'a [@T; @N], &'a @T, core::slice::iter::Iter<'a, @T>>}::into_iter" "SharedArray.Insts.CoreIterTraitsCollectIntoIteratorSharedIter.into_iter";
-  (* file: "Aeneas/Std/SliceIter.lean", line: 158 *)
+  (* file: "Aeneas/Std/SliceIter.lean", line: 169 *)
   mk_fun "core::array::{core::iter::traits::collect::IntoIterator<&'a mut [@T; @N], &'a mut @T, core::slice::iter::IterMut<'a, @T>>}::into_iter" "MutAArray.Insts.CoreIterTraitsCollectIntoIteratorMutATIterMut.into_iter";
   (* file: "Aeneas/Std/Array/ArraySlice.lean", line: 97 *)
   mk_fun "core::array::{core::ops::index::Index<[@T; @N], @I, @O>}::index" "core.array.Array.index";
@@ -544,9 +548,11 @@ let lean_builtin_funs = [
   mk_fun "core::iter::traits::iterator::Iterator::copied" "core.iter.traits.iterator.Iterator.copied.default";
   (* file: "Aeneas/Std/Core/Iter.lean", line: 115 *)
   mk_fun "core::iter::traits::iterator::Iterator::enumerate" "core.iter.traits.iterator.Iterator.enumerate.trait_default";
+  (* file: "Aeneas/Std/Core/Iter.lean", line: 1291 *)
+  mk_fun "core::iter::traits::iterator::Iterator::fold" "core.iter.traits.iterator.Iterator.fold.default";
   (* file: "Aeneas/Std/Core/Iter.lean", line: 1008 *)
   mk_fun "core::iter::traits::iterator::Iterator::map" "core.iter.traits.iterator.Iterator.map.default";
-  (* file: "Aeneas/Std/Core/Iter.lean", line: 1292 *)
+  (* file: "Aeneas/Std/Core/Iter.lean", line: 1311 *)
   mk_fun "core::iter::traits::iterator::Iterator::reduce" "core.iter.traits.iterator.Iterator.reduce.default";
   (* file: "Aeneas/Std/Core/Iter.lean", line: 732 *)
   mk_fun "core::iter::traits::iterator::Iterator::rev" "core.iter.traits.iterator.Iterator.rev.trait_default";
@@ -560,6 +566,8 @@ let lean_builtin_funs = [
   mk_fun "core::iter::traits::iterator::Iterator::zip" "core.iter.traits.iterator.Iterator.zip.trait_default";
   (* file: "Aeneas/Std/Core/Core.lean", line: 56 *)
   mk_fun "core::mem::replace" "core.mem.replace" ~can_fail:false ~lift:false;
+  (* file: "Aeneas/Std/Scalar/SizeOf.lean", line: 55 *)
+  mk_fun "core::mem::size_of" "core.mem.size_of";
   (* file: "Aeneas/Std/Core/Core.lean", line: 60 *)
   mk_fun "core::mem::swap" "core.mem.swap" ~can_fail:false ~lift:false;
   (* file: "Aeneas/Std/Core/Default.lean", line: 21 *)
@@ -702,11 +710,131 @@ let lean_builtin_funs = [
   mk_fun "core::ops::arith::{core::ops::arith::Add<&'0 u8, u8, u8>}::add" "SharedU8.Insts.CoreOpsArithAddU8U8.add";
   (* file: "Aeneas/Std/Scalar/Ops/Add.lean", line: 178 *)
   mk_fun "core::ops::arith::{core::ops::arith::Add<&'0 usize, usize, usize>}::add" "SharedUsize.Insts.CoreOpsArithAddUsizeUsize.add";
-  (* file: "Aeneas/Std/Core/Ops.lean", line: 39 *)
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 701 *)
+  mk_fun "core::ops::bit::{core::ops::bit::BitOrAssign<i128, i128>}::bitor_assign" "core.ops.bit.BitOrAssignI128.bitor_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 593 *)
+  mk_fun "core::ops::bit::{core::ops::bit::BitOrAssign<i16, i16>}::bitor_assign" "core.ops.bit.BitOrAssignI16.bitor_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 629 *)
+  mk_fun "core::ops::bit::{core::ops::bit::BitOrAssign<i32, i32>}::bitor_assign" "core.ops.bit.BitOrAssignI32.bitor_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 665 *)
+  mk_fun "core::ops::bit::{core::ops::bit::BitOrAssign<i64, i64>}::bitor_assign" "core.ops.bit.BitOrAssignI64.bitor_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 557 *)
+  mk_fun "core::ops::bit::{core::ops::bit::BitOrAssign<i8, i8>}::bitor_assign" "core.ops.bit.BitOrAssignI8.bitor_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 737 *)
+  mk_fun "core::ops::bit::{core::ops::bit::BitOrAssign<isize, isize>}::bitor_assign" "core.ops.bit.BitOrAssignIsize.bitor_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 485 *)
+  mk_fun "core::ops::bit::{core::ops::bit::BitOrAssign<u128, u128>}::bitor_assign" "core.ops.bit.BitOrAssignU128.bitor_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 377 *)
+  mk_fun "core::ops::bit::{core::ops::bit::BitOrAssign<u16, u16>}::bitor_assign" "core.ops.bit.BitOrAssignU16.bitor_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 413 *)
+  mk_fun "core::ops::bit::{core::ops::bit::BitOrAssign<u32, u32>}::bitor_assign" "core.ops.bit.BitOrAssignU32.bitor_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 449 *)
+  mk_fun "core::ops::bit::{core::ops::bit::BitOrAssign<u64, u64>}::bitor_assign" "core.ops.bit.BitOrAssignU64.bitor_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 341 *)
+  mk_fun "core::ops::bit::{core::ops::bit::BitOrAssign<u8, u8>}::bitor_assign" "core.ops.bit.BitOrAssignU8.bitor_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 521 *)
+  mk_fun "core::ops::bit::{core::ops::bit::BitOrAssign<usize, usize>}::bitor_assign" "core.ops.bit.BitOrAssignUsize.bitor_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 677 *)
+  mk_fun "core::ops::bit::{core::ops::bit::Shl<i128, usize, i128>}::shl" "core.ops.bit.ShlI128Usize.shl";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 569 *)
+  mk_fun "core::ops::bit::{core::ops::bit::Shl<i16, usize, i16>}::shl" "core.ops.bit.ShlI16Usize.shl";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 605 *)
+  mk_fun "core::ops::bit::{core::ops::bit::Shl<i32, usize, i32>}::shl" "core.ops.bit.ShlI32Usize.shl";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 641 *)
+  mk_fun "core::ops::bit::{core::ops::bit::Shl<i64, usize, i64>}::shl" "core.ops.bit.ShlI64Usize.shl";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 533 *)
+  mk_fun "core::ops::bit::{core::ops::bit::Shl<i8, usize, i8>}::shl" "core.ops.bit.ShlI8Usize.shl";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 713 *)
+  mk_fun "core::ops::bit::{core::ops::bit::Shl<isize, usize, isize>}::shl" "core.ops.bit.ShlIsizeUsize.shl";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 461 *)
+  mk_fun "core::ops::bit::{core::ops::bit::Shl<u128, usize, u128>}::shl" "core.ops.bit.ShlU128Usize.shl";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 353 *)
+  mk_fun "core::ops::bit::{core::ops::bit::Shl<u16, usize, u16>}::shl" "core.ops.bit.ShlU16Usize.shl";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 389 *)
+  mk_fun "core::ops::bit::{core::ops::bit::Shl<u32, usize, u32>}::shl" "core.ops.bit.ShlU32Usize.shl";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 425 *)
+  mk_fun "core::ops::bit::{core::ops::bit::Shl<u64, usize, u64>}::shl" "core.ops.bit.ShlU64Usize.shl";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 317 *)
+  mk_fun "core::ops::bit::{core::ops::bit::Shl<u8, usize, u8>}::shl" "core.ops.bit.ShlU8Usize.shl";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 497 *)
+  mk_fun "core::ops::bit::{core::ops::bit::Shl<usize, usize, usize>}::shl" "core.ops.bit.ShlUsizeUsize.shl";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 273 *)
+  mk_fun "core::ops::bit::{core::ops::bit::ShlAssign<i128, usize>}::shl_assign" "core.ops.bit.ShlAssignI128Usize.shl_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 201 *)
+  mk_fun "core::ops::bit::{core::ops::bit::ShlAssign<i16, usize>}::shl_assign" "core.ops.bit.ShlAssignI16Usize.shl_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 225 *)
+  mk_fun "core::ops::bit::{core::ops::bit::ShlAssign<i32, usize>}::shl_assign" "core.ops.bit.ShlAssignI32Usize.shl_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 249 *)
+  mk_fun "core::ops::bit::{core::ops::bit::ShlAssign<i64, usize>}::shl_assign" "core.ops.bit.ShlAssignI64Usize.shl_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 177 *)
+  mk_fun "core::ops::bit::{core::ops::bit::ShlAssign<i8, usize>}::shl_assign" "core.ops.bit.ShlAssignI8Usize.shl_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 297 *)
+  mk_fun "core::ops::bit::{core::ops::bit::ShlAssign<isize, usize>}::shl_assign" "core.ops.bit.ShlAssignIsizeUsize.shl_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 129 *)
+  mk_fun "core::ops::bit::{core::ops::bit::ShlAssign<u128, usize>}::shl_assign" "core.ops.bit.ShlAssignU128Usize.shl_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 57 *)
+  mk_fun "core::ops::bit::{core::ops::bit::ShlAssign<u16, usize>}::shl_assign" "core.ops.bit.ShlAssignU16Usize.shl_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 81 *)
+  mk_fun "core::ops::bit::{core::ops::bit::ShlAssign<u32, usize>}::shl_assign" "core.ops.bit.ShlAssignU32Usize.shl_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 105 *)
+  mk_fun "core::ops::bit::{core::ops::bit::ShlAssign<u64, usize>}::shl_assign" "core.ops.bit.ShlAssignU64Usize.shl_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 33 *)
+  mk_fun "core::ops::bit::{core::ops::bit::ShlAssign<u8, usize>}::shl_assign" "core.ops.bit.ShlAssignU8Usize.shl_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 153 *)
+  mk_fun "core::ops::bit::{core::ops::bit::ShlAssign<usize, usize>}::shl_assign" "core.ops.bit.ShlAssignUsizeUsize.shl_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 689 *)
+  mk_fun "core::ops::bit::{core::ops::bit::Shr<i128, usize, i128>}::shr" "core.ops.bit.ShrI128Usize.shr";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 581 *)
+  mk_fun "core::ops::bit::{core::ops::bit::Shr<i16, usize, i16>}::shr" "core.ops.bit.ShrI16Usize.shr";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 617 *)
+  mk_fun "core::ops::bit::{core::ops::bit::Shr<i32, usize, i32>}::shr" "core.ops.bit.ShrI32Usize.shr";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 653 *)
+  mk_fun "core::ops::bit::{core::ops::bit::Shr<i64, usize, i64>}::shr" "core.ops.bit.ShrI64Usize.shr";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 545 *)
+  mk_fun "core::ops::bit::{core::ops::bit::Shr<i8, usize, i8>}::shr" "core.ops.bit.ShrI8Usize.shr";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 725 *)
+  mk_fun "core::ops::bit::{core::ops::bit::Shr<isize, usize, isize>}::shr" "core.ops.bit.ShrIsizeUsize.shr";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 473 *)
+  mk_fun "core::ops::bit::{core::ops::bit::Shr<u128, usize, u128>}::shr" "core.ops.bit.ShrU128Usize.shr";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 365 *)
+  mk_fun "core::ops::bit::{core::ops::bit::Shr<u16, usize, u16>}::shr" "core.ops.bit.ShrU16Usize.shr";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 401 *)
+  mk_fun "core::ops::bit::{core::ops::bit::Shr<u32, usize, u32>}::shr" "core.ops.bit.ShrU32Usize.shr";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 437 *)
+  mk_fun "core::ops::bit::{core::ops::bit::Shr<u64, usize, u64>}::shr" "core.ops.bit.ShrU64Usize.shr";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 329 *)
+  mk_fun "core::ops::bit::{core::ops::bit::Shr<u8, usize, u8>}::shr" "core.ops.bit.ShrU8Usize.shr";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 509 *)
+  mk_fun "core::ops::bit::{core::ops::bit::Shr<usize, usize, usize>}::shr" "core.ops.bit.ShrUsizeUsize.shr";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 261 *)
+  mk_fun "core::ops::bit::{core::ops::bit::ShrAssign<i128, usize>}::shr_assign" "core.ops.bit.ShrAssignI128Usize.shr_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 189 *)
+  mk_fun "core::ops::bit::{core::ops::bit::ShrAssign<i16, usize>}::shr_assign" "core.ops.bit.ShrAssignI16Usize.shr_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 213 *)
+  mk_fun "core::ops::bit::{core::ops::bit::ShrAssign<i32, usize>}::shr_assign" "core.ops.bit.ShrAssignI32Usize.shr_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 237 *)
+  mk_fun "core::ops::bit::{core::ops::bit::ShrAssign<i64, usize>}::shr_assign" "core.ops.bit.ShrAssignI64Usize.shr_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 165 *)
+  mk_fun "core::ops::bit::{core::ops::bit::ShrAssign<i8, usize>}::shr_assign" "core.ops.bit.ShrAssignI8Usize.shr_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 285 *)
+  mk_fun "core::ops::bit::{core::ops::bit::ShrAssign<isize, usize>}::shr_assign" "core.ops.bit.ShrAssignIsizeUsize.shr_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 117 *)
+  mk_fun "core::ops::bit::{core::ops::bit::ShrAssign<u128, usize>}::shr_assign" "core.ops.bit.ShrAssignU128Usize.shr_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 45 *)
+  mk_fun "core::ops::bit::{core::ops::bit::ShrAssign<u16, usize>}::shr_assign" "core.ops.bit.ShrAssignU16Usize.shr_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 69 *)
+  mk_fun "core::ops::bit::{core::ops::bit::ShrAssign<u32, usize>}::shr_assign" "core.ops.bit.ShrAssignU32Usize.shr_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 93 *)
+  mk_fun "core::ops::bit::{core::ops::bit::ShrAssign<u64, usize>}::shr_assign" "core.ops.bit.ShrAssignU64Usize.shr_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 21 *)
+  mk_fun "core::ops::bit::{core::ops::bit::ShrAssign<u8, usize>}::shr_assign" "core.ops.bit.ShrAssignU8Usize.shr_assign";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 141 *)
+  mk_fun "core::ops::bit::{core::ops::bit::ShrAssign<usize, usize>}::shr_assign" "core.ops.bit.ShrAssignUsizeUsize.shr_assign";
+  (* file: "Aeneas/Std/Core/Ops.lean", line: 67 *)
   mk_fun "core::ops::drop::Drop::drop" "core.ops.drop.Drop.drop.default";
-  (* file: "Aeneas/Std/Range.lean", line: 69 *)
+  (* file: "Aeneas/Std/Range.lean", line: 76 *)
   mk_fun "core::ops::range::{core::ops::range::RangeBounds<core::ops::range::Range<@T>, @T>}::end_bound" "core.ops.range.RangeBoundsRange.end_bound";
-  (* file: "Aeneas/Std/Range.lean", line: 62 *)
+  (* file: "Aeneas/Std/Range.lean", line: 69 *)
   mk_fun "core::ops::range::{core::ops::range::RangeBounds<core::ops::range::Range<@T>, @T>}::start_bound" "core.ops.range.RangeBoundsRange.start_bound";
   (* file: "Aeneas/Std/Core/Iter.lean", line: 661 *)
   mk_fun "core::ops::range::{core::ops::range::RangeInclusive<@Idx>}::is_empty" "core.ops.range.RangeInclusive.is_empty";
@@ -774,7 +902,7 @@ let lean_builtin_funs = [
   mk_fun "core::slice::cmp::{core::cmp::PartialEq<[@T], [@U]>}::eq" "core.slice.cmp.PartialEqSlice.eq";
   (* file: "Aeneas/Std/Array/ArraySlice.lean", line: 224 *)
   mk_fun "core::slice::cmp::{core::cmp::PartialEq<[@T], [@U]>}::ne" "core.slice.cmp.PartialEqSlice.ne";
-  (* file: "Aeneas/Std/Slice.lean", line: 650 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 722 *)
   mk_fun "core::slice::index::range" "core.slice.index.range";
   (* file: "Aeneas/Std/Slice.lean", line: 355 *)
   mk_fun "core::slice::index::{core::ops::index::Index<[@T], @I, @O>}::index" "core.slice.index.Slice.index";
@@ -792,29 +920,29 @@ let lean_builtin_funs = [
   mk_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::Range<usize>, [@T], [@T]>}::index" "core.slice.index.SliceIndexRangeUsizeSlice.index";
   (* file: "Aeneas/Std/Slice.lean", line: 431 *)
   mk_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::Range<usize>, [@T], [@T]>}::index_mut" "core.slice.index.SliceIndexRangeUsizeSlice.index_mut";
-  (* file: "Aeneas/Std/Slice.lean", line: 710 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 782 *)
   mk_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, [@T], [@T]>}::get" "core.slice.index.SliceIndexRangeFromUsizeSlice.get";
-  (* file: "Aeneas/Std/Slice.lean", line: 716 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 788 *)
   mk_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, [@T], [@T]>}::get_mut" "core.slice.index.SliceIndexRangeFromUsizeSlice.get_mut";
-  (* file: "Aeneas/Std/Slice.lean", line: 730 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 802 *)
   mk_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, [@T], [@T]>}::get_unchecked" "core.slice.index.SliceIndexRangeFromUsizeSlice.get_unchecked";
-  (* file: "Aeneas/Std/Slice.lean", line: 736 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 808 *)
   mk_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, [@T], [@T]>}::get_unchecked_mut" "core.slice.index.SliceIndexRangeFromUsizeSlice.get_unchecked_mut";
-  (* file: "Aeneas/Std/Slice.lean", line: 742 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 814 *)
   mk_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, [@T], [@T]>}::index" "core.slice.index.SliceIndexRangeFromUsizeSlice.index";
-  (* file: "Aeneas/Std/Slice.lean", line: 749 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 821 *)
   mk_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, [@T], [@T]>}::index_mut" "core.slice.index.SliceIndexRangeFromUsizeSlice.index_mut";
-  (* file: "Aeneas/Std/Slice.lean", line: 532 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 603 *)
   mk_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeFull, [@T], [@T]>}::get" "core.slice.index.SliceIndexRangeFullSlice.get";
-  (* file: "Aeneas/Std/Slice.lean", line: 537 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 608 *)
   mk_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeFull, [@T], [@T]>}::get_mut" "core.slice.index.SliceIndexRangeFullSlice.get_mut";
-  (* file: "Aeneas/Std/Slice.lean", line: 543 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 614 *)
   mk_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeFull, [@T], [@T]>}::get_unchecked" "core.slice.index.SliceIndexRangeFullSlice.get_unchecked";
-  (* file: "Aeneas/Std/Slice.lean", line: 549 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 620 *)
   mk_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeFull, [@T], [@T]>}::get_unchecked_mut" "core.slice.index.SliceIndexRangeFullSlice.get_unchecked_mut";
-  (* file: "Aeneas/Std/Slice.lean", line: 555 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 626 *)
   mk_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeFull, [@T], [@T]>}::index" "core.slice.index.SliceIndexRangeFullSlice.index";
-  (* file: "Aeneas/Std/Slice.lean", line: 560 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 631 *)
   mk_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeFull, [@T], [@T]>}::index_mut" "core.slice.index.SliceIndexRangeFullSlice.index_mut";
   (* file: "Aeneas/Std/Slice.lean", line: 461 *)
   mk_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeTo<usize>, [@T], [@T]>}::get" "core.slice.index.SliceIndexRangeToUsizeSlice.get";
@@ -828,47 +956,61 @@ let lean_builtin_funs = [
   mk_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeTo<usize>, [@T], [@T]>}::index" "core.slice.index.SliceIndexRangeToUsizeSlice.index";
   (* file: "Aeneas/Std/Slice.lean", line: 503 *)
   mk_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeTo<usize>, [@T], [@T]>}::index_mut" "core.slice.index.SliceIndexRangeToUsizeSlice.index_mut";
-  (* file: "Aeneas/Std/Slice.lean", line: 592 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 534 *)
+  mk_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeToInclusive<usize>, [@T], [@T]>}::get" "core.slice.index.SliceIndexRangeToInclusiveUsizeSlice.get";
+  (* file: "Aeneas/Std/Slice.lean", line: 542 *)
+  mk_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeToInclusive<usize>, [@T], [@T]>}::get_mut" "core.slice.index.SliceIndexRangeToInclusiveUsizeSlice.get_mut";
+  (* file: "Aeneas/Std/Slice.lean", line: 557 *)
+  mk_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeToInclusive<usize>, [@T], [@T]>}::get_unchecked" "core.slice.index.SliceIndexRangeToInclusiveUsizeSlice.get_unchecked";
+  (* file: "Aeneas/Std/Slice.lean", line: 564 *)
+  mk_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeToInclusive<usize>, [@T], [@T]>}::get_unchecked_mut" "core.slice.index.SliceIndexRangeToInclusiveUsizeSlice.get_unchecked_mut";
+  (* file: "Aeneas/Std/Slice.lean", line: 571 *)
+  mk_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeToInclusive<usize>, [@T], [@T]>}::index" "core.slice.index.SliceIndexRangeToInclusiveUsizeSlice.index";
+  (* file: "Aeneas/Std/Slice.lean", line: 578 *)
+  mk_fun "core::slice::index::{core::slice::index::SliceIndex<core::ops::range::RangeToInclusive<usize>, [@T], [@T]>}::index_mut" "core.slice.index.SliceIndexRangeToInclusiveUsizeSlice.index_mut";
+  (* file: "Aeneas/Std/Slice.lean", line: 663 *)
   mk_fun "core::slice::index::{core::slice::index::SliceIndex<usize, [@T], @T>}::get" "core.slice.index.Usize.get";
-  (* file: "Aeneas/Std/Slice.lean", line: 597 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 668 *)
   mk_fun "core::slice::index::{core::slice::index::SliceIndex<usize, [@T], @T>}::get_mut" "core.slice.index.Usize.get_mut";
-  (* file: "Aeneas/Std/Slice.lean", line: 602 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 673 *)
   mk_fun "core::slice::index::{core::slice::index::SliceIndex<usize, [@T], @T>}::get_unchecked" "core.slice.index.Usize.get_unchecked";
-  (* file: "Aeneas/Std/Slice.lean", line: 608 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 679 *)
   mk_fun "core::slice::index::{core::slice::index::SliceIndex<usize, [@T], @T>}::get_unchecked_mut" "core.slice.index.Usize.get_unchecked_mut";
-  (* file: "Aeneas/Std/Slice.lean", line: 614 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 685 *)
   mk_fun "core::slice::index::{core::slice::index::SliceIndex<usize, [@T], @T>}::index" "core.slice.index.Usize.index";
-  (* file: "Aeneas/Std/Slice.lean", line: 618 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 689 *)
   mk_fun "core::slice::index::{core::slice::index::SliceIndex<usize, [@T], @T>}::index_mut" "core.slice.index.Usize.index_mut";
-  (* file: "Aeneas/Std/SliceIter.lean", line: 171 *)
+  (* file: "Aeneas/Std/SliceIter.lean", line: 182 *)
   mk_fun "core::slice::iter::{core::iter::traits::collect::IntoIterator<&'a [@T], &'a @T, core::slice::iter::Iter<'a, @T>>}::into_iter" "SharedSlice.Insts.CoreIterTraitsCollectIntoIteratorSharedIter.into_iter";
   (* file: "Aeneas/Std/SliceIter.lean", line: 94 *)
   mk_fun "core::slice::iter::{core::iter::traits::double_ended::DoubleEndedIterator<core::slice::iter::Iter<'a, @T>, &'_ @T>}::next_back" "core.slice.iter.IteratorSliceIter.next_back";
-  (* file: "Aeneas/Std/SliceIter.lean", line: 576 *)
+  (* file: "Aeneas/Std/SliceIter.lean", line: 587 *)
   mk_fun "core::slice::iter::{core::iter::traits::exact_size::ExactSizeIterator<core::slice::iter::Iter<'0, @T>, &'_ @T>}::len" "core.slice.iter.Iter.Insts.CoreIterTraitsExact_sizeExactSizeIteratorSharedT.len";
-  (* file: "Aeneas/Std/SliceIter.lean", line: 197 *)
+  (* file: "Aeneas/Std/SliceIter.lean", line: 208 *)
   mk_fun "core::slice::iter::{core::iter::traits::iterator::Iterator<core::slice::iter::ChunksExact<'a, @T>, &'a [@T]>}::next" "core.slice.iter.IteratorChunksExact.next";
+  (* file: "Aeneas/Std/SliceIter.lean", line: 133 *)
+  mk_fun "core::slice::iter::{core::iter::traits::iterator::Iterator<core::slice::iter::Iter<'a, @T>, &'a @T>}::fold" "core.slice.iter.IteratorSliceIter.fold";
   (* file: "Aeneas/Std/SliceIter.lean", line: 69 *)
   mk_fun "core::slice::iter::{core::iter::traits::iterator::Iterator<core::slice::iter::Iter<'a, @T>, &'a @T>}::next" "core.slice.iter.IteratorSliceIter.next";
   (* file: "Aeneas/Std/SliceIter.lean", line: 46 *)
   mk_fun "core::slice::iter::{core::iter::traits::iterator::Iterator<core::slice::iter::IterMut<'a, @T>, &'a mut @T>}::next" "core.slice.iter.IteratorIterMut.next";
-  (* file: "Aeneas/Std/SliceIter.lean", line: 191 *)
+  (* file: "Aeneas/Std/SliceIter.lean", line: 202 *)
   mk_fun "core::slice::iter::{core::slice::iter::ChunksExact<'a, @T>}::remainder" "core.slice.iter.ChunksExact.getRemainder";
   (* file: "Aeneas/Std/SliceSearch.lean", line: 156 *)
   mk_fun "core::slice::{[@T]}::binary_search" "core.slice.Slice.binary_search";
   (* file: "Aeneas/Std/SliceSearch.lean", line: 39 *)
   mk_fun "core::slice::{[@T]}::binary_search_by" "core.slice.Slice.binary_search_by";
-  (* file: "Aeneas/Std/SliceIter.lean", line: 258 *)
+  (* file: "Aeneas/Std/SliceIter.lean", line: 269 *)
   mk_fun "core::slice::{[@T]}::chunks_exact" "core.slice.Slice.chunks_exact";
   (* file: "Aeneas/Std/SliceIter.lean", line: 41 *)
   mk_fun "core::slice::{[@T]}::contains" "core.slice.Slice.contains";
-  (* file: "Aeneas/Std/Slice.lean", line: 641 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 713 *)
   mk_fun "core::slice::{[@T]}::copy_from_slice" "core.slice.Slice.copy_from_slice";
-  (* file: "Aeneas/Std/Slice.lean", line: 683 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 755 *)
   mk_fun "core::slice::{[@T]}::copy_within" "core.slice.Slice.copy_within";
-  (* file: "Aeneas/Std/Slice.lean", line: 1189 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 1301 *)
   mk_fun "core::slice::{[@T]}::fill" "core.slice.Slice.fill";
-  (* file: "Aeneas/Std/Slice.lean", line: 876 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 948 *)
   mk_fun "core::slice::{[@T]}::first" "core.slice.Slice.first";
   (* file: "Aeneas/Std/Slice.lean", line: 361 *)
   mk_fun "core::slice::{[@T]}::get" "core.slice.Slice.get";
@@ -892,15 +1034,15 @@ let lean_builtin_funs = [
   mk_fun "core::slice::{[@T]}::reverse" "core.slice.Slice.reverse" ~can_fail:false;
   (* file: "Aeneas/Std/SliceSort.lean", line: 70 *)
   mk_fun "core::slice::{[@T]}::sort_unstable" "core.slice.Slice.sort_unstable";
-  (* file: "Aeneas/Std/Slice.lean", line: 803 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 875 *)
   mk_fun "core::slice::{[@T]}::split_at" "core.slice.Slice.split_at";
-  (* file: "Aeneas/Std/Slice.lean", line: 814 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 886 *)
   mk_fun "core::slice::{[@T]}::split_at_mut" "core.slice.Slice.split_at_mut";
-  (* file: "Aeneas/Std/Slice.lean", line: 892 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 964 *)
   mk_fun "core::slice::{[@T]}::split_first" "core.slice.Slice.split_first";
-  (* file: "Aeneas/Std/Slice.lean", line: 909 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 981 *)
   mk_fun "core::slice::{[@T]}::split_last" "core.slice.Slice.split_last";
-  (* file: "Aeneas/Std/Slice.lean", line: 933 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 1005 *)
   mk_fun "core::slice::{[@T]}::swap" "core.slice.Slice.swap";
   (* file: "Aeneas/Std/StringIter.lean", line: 18 *)
   mk_fun "core::str::iter::{core::iter::traits::iterator::Iterator<core::str::iter::Chars<'a>, char>}::collect" "core.str.iter.IteratorChars.collect";
@@ -989,29 +1131,39 @@ let lean_builtin_trait_decls = [
   mk_trait_decl "core::num::nonzero::ZeroablePrimitive" "core.num.nonzero.ZeroablePrimitive" ~methods:[("zero", "zero")];
   (* file: "Aeneas/Std/Core/Ops.lean", line: 31 *)
   mk_trait_decl "core::ops::bit::BitAnd" "core.ops.bit.BitAnd" ~methods:[("bitand", "bitand")];
+  (* file: "Aeneas/Std/Core/Ops.lean", line: 59 *)
+  mk_trait_decl "core::ops::bit::BitOrAssign" "core.ops.bit.BitOrAssign" ~methods:[("bitor_assign", "bitor_assign")];
+  (* file: "Aeneas/Std/Core/Ops.lean", line: 48 *)
+  mk_trait_decl "core::ops::bit::Shl" "core.ops.bit.Shl" ~methods:[("shl", "shl")];
+  (* file: "Aeneas/Std/Core/Ops.lean", line: 43 *)
+  mk_trait_decl "core::ops::bit::ShlAssign" "core.ops.bit.ShlAssign" ~methods:[("shl_assign", "shl_assign")];
+  (* file: "Aeneas/Std/Core/Ops.lean", line: 53 *)
+  mk_trait_decl "core::ops::bit::Shr" "core.ops.bit.Shr" ~methods:[("shr", "shr")];
+  (* file: "Aeneas/Std/Core/Ops.lean", line: 37 *)
+  mk_trait_decl "core::ops::bit::ShrAssign" "core.ops.bit.ShrAssign" ~methods:[("shr_assign", "shr_assign")];
   (* file: "Aeneas/Std/Core/Ops.lean", line: 22 *)
   mk_trait_decl "core::ops::deref::Deref" "core.ops.deref.Deref" ~methods:[("deref", "deref")];
   (* file: "Aeneas/Std/Core/Ops.lean", line: 26 *)
   mk_trait_decl "core::ops::deref::DerefMut" "core.ops.deref.DerefMut" ~parent_clauses:["derefInst"] ~methods:[("deref_mut", "deref_mut")];
-  (* file: "Aeneas/Std/Core/Ops.lean", line: 35 *)
+  (* file: "Aeneas/Std/Core/Ops.lean", line: 63 *)
   mk_trait_decl "core::ops::drop::Drop" "core.ops.drop.Drop" ~methods:[("drop", "drop")];
-  (* file: "Aeneas/Std/Core/Ops.lean", line: 53 *)
+  (* file: "Aeneas/Std/Core/Ops.lean", line: 81 *)
   mk_trait_decl "core::ops::function::Fn" "core.ops.function.Fn" ~parent_clauses:["FnMutInst"] ~methods:[("call", "call")];
-  (* file: "Aeneas/Std/Core/Ops.lean", line: 48 *)
+  (* file: "Aeneas/Std/Core/Ops.lean", line: 76 *)
   mk_trait_decl "core::ops::function::FnMut" "core.ops.function.FnMut" ~parent_clauses:["FnOnceInst"] ~methods:[("call_mut", "call_mut")];
-  (* file: "Aeneas/Std/Core/Ops.lean", line: 44 *)
+  (* file: "Aeneas/Std/Core/Ops.lean", line: 72 *)
   mk_trait_decl "core::ops::function::FnOnce" "core.ops.function.FnOnce" ~methods:[("call_once", "call_once")];
   (* file: "Aeneas/Std/Core/Ops.lean", line: 13 *)
   mk_trait_decl "core::ops::index::Index" "core.ops.index.Index" ~methods:[("index", "index")];
   (* file: "Aeneas/Std/Core/Ops.lean", line: 17 *)
   mk_trait_decl "core::ops::index::IndexMut" "core.ops.index.IndexMut" ~parent_clauses:["indexInst"] ~methods:[("index_mut", "index_mut")];
-  (* file: "Aeneas/Std/Range.lean", line: 56 *)
+  (* file: "Aeneas/Std/Range.lean", line: 63 *)
   mk_trait_decl "core::ops::range::RangeBounds" "core.ops.range.RangeBounds" ~methods:[("start_bound", "start_bound"); ("end_bound", "end_bound")];
-  (* file: "Aeneas/Std/Core/Ops.lean", line: 74 *)
+  (* file: "Aeneas/Std/Core/Ops.lean", line: 102 *)
   mk_trait_decl "core::ops::try_trait::FromResidual" "core.ops.try_trait.FromResidual" ~methods:[("from_residual", "from_residual")];
-  (* file: "Aeneas/Std/Core/Ops.lean", line: 89 *)
+  (* file: "Aeneas/Std/Core/Ops.lean", line: 117 *)
   mk_trait_decl "core::ops::try_trait::Residual" "core.ops.try_trait.Residual" ~parent_clauses:["TryInst"];
-  (* file: "Aeneas/Std/Core/Ops.lean", line: 83 *)
+  (* file: "Aeneas/Std/Core/Ops.lean", line: 111 *)
   mk_trait_decl "core::ops::try_trait::Try" "core.ops.try_trait.Try" ~parent_clauses:["FromResidualInst"] ~methods:[("from_output", "from_output"); ("branch", "branch")];
   (* file: "Aeneas/Std/Slice.lean", line: 346 *)
   mk_trait_decl "core::slice::index::SliceIndex" "core.slice.index.SliceIndex" ~methods:[("get", "get"); ("get_mut", "get_mut"); ("get_unchecked", "get_unchecked"); ("get_unchecked_mut", "get_unchecked_mut"); ("index", "index"); ("index_mut", "index_mut")];
@@ -1132,19 +1284,19 @@ let lean_builtin_trait_impls = [
   mk_trait_impl "core::iter::range::Step<u8>" "core.iter.range.StepU8";
   (* file: "Aeneas/Std/Core/Iter.lean", line: 391 *)
   mk_trait_impl "core::iter::range::Step<usize>" "core.iter.range.StepUsize";
-  (* file: "Aeneas/Std/Alloc/Vec/IntoIter.lean", line: 121 *)
+  (* file: "Aeneas/Std/Alloc/Vec/IntoIter.lean", line: 132 *)
   mk_trait_impl "core::iter::traits::collect::Extend<alloc::vec::Vec<@T>, @T>" "alloc.vec.Vec.Insts.CoreIterTraitsCollectExtend" ~keep_params:(Some [true; false]);
-  (* file: "Aeneas/Std/Alloc/Vec/IntoIter.lean", line: 76 *)
+  (* file: "Aeneas/Std/Alloc/Vec/IntoIter.lean", line: 87 *)
   mk_trait_impl "core::iter::traits::collect::FromIterator<alloc::vec::Vec<@T>, @T>" "core.iter.traits.collect.FromIteratorVec";
-  (* file: "Aeneas/Std/SliceIter.lean", line: 143 *)
+  (* file: "Aeneas/Std/SliceIter.lean", line: 154 *)
   mk_trait_impl "core::iter::traits::collect::IntoIterator<&'a [@T; @N], &'a @T, core::slice::iter::Iter<'a, @T>>" "SharedArray.Insts.CoreIterTraitsCollectIntoIteratorSharedIter";
-  (* file: "Aeneas/Std/SliceIter.lean", line: 177 *)
+  (* file: "Aeneas/Std/SliceIter.lean", line: 188 *)
   mk_trait_impl "core::iter::traits::collect::IntoIterator<&'a [@T], &'a @T, core::slice::iter::Iter<'a, @T>>" "SharedSlice.Insts.CoreIterTraitsCollectIntoIteratorSharedIter";
   (* file: "Aeneas/Std/Core/Iter.lean", line: 201 *)
   mk_trait_impl "core::iter::traits::collect::IntoIterator<@I, @Item, @I>" "core.iter.traits.collect.IntoIterator.Blanket";
   (* file: "Aeneas/Std/Array/IntoIter.lean", line: 58 *)
   mk_trait_impl "core::iter::traits::collect::IntoIterator<[@T; @N], @T, core::array::iter::IntoIter<@T, @N>>" "Array.Insts.CoreIterTraitsCollectIntoIteratorTIntoIter";
-  (* file: "Aeneas/Std/Alloc/Vec/IntoIter.lean", line: 42 *)
+  (* file: "Aeneas/Std/Alloc/Vec/IntoIter.lean", line: 53 *)
   mk_trait_impl "core::iter::traits::collect::IntoIterator<alloc::vec::Vec<@T>, @T, alloc::vec::into_iter::IntoIter<@T, @A>>" "core.iter.traits.collect.IntoIteratorVec" ~keep_params:(Some [true; false]);
   (* file: "Aeneas/Std/Core/Iter.lean", line: 1148 *)
   mk_trait_impl "core::iter::traits::double_ended::DoubleEndedIterator<core::iter::sources::empty::Empty<@T>, @T>" "core.iter.sources.empty.Empty.Insts.CoreIterTraitsDouble_endedDoubleEndedIterator";
@@ -1154,7 +1306,7 @@ let lean_builtin_trait_impls = [
   mk_trait_impl "core::iter::traits::exact_size::ExactSizeIterator<core::array::iter::IntoIter<@T, @N>, @T>" "core.array.iter.IntoIter.Insts.CoreIterTraitsExact_sizeExactSizeIterator";
   (* file: "Aeneas/Std/Core/Iter.lean", line: 1158 *)
   mk_trait_impl "core::iter::traits::exact_size::ExactSizeIterator<core::iter::sources::empty::Empty<@T>, @T>" "core.iter.sources.empty.Empty.Insts.CoreIterTraitsExact_sizeExactSizeIterator";
-  (* file: "Aeneas/Std/SliceIter.lean", line: 589 *)
+  (* file: "Aeneas/Std/SliceIter.lean", line: 600 *)
   mk_trait_impl "core::iter::traits::exact_size::ExactSizeIterator<core::slice::iter::Iter<'0, @T>, &'_ @T>" "core.slice.iter.Iter.Insts.CoreIterTraitsExact_sizeExactSizeIteratorSharedT";
   (* file: "Aeneas/Std/Alloc/Vec/IntoIter.lean", line: 23 *)
   mk_trait_impl "core::iter::traits::iterator::Iterator<alloc::vec::into_iter::IntoIter<@T, @A>, @T>" "core.iter.traits.iterator.IteratorVecIntoIter" ~keep_params:(Some [true; false]);
@@ -1176,7 +1328,7 @@ let lean_builtin_trait_impls = [
   mk_trait_impl "core::iter::traits::iterator::Iterator<core::ops::range::Range<@A>, @A>" "core.iter.traits.iterator.IteratorRange";
   (* file: "Aeneas/Std/RangeIter.lean", line: 566 *)
   mk_trait_impl "core::iter::traits::iterator::Iterator<core::ops::range::RangeInclusive<@A>, @A>" "core.ops.range.RangeInclusive.Insts.CoreIterTraitsIteratorIterator";
-  (* file: "Aeneas/Std/SliceIter.lean", line: 206 *)
+  (* file: "Aeneas/Std/SliceIter.lean", line: 217 *)
   mk_trait_impl "core::iter::traits::iterator::Iterator<core::slice::iter::ChunksExact<'a, @T>, &'a [@T]>" "core.iter.traits.iterator.IteratorChunksExact";
   (* file: "Aeneas/Std/SliceIter.lean", line: 117 *)
   mk_trait_impl "core::iter::traits::iterator::Iterator<core::slice::iter::Iter<'a, @T>, &'a @T>" "core.iter.traits.iterator.IteratorSliceIter";
@@ -1188,6 +1340,126 @@ let lean_builtin_trait_impls = [
   mk_trait_impl "core::marker::Copy<bool>" "core.marker.CopyBool";
   (* file: "Aeneas/Std/Core/NonZero.lean", line: 27 *)
   mk_trait_impl "core::num::nonzero::ZeroablePrimitive<u64, core::num::niche_types::NonZeroU64Inner>" "core.num.nonzero.ZeroablePrimitiveU64";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 704 *)
+  mk_trait_impl "core::ops::bit::BitOrAssign<i128, i128>" "core.ops.bit.BitOrAssignI128";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 596 *)
+  mk_trait_impl "core::ops::bit::BitOrAssign<i16, i16>" "core.ops.bit.BitOrAssignI16";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 632 *)
+  mk_trait_impl "core::ops::bit::BitOrAssign<i32, i32>" "core.ops.bit.BitOrAssignI32";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 668 *)
+  mk_trait_impl "core::ops::bit::BitOrAssign<i64, i64>" "core.ops.bit.BitOrAssignI64";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 560 *)
+  mk_trait_impl "core::ops::bit::BitOrAssign<i8, i8>" "core.ops.bit.BitOrAssignI8";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 740 *)
+  mk_trait_impl "core::ops::bit::BitOrAssign<isize, isize>" "core.ops.bit.BitOrAssignIsize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 488 *)
+  mk_trait_impl "core::ops::bit::BitOrAssign<u128, u128>" "core.ops.bit.BitOrAssignU128";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 380 *)
+  mk_trait_impl "core::ops::bit::BitOrAssign<u16, u16>" "core.ops.bit.BitOrAssignU16";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 416 *)
+  mk_trait_impl "core::ops::bit::BitOrAssign<u32, u32>" "core.ops.bit.BitOrAssignU32";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 452 *)
+  mk_trait_impl "core::ops::bit::BitOrAssign<u64, u64>" "core.ops.bit.BitOrAssignU64";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 344 *)
+  mk_trait_impl "core::ops::bit::BitOrAssign<u8, u8>" "core.ops.bit.BitOrAssignU8";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 524 *)
+  mk_trait_impl "core::ops::bit::BitOrAssign<usize, usize>" "core.ops.bit.BitOrAssignUsize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 680 *)
+  mk_trait_impl "core::ops::bit::Shl<i128, usize, i128>" "core.ops.bit.ShlI128Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 572 *)
+  mk_trait_impl "core::ops::bit::Shl<i16, usize, i16>" "core.ops.bit.ShlI16Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 608 *)
+  mk_trait_impl "core::ops::bit::Shl<i32, usize, i32>" "core.ops.bit.ShlI32Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 644 *)
+  mk_trait_impl "core::ops::bit::Shl<i64, usize, i64>" "core.ops.bit.ShlI64Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 536 *)
+  mk_trait_impl "core::ops::bit::Shl<i8, usize, i8>" "core.ops.bit.ShlI8Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 716 *)
+  mk_trait_impl "core::ops::bit::Shl<isize, usize, isize>" "core.ops.bit.ShlIsizeUsize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 464 *)
+  mk_trait_impl "core::ops::bit::Shl<u128, usize, u128>" "core.ops.bit.ShlU128Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 356 *)
+  mk_trait_impl "core::ops::bit::Shl<u16, usize, u16>" "core.ops.bit.ShlU16Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 392 *)
+  mk_trait_impl "core::ops::bit::Shl<u32, usize, u32>" "core.ops.bit.ShlU32Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 428 *)
+  mk_trait_impl "core::ops::bit::Shl<u64, usize, u64>" "core.ops.bit.ShlU64Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 320 *)
+  mk_trait_impl "core::ops::bit::Shl<u8, usize, u8>" "core.ops.bit.ShlU8Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 500 *)
+  mk_trait_impl "core::ops::bit::Shl<usize, usize, usize>" "core.ops.bit.ShlUsizeUsize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 276 *)
+  mk_trait_impl "core::ops::bit::ShlAssign<i128, usize>" "core.ops.bit.ShlAssignI128Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 204 *)
+  mk_trait_impl "core::ops::bit::ShlAssign<i16, usize>" "core.ops.bit.ShlAssignI16Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 228 *)
+  mk_trait_impl "core::ops::bit::ShlAssign<i32, usize>" "core.ops.bit.ShlAssignI32Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 252 *)
+  mk_trait_impl "core::ops::bit::ShlAssign<i64, usize>" "core.ops.bit.ShlAssignI64Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 180 *)
+  mk_trait_impl "core::ops::bit::ShlAssign<i8, usize>" "core.ops.bit.ShlAssignI8Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 300 *)
+  mk_trait_impl "core::ops::bit::ShlAssign<isize, usize>" "core.ops.bit.ShlAssignIsizeUsize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 132 *)
+  mk_trait_impl "core::ops::bit::ShlAssign<u128, usize>" "core.ops.bit.ShlAssignU128Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 60 *)
+  mk_trait_impl "core::ops::bit::ShlAssign<u16, usize>" "core.ops.bit.ShlAssignU16Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 84 *)
+  mk_trait_impl "core::ops::bit::ShlAssign<u32, usize>" "core.ops.bit.ShlAssignU32Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 108 *)
+  mk_trait_impl "core::ops::bit::ShlAssign<u64, usize>" "core.ops.bit.ShlAssignU64Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 36 *)
+  mk_trait_impl "core::ops::bit::ShlAssign<u8, usize>" "core.ops.bit.ShlAssignU8Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 156 *)
+  mk_trait_impl "core::ops::bit::ShlAssign<usize, usize>" "core.ops.bit.ShlAssignUsizeUsize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 692 *)
+  mk_trait_impl "core::ops::bit::Shr<i128, usize, i128>" "core.ops.bit.ShrI128Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 584 *)
+  mk_trait_impl "core::ops::bit::Shr<i16, usize, i16>" "core.ops.bit.ShrI16Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 620 *)
+  mk_trait_impl "core::ops::bit::Shr<i32, usize, i32>" "core.ops.bit.ShrI32Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 656 *)
+  mk_trait_impl "core::ops::bit::Shr<i64, usize, i64>" "core.ops.bit.ShrI64Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 548 *)
+  mk_trait_impl "core::ops::bit::Shr<i8, usize, i8>" "core.ops.bit.ShrI8Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 728 *)
+  mk_trait_impl "core::ops::bit::Shr<isize, usize, isize>" "core.ops.bit.ShrIsizeUsize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 476 *)
+  mk_trait_impl "core::ops::bit::Shr<u128, usize, u128>" "core.ops.bit.ShrU128Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 368 *)
+  mk_trait_impl "core::ops::bit::Shr<u16, usize, u16>" "core.ops.bit.ShrU16Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 404 *)
+  mk_trait_impl "core::ops::bit::Shr<u32, usize, u32>" "core.ops.bit.ShrU32Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 440 *)
+  mk_trait_impl "core::ops::bit::Shr<u64, usize, u64>" "core.ops.bit.ShrU64Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 332 *)
+  mk_trait_impl "core::ops::bit::Shr<u8, usize, u8>" "core.ops.bit.ShrU8Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 512 *)
+  mk_trait_impl "core::ops::bit::Shr<usize, usize, usize>" "core.ops.bit.ShrUsizeUsize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 264 *)
+  mk_trait_impl "core::ops::bit::ShrAssign<i128, usize>" "core.ops.bit.ShrAssignI128Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 192 *)
+  mk_trait_impl "core::ops::bit::ShrAssign<i16, usize>" "core.ops.bit.ShrAssignI16Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 216 *)
+  mk_trait_impl "core::ops::bit::ShrAssign<i32, usize>" "core.ops.bit.ShrAssignI32Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 240 *)
+  mk_trait_impl "core::ops::bit::ShrAssign<i64, usize>" "core.ops.bit.ShrAssignI64Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 168 *)
+  mk_trait_impl "core::ops::bit::ShrAssign<i8, usize>" "core.ops.bit.ShrAssignI8Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 288 *)
+  mk_trait_impl "core::ops::bit::ShrAssign<isize, usize>" "core.ops.bit.ShrAssignIsizeUsize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 120 *)
+  mk_trait_impl "core::ops::bit::ShrAssign<u128, usize>" "core.ops.bit.ShrAssignU128Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 48 *)
+  mk_trait_impl "core::ops::bit::ShrAssign<u16, usize>" "core.ops.bit.ShrAssignU16Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 72 *)
+  mk_trait_impl "core::ops::bit::ShrAssign<u32, usize>" "core.ops.bit.ShrAssignU32Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 96 *)
+  mk_trait_impl "core::ops::bit::ShrAssign<u64, usize>" "core.ops.bit.ShrAssignU64Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 24 *)
+  mk_trait_impl "core::ops::bit::ShrAssign<u8, usize>" "core.ops.bit.ShrAssignU8Usize";
+  (* file: "Aeneas/Std/Scalar/ShiftAssign.lean", line: 144 *)
+  mk_trait_impl "core::ops::bit::ShrAssign<usize, usize>" "core.ops.bit.ShrAssignUsizeUsize";
   (* file: "Aeneas/Std/Alloc/Boxed.lean", line: 20 *)
   mk_trait_impl "core::ops::deref::Deref<Box<@T>, @T>" "core.ops.deref.DerefBoxInst" ~keep_params:(Some [true; false]);
   (* file: "Aeneas/Std/Alloc/Vec.lean", line: 423 *)
@@ -1198,27 +1470,29 @@ let lean_builtin_trait_impls = [
   mk_trait_impl "core::ops::deref::DerefMut<alloc::vec::Vec<@T>, [@T]>" "core.ops.deref.DerefMutVec" ~keep_params:(Some [true; false]);
   (* file: "Aeneas/Std/Array/ArraySlice.lean", line: 111 *)
   mk_trait_impl "core::ops::index::Index<[@T; @N], @I, @O>" "core.ops.index.IndexArray";
-  (* file: "Aeneas/Std/Slice.lean", line: 577 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 648 *)
   mk_trait_impl "core::ops::index::Index<[@T], @I, @O>" "core.ops.index.IndexSlice";
   (* file: "Aeneas/Std/Alloc/Vec.lean", line: 259 *)
   mk_trait_impl "core::ops::index::Index<alloc::vec::Vec<@T>, @T, @O>" "alloc.vec.Vec.Index" ~keep_params:(Some [true; true; false; true]);
   (* file: "Aeneas/Std/Array/ArraySlice.lean", line: 118 *)
   mk_trait_impl "core::ops::index::IndexMut<[@T; @N], @I, @O>" "core.ops.index.IndexMutArray";
-  (* file: "Aeneas/Std/Slice.lean", line: 584 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 655 *)
   mk_trait_impl "core::ops::index::IndexMut<[@T], @I, @O>" "core.ops.index.IndexMutSlice";
   (* file: "Aeneas/Std/Alloc/Vec.lean", line: 267 *)
   mk_trait_impl "core::ops::index::IndexMut<alloc::vec::Vec<@T>, @T, @O>" "alloc.vec.Vec.IndexMut" ~keep_params:(Some [true; true; false; true]);
-  (* file: "Aeneas/Std/Range.lean", line: 76 *)
+  (* file: "Aeneas/Std/Range.lean", line: 83 *)
   mk_trait_impl "core::ops::range::RangeBounds<core::ops::range::Range<@T>, @T>" "core.ops.range.RangeBoundsRange";
   (* file: "Aeneas/Std/Slice.lean", line: 450 *)
   mk_trait_impl "core::slice::index::SliceIndex<core::ops::range::Range<usize>, [@T], [@T]>" "core.slice.index.SliceIndexRangeUsizeSlice";
-  (* file: "Aeneas/Std/Slice.lean", line: 770 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 842 *)
   mk_trait_impl "core::slice::index::SliceIndex<core::ops::range::RangeFrom<usize>, [@T], [@T]>" "core.slice.index.SliceIndexRangeFromUsizeSlice";
-  (* file: "Aeneas/Std/Slice.lean", line: 566 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 637 *)
   mk_trait_impl "core::slice::index::SliceIndex<core::ops::range::RangeFull, [@T], [@T]>" "core.slice.index.SliceIndexRangeFullSlice";
   (* file: "Aeneas/Std/Slice.lean", line: 516 *)
   mk_trait_impl "core::slice::index::SliceIndex<core::ops::range::RangeTo<usize>, [@T], [@T]>" "core.slice.index.SliceIndexRangeToUsizeSlice";
-  (* file: "Aeneas/Std/Slice.lean", line: 623 *)
+  (* file: "Aeneas/Std/Slice.lean", line: 588 *)
+  mk_trait_impl "core::slice::index::SliceIndex<core::ops::range::RangeToInclusive<usize>, [@T], [@T]>" "core.slice.index.SliceIndexRangeToInclusiveUsizeSlice";
+  (* file: "Aeneas/Std/Slice.lean", line: 694 *)
   mk_trait_impl "core::slice::index::SliceIndex<usize, [@T], @T>" "core.slice.index.SliceIndexUsizeSlice";
 ]
 

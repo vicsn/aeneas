@@ -1099,7 +1099,7 @@ let eval_ctx_has_markers (ctx : eval_ctx) : bool =
 
     At the end of the second step, all markers should have been removed from the
     resulting environment. *)
-let collapse_ctx_aux config (span : Meta.span)
+let collapse_ctx_aux config (span : Meta.span) ~(recoverable : bool)
     (sequence : (abs_id * abs_id * abs_id) list ref option)
     (shared_borrows_seq :
       (abs_id * int * proj_marker * borrow_or_proj * ty) list ref option)
@@ -1147,8 +1147,12 @@ let collapse_ctx_aux config (span : Meta.span)
     "ctx after reduce, collapse and eliminate_ended_markers:\n"
     ^ eval_ctx_to_string ctx];
 
-  (* Sanity check: there are no markers remaining *)
-  [%sanity_check] span (not (eval_ctx_has_markers ctx));
+  (* There are no markers remaining. A marker remains when a value of one
+     branch did not find its counterpart in the other: for instance a loan
+     projector over a symbolic enum on one side and the shared loan of its
+     expanded variant on the other. The caller can then duplicate the code
+     after the branching instead of joining. *)
+  [%sanity_check_recover] recoverable span (not (eval_ctx_has_markers ctx));
 
   (* One last cleanup *)
   let ctx, _ =
@@ -1377,9 +1381,10 @@ let collapse_ctx config (span : Meta.span)
       ~with_abs_conts ctx
   in
   try
-    collapse_ctx_aux config span ~with_abs_conts sequence shared_borrows_seq
-      fresh_abs_kind merge_funs ctx
-  with ValueMatchFailure _ -> [%internal_error] span
+    collapse_ctx_aux config span ~recoverable ~with_abs_conts sequence
+      shared_borrows_seq fresh_abs_kind merge_funs ctx
+  with ValueMatchFailure _ ->
+    [%craise_recover] recoverable span "Internal error, please file an issue"
 
 let add_shared_borrows (span : Meta.span)
     (shared_borrows_seq :
