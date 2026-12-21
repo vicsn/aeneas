@@ -1675,7 +1675,26 @@ and translate_intro_symbolic (ectx : C.eval_ctx) (p : S.mplace option)
               (* Substitute *)
               let subst = make_subst_from_generics sg.sg.generics generics in
               ty_substitute subst sg.ty
-          | T.TraitMethod _ -> [%craise] ctx.span "Unimplemented"
+          | T.TraitMethod (trait_ref, _) ->
+              let sg =
+                [%unwrap_with_span] ctx.span
+                  (lookup_fn_ptr_sig ctx kind)
+                  "Could not find the signature of the trait method: its                    translation failed (see the previous errors)"
+              in
+              [%cassert] ctx.span
+                (RegionGroupId.Map.for_all
+                   (fun _ (e : fun_effect_info) -> not e.can_fail)
+                   sg.sg.back_effect_info)
+                "Unimplemented";
+              let trait_ref =
+                translate_fwd_trait_ref (Some ctx.span) ctx.decls_ctx trait_ref
+              in
+              let all_generics =
+                append_generic_args trait_ref.trait_decl_ref.decl_generics
+                  generics
+              in
+              let subst = make_subst_from_generics sg.sg.generics all_generics in
+              ty_substitute subst sg.ty
         in
         ({ e = qualif; ty }, false)
   in

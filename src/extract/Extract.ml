@@ -1205,16 +1205,48 @@ and extract_function_call (span : Meta.span) (ctx : extraction_ctx)
               F.pp_print_string fmt ("sorry /- ERROR: " ^ msg ^ " -/")
           | Some trait_decl ->
               [%sanity_check] trait_decl.item_meta.span (lp_id = None);
-              extract_trait_ref trait_decl.item_meta.span ctx fmt
-                TypeDeclId.Set.empty ~inside:true trait_ref;
-              let fun_name =
-                ctx_get_trait_method span trait_ref.trait_decl_ref.trait_decl_id
-                  method_name ctx
+              let ext_default_fid =
+                match trait_decl.external_info with
+                | Some info ->
+                    let meth_opt =
+                      List.find_opt
+                        (fun (m : trait_method) -> m.method_id = method_name)
+                        trait_decl.methods
+                    in
+                    Option.bind meth_opt (fun m ->
+                        if
+                          List.exists
+                            (fun (n, _) -> n = m.item_name)
+                            info.methods
+                        then None
+                        else
+                          Option.map
+                            (fun (r : fun_decl_ref) -> r.fun_id)
+                            m.default.binder_value)
+                | None -> None
               in
-              let add_brackets (s : string) =
-                if backend () = Coq then "(" ^ s ^ ")" else s
-              in
-              F.pp_print_string fmt ("." ^ add_brackets fun_name))
+              (match ext_default_fid with
+              | Some default_fid ->
+                  let default_name =
+                    ctx_get_function span
+                      (FromLlbc (FunId default_fid, None))
+                      ctx
+                  in
+                  F.pp_print_string fmt default_name;
+                  F.pp_print_space fmt ();
+                  extract_trait_ref trait_decl.item_meta.span ctx fmt
+                    TypeDeclId.Set.empty ~inside:true trait_ref
+              | None ->
+                  extract_trait_ref trait_decl.item_meta.span ctx fmt
+                    TypeDeclId.Set.empty ~inside:true trait_ref;
+                  let fun_name =
+                    ctx_get_trait_method span
+                      trait_ref.trait_decl_ref.trait_decl_id method_name ctx
+                  in
+                  let add_brackets (s : string) =
+                    if backend () = Coq then "(" ^ s ^ ")" else s
+                  in
+                  F.pp_print_string fmt ("." ^ add_brackets fun_name)))
       | _ ->
           let fun_name = ctx_get_function span fun_id ctx in
           F.pp_print_string fmt fun_name);
@@ -2967,10 +2999,13 @@ let extract_trait_decl_register_parent_clause_names (ctx : extraction_ctx)
     | Some info -> info.parent_clauses
   in
   let decl_name = external_trait_decl_name ctx trait_decl external_info in
-  let clause_names =
-    List.mapi
-      (fun i (c : trait_param) ->
-        let name =
+  (* Disambiguate duplicate parent-clause field names within a trait structure
+     (e.g., when both `Self: Clone` and an associated type bound `Self::Value: Clone`
+     are lifted onto the same trait). *)
+  let _, rev_clause_names =
+    List.fold_left
+      (fun (seen, acc) (i, (c : trait_param)) ->
+        let base =
           match List.nth_opt given i with
           | Some name -> name
           | None ->
@@ -2979,9 +3014,16 @@ let extract_trait_decl_register_parent_clause_names (ctx : extraction_ctx)
               in
               if !record_fields_short_names then name else decl_name ^ name
         in
-        (c.clause_id, name))
-      trait_decl.parent_clauses
+        let rec fresh k =
+          let cand = if k = 0 then base else base ^ string_of_int k in
+          if Collections.StringSet.mem cand seen then fresh (k + 1) else cand
+        in
+        let name = fresh 0 in
+        (Collections.StringSet.add name seen, (c.clause_id, name) :: acc))
+      (Collections.StringSet.empty, [])
+      (List.mapi (fun i c -> (i, c)) trait_decl.parent_clauses)
   in
+  let clause_names = List.rev rev_clause_names in
   (* Register the names *)
   List.fold_left
     (fun ctx (cid, cname) ->
@@ -3706,7 +3748,31 @@ let extract_trait_impl_method_items_aux (ctx : extraction_ctx)
     (* Extract the generics - we need to quantify over the generics which
        are specific to the method, and call it will all the generics
        (trait impl + method generics) *)
-    let method_generics = fn.binder_generics in
+    let pure_trait_decl =
+      TraitDeclId.Map.find_opt trait_decl_id ctx.trans_trait_decls
+    in
+    let decl_meth_opt =
+      Option.bind pure_trait_decl (fun td ->
+          List.find_opt
+            (fun (m : trait_method) -> m.method_id = method_id)
+            td.methods)
+    in
+    let eta_drop_default =
+      backend () = Lean
+      &&
+      match decl_meth_opt with
+      | Some m -> (
+          match m.default.binder_value with
+          | Some r ->
+              r.fun_id = method_decl_id
+              && List.length fn.binder_generics.types
+                 > List.length m.signature.generics.types
+          | None -> false)
+      | None -> false
+    in
+    let method_generics =
+      if eta_drop_default then empty_generic_params else fn.binder_generics
+    in
     let method_llbc_generics = fn.binder_llbc_generics in
     let method_explicit_info = fn.binder_explicit_info in
     let ctx, method_tys, method_cgs, method_tcs =
@@ -3760,14 +3826,41 @@ let extract_trait_impl_method_items_aux (ctx : extraction_ctx)
         F.pp_print_string fmt
           (ctx_get_field span (TAdtId info.ext_struct) field_id ctx);
         if quantified then
+          let fun_generics, explicit_info =
+            if eta_drop_default then
+              let n_meth_tcs = List.length fn.binder_generics.trait_clauses in
+              let all_tcs = fn.binder_value.fun_generics.trait_refs in
+              let keep_tcs = max 0 (List.length all_tcs - n_meth_tcs) in
+              let trait_refs =
+                List.filteri (fun i _ -> i < keep_tcs) all_tcs
+              in
+              ( { empty_generic_args with trait_refs },
+                { explicit_types = []; explicit_const_generics = [] } )
+            else (fn.binder_value.fun_generics, trans_explicit_info)
+          in
           extract_generic_args span ctx fmt TypeDeclId.Set.empty
-            ~explicit:(Some trans_explicit_info) fn.binder_value.fun_generics;
+            ~explicit:(Some explicit_info) fun_generics;
         F.pp_print_string fmt ")"
     | None, None ->
         let fun_name = ctx_get_local_function span method_decl_id None ctx in
         F.pp_print_string fmt fun_name;
+        let fun_generics, explicit_info =
+          if eta_drop_default then
+            let n_meth_tcs = List.length fn.binder_generics.trait_clauses in
+            let all_tcs = fn.binder_value.fun_generics.trait_refs in
+            let keep_tcs = max 0 (List.length all_tcs - n_meth_tcs) in
+            let trait_refs =
+              List.filteri (fun i _ -> i < keep_tcs) all_tcs
+            in
+            ( { empty_generic_args with trait_refs },
+              {
+                explicit_types = [];
+                explicit_const_generics = [];
+              } )
+          else (fn.binder_value.fun_generics, trans_explicit_info)
+        in
         extract_generic_args span ctx fmt TypeDeclId.Set.empty
-          ~explicit:(Some trans_explicit_info) fn.binder_value.fun_generics;
+          ~explicit:(Some explicit_info) fun_generics;
         (* The method takes the structure of [-abstract-externals] *)
         if
           match ext_info with

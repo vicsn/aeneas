@@ -788,7 +788,6 @@ let apply (trans_ctx : trans_ctx) (info : info)
               match FunDeclId.Map.find_opt fid translations with
               | Some t
                 when FunDeclId.Map.mem fid info.funs
-                     && m.binder_generics = PureUtils.empty_generic_params
                      && (match t.f.src with
                         | TraitDefaultFun _ -> true
                         | _ -> false)
@@ -796,18 +795,133 @@ let apply (trans_ctx : trans_ctx) (info : info)
                           (self_impl_of_generics
                              (TraitImplId.Set.singleton impl.def_id)
                              m.binder_value.fun_generics) ->
+                  let next_ty = ref (List.length impl.generics.types) in
+                  let extra_types = ref [] in
+                  let types_args =
+                    List.map2
+                      (fun (tp : Pure.type_param) (arg : Pure.ty) ->
+                        match arg with
+                        | TVar (Bound _) ->
+                            let index = TypeVarId.of_int !next_ty in
+                            incr next_ty;
+                            extra_types := { tp with index } :: !extra_types;
+                            Pure.TVar (Free index)
+                        | _ -> arg)
+                      t.f.signature.generics.types
+                      m.binder_value.fun_generics.types
+                  in
+                  let extra_types = List.rev !extra_types in
+                  let next_cg =
+                    ref (List.length impl.generics.const_generics)
+                  in
+                  let extra_cgs = ref [] in
+                  let cgs_args =
+                    List.map2
+                      (fun (cg : Pure.const_generic_param)
+                           (arg : Pure.const_generic) ->
+                        match arg with
+                        | Pure.CgVar (Bound _) ->
+                            let index = ConstGenericVarId.of_int !next_cg in
+                            incr next_cg;
+                            extra_cgs := { cg with index } :: !extra_cgs;
+                            Pure.CgVar (Free index)
+                        | _ -> arg)
+                      t.f.signature.generics.const_generics
+                      m.binder_value.fun_generics.const_generics
+                  in
+                  let extra_cgs = List.rev !extra_cgs in
+                  let next_tc = ref (List.length impl.generics.trait_clauses) in
+                  let extra_tcs = ref [] in
+                  let extra_llbc_tcs = ref [] in
+                  let prelim_subst =
+                    PureUtils.make_subst_from_generics t.f.signature.generics
+                      {
+                        m.binder_value.fun_generics with
+                        types = types_args;
+                        const_generics = cgs_args;
+                      }
+                  in
+                  let tcs_args =
+                    List.map2
+                      (fun (tc : Pure.trait_param) (arg : Pure.trait_ref) ->
+                        match arg.trait_id with
+                        | Clause (Bound _) ->
+                            let clause_id = TraitClauseId.of_int !next_tc in
+                            incr next_tc;
+                            let generics =
+                              PureUtils.generic_args_substitute prelim_subst
+                                tc.generics
+                            in
+                            let new_tc = { tc with clause_id; generics } in
+                            extra_tcs := new_tc :: !extra_tcs;
+                            (match
+                               List.find_opt
+                                 (fun (c : Types.trait_param) ->
+                                   c.clause_id = tc.clause_id)
+                                 t.f.signature.llbc_generics.trait_clauses
+                             with
+                            | Some c ->
+                                extra_llbc_tcs :=
+                                  { c with clause_id } :: !extra_llbc_tcs
+                            | None -> ());
+                            ({
+                               trait_id = Clause (Free clause_id);
+                               trait_decl_ref =
+                                 {
+                                   arg.trait_decl_ref with
+                                   decl_generics = generics;
+                                 };
+                             }
+                              : Pure.trait_ref)
+                        | _ -> arg)
+                      t.f.signature.generics.trait_clauses
+                      m.binder_value.fun_generics.trait_refs
+                  in
+                  let extra_tcs = List.rev !extra_tcs in
+                  let extra_llbc_tcs = List.rev !extra_llbc_tcs in
+                  let full_generics : Pure.generic_args =
+                    {
+                      types = types_args;
+                      const_generics = cgs_args;
+                      trait_refs = tcs_args;
+                    }
+                  in
                   let inst =
                     PureUtils.fun_sig_substitute
                       (PureUtils.make_subst_from_generics t.f.signature.generics
-                         m.binder_value.fun_generics)
+                         full_generics)
                       t.f.signature
+                  in
+                  let generics : Pure.generic_params =
+                    {
+                      types = impl.generics.types @ extra_types;
+                      const_generics = impl.generics.const_generics @ extra_cgs;
+                      trait_clauses = impl.generics.trait_clauses @ extra_tcs;
+                    }
+                  in
+                  let explicit_info : Pure.explicit_info =
+                    {
+                      explicit_types =
+                        impl.explicit_info.explicit_types
+                        @ List.map (fun _ -> Pure.Implicit) extra_types;
+                      explicit_const_generics =
+                        impl.explicit_info.explicit_const_generics
+                        @ List.map (fun _ -> Pure.Implicit) extra_cgs;
+                    }
+                  in
+                  let llbc_generics : Types.generic_params =
+                    {
+                      impl.llbc_generics with
+                      trait_clauses =
+                        impl.llbc_generics.trait_clauses @ extra_llbc_tcs;
+                    }
                   in
                   let sg : Pure.fun_sig =
                     {
                       t.f.signature with
-                      generics = impl.generics;
-                      explicit_info = impl.explicit_info;
-                      llbc_generics = impl.llbc_generics;
+                      generics;
+                      explicit_info;
+                      llbc_generics;
                       inputs = inst.inputs;
                       output = inst.output;
                     }

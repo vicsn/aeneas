@@ -499,7 +499,29 @@ let rec translate_fwd_ty (span : Meta.span option) (decls_ctx : C.decls_ctx)
           (* Substitute *)
           let subst = make_subst_from_generics sg.generics generics in
           ty_substitute subst sigs.ty
-      | T.TraitMethod _ -> [%craise_opt_span] span "Unimplemented")
+      | T.TraitMethod (trait_ref, method_id) ->
+          let trait_decl =
+            [%unwrap_opt_span] span
+              (TraitDeclId.Map.find_opt trait_ref.trait_decl_ref.id
+                 decls_ctx.crate.trait_decls)
+              "Could not lookup a trait declaration"
+          in
+          let sigs =
+            translate_flat_trait_method_sigs_by_id decls_ctx trait_decl
+              method_id
+          in
+          let sg = sigs.sg in
+          [%cassert_opt_span] span
+            (RegionGroupId.Map.for_all
+               (fun _ (e : fun_effect_info) -> not e.can_fail)
+               sg.back_effect_info)
+            "Unimplemented";
+          let trait_ref = translate_fwd_trait_ref span decls_ctx trait_ref in
+          let all_generics =
+            append_generic_args trait_ref.trait_decl_ref.decl_generics generics
+          in
+          let subst = make_subst_from_generics sg.generics all_generics in
+          ty_substitute subst sigs.ty)
   | TFnPtr _ -> [%craise_opt_span] span "Arrow types are not supported yet"
   | TDynTrait { binder } ->
       let params, _predicates =
@@ -1178,9 +1200,8 @@ and translate_fun_sigs_from_decomposed (dsg : Pure.decomposed_fun_sig) :
   let ty = mk_arrows sg.inputs sg.output in
   { dsg; sg; ty }
 
-and translate_flat_trait_method_sigs (decls_ctx : C.decls_ctx)
-    (trait_decl : A.trait_decl) (method_id : TraitMethodId.id)
-    (_bound_method : A.trait_method T.binder) : fun_sigs =
+and translate_flat_trait_method_sigs_by_id (decls_ctx : C.decls_ctx)
+    (trait_decl : A.trait_decl) (method_id : TraitMethodId.id) : fun_sigs =
   let span = trait_decl.item_meta.span in
   let trait_decl_ref : T.trait_decl_ref =
     let generics =
@@ -1198,6 +1219,11 @@ and translate_flat_trait_method_sigs (decls_ctx : C.decls_ctx)
   in
   let input_names = List.map (fun _ -> None) sg.item_binder_value.inputs in
   translate_fun_sigs (Some span) decls_ctx fun_id sg input_names
+
+and translate_flat_trait_method_sigs (decls_ctx : C.decls_ctx)
+    (trait_decl : A.trait_decl) (method_id : TraitMethodId.id)
+    (_bound_method : A.trait_method T.binder) : fun_sigs =
+  translate_flat_trait_method_sigs_by_id decls_ctx trait_decl method_id
 
 and translate_trait_method_sig (decls_ctx : C.decls_ctx)
     (trait_decl : A.trait_decl) (method_id : TraitMethodId.id)
