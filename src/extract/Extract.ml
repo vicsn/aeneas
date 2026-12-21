@@ -3825,7 +3825,7 @@ let extract_trait_impl_method_items_aux (ctx : extraction_ctx)
         F.pp_print_string fmt "(ext.";
         F.pp_print_string fmt
           (ctx_get_field span (TAdtId info.ext_struct) field_id ctx);
-        if quantified then
+        if quantified then (
           let fun_generics, explicit_info =
             if eta_drop_default then
               let n_meth_tcs = List.length fn.binder_generics.trait_clauses in
@@ -3839,7 +3839,7 @@ let extract_trait_impl_method_items_aux (ctx : extraction_ctx)
             else (fn.binder_value.fun_generics, trans_explicit_info)
           in
           extract_generic_args span ctx fmt TypeDeclId.Set.empty
-            ~explicit:(Some explicit_info) fun_generics;
+            ~explicit:(Some explicit_info) fun_generics);
         F.pp_print_string fmt ")"
     | None, None ->
         let fun_name = ctx_get_local_function span method_decl_id None ctx in
