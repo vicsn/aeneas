@@ -2078,8 +2078,19 @@ let ctx_compute_var_basename (span : Meta.span) (ctx : extraction_ctx)
               (* The name shouldn't be empty, and its last element (after we remove
                  the target architecture suffix) should be an ident *)
               let name = LlbcAstUtils.strip_target_suffix def.item_meta.name in
-              let cl = Collections.List.last name in
-              name_from_type_ident (TypesUtils.as_ident cl))
+              (* The last element may not be an ident, for instance for the
+                 partial instantiations of [--monomorphize-mut]: we use the
+                 last ident. *)
+              let ident =
+                List.find_map
+                  (fun (e : Charon.Types.path_elem) ->
+                    match e with
+                    | Charon.Types.PeIdent _ | Charon.Types.PeBuiltin _ ->
+                        Some (TypesUtils.as_ident e)
+                    | _ -> None)
+                  (List.rev name)
+              in
+              name_from_type_ident (Option.value ident ~default:"x"))
       | TVar _ -> (
           (* TODO: use "t" also for F* *)
           match backend () with
