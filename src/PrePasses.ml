@@ -2862,7 +2862,65 @@ let erase_fn_item_regions (crate : crate) : crate =
   in
   visitor#visit_crate () crate
 
+(** Replace unsupported type arguments (e.g., [fn() -> T] or [dyn Trait]) inside
+    zero-sized [core::marker::PhantomData<T>] with [()], so [PhantomData<fn() -> K>]
+    does not fail with "Arrow types are not supported yet". *)
+let erase_phantom_data_args (crate : crate) : crate =
+  let is_phantom_data_name (name : name) : bool =
+    match name with
+    | [
+        PeIdent ("core", _);
+        PeIdent ("marker", _);
+        PeIdent ("PhantomData", _);
+      ] -> true
+    | _ -> false
+  in
+  let phantom_ids =
+    TypeDeclId.Map.fold
+      (fun id (decl : type_decl) acc ->
+        if is_phantom_data_name decl.item_meta.name then
+          TypeDeclId.Set.add id acc
+        else acc)
+      crate.type_decls TypeDeclId.Set.empty
+  in
+  if TypeDeclId.Set.is_empty phantom_ids then crate
+  else
+    let has_unsupported_ty (ty : ty) : bool =
+      let found = ref false in
+      let checker =
+        object
+          inherit [_] iter_ty
+          method! visit_TFnPtr _ _ = found := true
+          method! visit_TDynTrait _ _ = found := true
+        end
+      in
+      checker#visit_ty () ty;
+      !found
+    in
+    let unit_ty = mk_unit_ty in
+    let visitor =
+      object
+        inherit [_] map_crate as super
+
+        method! visit_type_decl_ref env (tref : type_decl_ref) =
+          if tref.builtin = None && TypeDeclId.Set.mem tref.id phantom_ids then
+            if List.exists has_unsupported_ty tref.generics.types then
+              {
+                tref with
+                generics =
+                  {
+                    empty_generic_args with
+                    types = List.map (fun _ -> unit_ty) tref.generics.types;
+                  };
+              }
+            else super#visit_type_decl_ref env tref
+          else super#visit_type_decl_ref env tref
+      end
+    in
+    visitor#visit_crate () crate
+
 let apply_passes (crate : crate) : crate =
+  let crate = erase_phantom_data_args crate in
   let crate = erase_fn_item_regions crate in
   (* Passes that apply to the whole crate *)
   let crate = update_array_default crate in

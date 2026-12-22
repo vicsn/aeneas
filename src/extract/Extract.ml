@@ -3757,24 +3757,38 @@ let extract_trait_impl_method_items_aux (ctx : extraction_ctx)
             (fun (m : trait_method) -> m.method_id = method_id)
             td.methods)
     in
-    let eta_drop_default =
+    let has_extra_binder_tys =
       backend () = Lean
       &&
       match decl_meth_opt with
-      | Some m -> (
-          match m.default.binder_value with
-          | Some r ->
-              r.fun_id = method_decl_id
-              && List.length fn.binder_generics.types
-                 > List.length m.signature.generics.types
-          | None -> false)
+      | Some m ->
+          List.length fn.binder_generics.types
+          > List.length m.signature.generics.types
       | None -> false
     in
-    let method_generics =
-      if eta_drop_default then empty_generic_params else fn.binder_generics
+    let takes_ext =
+      match ext_info with
+      | Some info -> FunDeclId.Set.mem method_decl_id info.ext_funs
+      | None -> false
     in
-    let method_llbc_generics = fn.binder_llbc_generics in
-    let method_explicit_info = fn.binder_explicit_info in
+    let eta_drop_default = has_extra_binder_tys && not takes_ext in
+    let use_decl_meth_generics = has_extra_binder_tys && takes_ext in
+    let method_generics, method_llbc_generics, method_explicit_info =
+      if eta_drop_default then
+        (empty_generic_params, fn.binder_llbc_generics, fn.binder_explicit_info)
+      else if use_decl_meth_generics then
+        match decl_meth_opt with
+        | Some m ->
+            ( m.signature.generics,
+              m.signature.llbc_generics,
+              m.signature.explicit_info )
+        | None ->
+            ( fn.binder_generics,
+              fn.binder_llbc_generics,
+              fn.binder_explicit_info )
+      else
+        (fn.binder_generics, fn.binder_llbc_generics, fn.binder_explicit_info)
+    in
     let ctx, method_tys, method_cgs, method_tcs =
       ctx_add_generic_params span trans_name Method method_llbc_generics
         method_generics ctx
@@ -3825,7 +3839,7 @@ let extract_trait_impl_method_items_aux (ctx : extraction_ctx)
         F.pp_print_string fmt "(ext.";
         F.pp_print_string fmt
           (ctx_get_field span (TAdtId info.ext_struct) field_id ctx);
-        if quantified then
+        if quantified then (
           let fun_generics, explicit_info =
             if eta_drop_default then
               let n_meth_tcs = List.length fn.binder_generics.trait_clauses in
@@ -3839,7 +3853,7 @@ let extract_trait_impl_method_items_aux (ctx : extraction_ctx)
             else (fn.binder_value.fun_generics, trans_explicit_info)
           in
           extract_generic_args span ctx fmt TypeDeclId.Set.empty
-            ~explicit:(Some explicit_info) fun_generics;
+            ~explicit:(Some explicit_info) fun_generics);
         F.pp_print_string fmt ")"
     | None, None ->
         let fun_name = ctx_get_local_function span method_decl_id None ctx in
@@ -3857,6 +3871,14 @@ let extract_trait_impl_method_items_aux (ctx : extraction_ctx)
                 explicit_types = [];
                 explicit_const_generics = [];
               } )
+          else if use_decl_meth_generics then
+            let n_exp_tys = List.length trans_explicit_info.explicit_types in
+            let types =
+              List.filteri
+                (fun i _ -> i < n_exp_tys)
+                fn.binder_value.fun_generics.types
+            in
+            ({ fn.binder_value.fun_generics with types }, trans_explicit_info)
           else (fn.binder_value.fun_generics, trans_explicit_info)
         in
         extract_generic_args span ctx fmt TypeDeclId.Set.empty
