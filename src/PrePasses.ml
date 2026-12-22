@@ -3899,6 +3899,53 @@ let eliminate_outer_breaks (_crate : crate) (f : fun_decl) : fun_decl =
   in
   match f.body with
   | StructuredBody body ->
+(** Let the temporaries of a large body share their storage.
+
+    The interpreter keeps a binding for every local, and rebuilds the environment
+    at every step, so that its cost is the product of the number of statements
+    and of the number of locals. Unrolled code (for instance the seven rounds of
+    a vectorized hash function) has thousands of temporaries, each of which lives
+    for a few statements.
+
+    This is a linear-scan register allocation: a temporary whose only
+    [StorageLive] and only [StorageDead] are in the same block, in this order,
+    takes the place of a dead temporary of the same type. Charon ends the
+    references that it introduces for the array accesses at the end of the body:
+    as a reference has no destructor, we end it after its last use instead. We
+    only do this in the bodies which have many locals, to leave the other
+    translations unchanged. *)
+let share_temporaries (_ : crate) (f : fun_decl) : fun_decl =
+  let threshold = 500 in
+  match f.body with
+  | StructuredBody body when List.length body.locals.locals > threshold ->
+      let lives = Hashtbl.create 1000 in
+      let deads = Hashtbl.create 1000 in
+      let count tbl id =
+        Hashtbl.replace tbl id
+          (1 + Option.value ~default:0 (Hashtbl.find_opt tbl id))
+      in
+      let counter =
+        object
+          inherit [_] iter_statement
+          method! visit_StorageLive _ id = count lives id
+          method! visit_StorageDead _ id = count deads id
+        end
+      in
+      counter#visit_block () body.body;
+      let locals = Hashtbl.create 1000 in
+      List.iteri
+        (fun i (l : local) ->
+          if i > body.locals.arg_count && l.name = None && l.drop_flag_for = None
+          then Hashtbl.add locals l.index l.local_ty)
+        body.locals.locals;
+      let once id =
+        Hashtbl.mem locals id
+        && Hashtbl.find_opt lives id = Some 1
+        && Hashtbl.find_opt deads id = Some 1
+      in
+      (* The storage of every temporary, and the dead storage of every type *)
+      let storage = Hashtbl.create 1000 in
+      let free = Hashtbl.create 100 in
       let visitor =
         object (self)
           inherit [_] map_statement as super
@@ -4068,6 +4115,87 @@ let prune_spurious_closure_outer_ref_outlives (crate : crate) : crate =
     in
     { crate with type_decls; fun_decls }
 
+          method! visit_local_id _ id =
+            Option.value ~default:id (Hashtbl.find_opt storage id)
+
+          method! visit_block env b =
+            let dead_here = Hashtbl.create 100 in
+            List.iter
+              (fun (st : statement) ->
+                match st.kind with
+                | StorageDead id -> Hashtbl.replace dead_here id ()
+                | _ -> ())
+              b.statements;
+            (* Move the ends of the references after their last uses *)
+            let last_use = Hashtbl.create 100 in
+            List.iteri
+              (fun i (st : statement) ->
+                match st.kind with
+                | StorageDead _ -> ()
+                | _ ->
+                    let uses =
+                      object
+                        inherit [_] iter_statement
+                        method! visit_local_id _ id = Hashtbl.replace last_use id i
+                      end
+                    in
+                    uses#visit_statement () st)
+              b.statements;
+            let ended = Hashtbl.create 100 in
+            let movable id =
+              once id
+              && Hashtbl.mem last_use id
+              && match Hashtbl.find locals id with TRef _ -> true | _ -> false
+            in
+            List.iter
+              (fun (st : statement) ->
+                match st.kind with
+                | StorageDead id when movable id ->
+                    Hashtbl.add ended (Hashtbl.find last_use id) st
+                | _ -> ())
+              b.statements;
+            let statements =
+              List.concat
+                (List.mapi
+                   (fun i (st : statement) ->
+                     match st.kind with
+                     | StorageDead id when movable id -> []
+                     | _ -> st :: Hashtbl.find_all ended i)
+                   b.statements)
+            in
+            let update (st : statement) =
+              match st.kind with
+              | StorageLive id when once id && Hashtbl.mem dead_here id ->
+                  let ty = Hashtbl.find locals id in
+                  (match Hashtbl.find_opt free ty with
+                  | Some (id' :: ids) ->
+                      Hashtbl.replace free ty ids;
+                      Hashtbl.replace storage id id'
+                  | _ -> Hashtbl.replace storage id id);
+                  self#visit_statement env st
+              | StorageDead id when Hashtbl.mem storage id ->
+                  let st = self#visit_statement env st in
+                  let ty = Hashtbl.find locals id in
+                  let ids = Option.value ~default:[] (Hashtbl.find_opt free ty) in
+                  Hashtbl.replace free ty (Hashtbl.find storage id :: ids);
+                  st
+              | _ -> super#visit_statement env st
+            in
+            { b with statements = List.map update statements }
+        end
+      in
+      let block = visitor#visit_block () body.body in
+      let is_used (l : local) =
+        match Hashtbl.find_opt storage l.index with
+        | Some id -> id = l.index
+        | None -> true
+      in
+      let locals =
+        { body.locals with locals = List.filter is_used body.locals.locals }
+      in
+      { f with body = StructuredBody { body with locals; body = block } }
+  | _ -> f
+
 let apply_passes (crate : crate) : crate =
   let crate = prune_spurious_closure_outer_ref_outlives crate in
   let crate = erase_phantom_data_args crate in
@@ -4088,6 +4216,7 @@ let apply_passes (crate : crate) : crate =
       ("lower_bool_then", lower_bool_then);
       ("remove_unreachable", remove_unreachable);
       ("eliminate_outer_breaks", eliminate_outer_breaks);
+      ("share_temporaries", share_temporaries);
       ("update_loop", update_loops);
       ("kill_dead_temporaries_around_loops", kill_dead_temporaries_around_loops);
       ("reborrow_at_end_of_iterations", reborrow_at_end_of_iterations);

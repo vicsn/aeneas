@@ -421,9 +421,13 @@ module MakeMatcher (M : PrimMatcher) : Matcher = struct
             M.match_shared_loans match_rec ctx0 ctx1 ty id0 id1 sv
         | VMutLoan id0, VMutLoan id1 ->
             M.match_mut_loans match_rec ctx0 ctx1 ty id0 id1
-        | VSharedLoan _, VMutLoan _ | VMutLoan _, VSharedLoan _ ->
-            (* TODO: *)
-            [%craise_recover] M.recover M.span "Unimplemented"
+        | VSharedLoan _, VMutLoan _ ->
+            (* We can not join a shared loan with a mutable loan: end the mutable
+               loan. Matching it with bottom does exactly this, and tells the
+               matchers which can not update the contexts that the values differ. *)
+            M.match_bottom_with_other match_rec ctx0 ctx1 ~bottom_is_left:true v1
+        | VMutLoan _, VSharedLoan _ ->
+            M.match_bottom_with_other match_rec ctx0 ctx1 ~bottom_is_left:false v0
       end
     | VSymbolic sv0, VSymbolic sv1 ->
         [%cassert_recover] M.recover M.span

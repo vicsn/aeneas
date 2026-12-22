@@ -683,6 +683,15 @@ let eval_global_as_fresh_symbolic_value (span : Meta.span)
       (ctx, mk_tvalue_from_symbolic_value sval, ty, cc)
 
 (** Evaluate a statement. *)
+let remove_dummy_values_without_borrows (ctx : eval_ctx) : eval_ctx =
+  let is_useless = function
+    | EBinding (BDummy _, v) -> not (concrete_borrows_loans_in_value v.value)
+    | _ -> false
+  in
+  if List.exists is_useless ctx.env then
+    { ctx with env = List.filter (fun ee -> not (is_useless ee)) ctx.env }
+  else ctx
+
 let rec eval_statement (config : config) (st : statement) : stl_cm_fun =
  fun ctx ->
   (* Debugging *)
@@ -712,6 +721,9 @@ and eval_statement_list (config : config) span (stmts : statement list) :
   match stmts with
   | [] -> ([ (ctx, Unit) ], cf_singleton __FILE__ __LINE__ span)
   | hd :: tl ->
+      (* Large straight-line bodies leave many anonymous values behind: drop those
+         which hold no borrow and no loan, as nothing can refer to them *)
+      let ctx = remove_dummy_values_without_borrows ctx in
       (* Evaluate the first statement *)
       let ctx_resl, cf_st1 = eval_statement config hd ctx in
       (* Evaluate the sequence (evaluate the following statements if the first
