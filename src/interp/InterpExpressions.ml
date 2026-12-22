@@ -1155,6 +1155,14 @@ let eval_binary_op_symbolic (config : config) (span : Meta.span) (binop : binop)
     * (SymbolicAst.expr -> SymbolicAst.expr) =
   (* Evaluate the operands *)
   let (v1, v2), ctx, cc = eval_two_operands config span op1 op2 ctx in
+  match (binop, v1.value, v2.value) with
+  | ( (Eq | Ne | Lt | Le | Ge | Gt),
+      VLiteral (VScalar _),
+      VLiteral (VScalar _) ) ->
+      (* The comparison of two constants is a constant: the branch which is
+         never taken doesn't have to be in the subset we support *)
+      (eval_binary_op_concrete_compute span binop v1 v2 ctx, ctx, cc)
+  | _ ->
   (* Generate a fresh symbolic value to store the result *)
   let res_sv_id = ctx.fresh_symbolic_value_id () in
   let res_sv_ty =
