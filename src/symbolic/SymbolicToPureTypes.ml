@@ -1203,7 +1203,7 @@ and unfold_tuple_struct_of_decls_ctx (decls_ctx : C.decls_ctx)
     match TypeDeclId.Map.find_opt tid decls_ctx.type_ctx.type_decls with
     | Some decl -> (
         match decl.kind with
-        | T.Struct ([] as fields) | T.Struct ([ _ ] as fields) ->
+        | T.Struct fields ->
             let decl_generics, _ =
               translate_generic_params None decl.generics
             in
