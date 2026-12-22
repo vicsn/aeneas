@@ -14,4 +14,10 @@ structure core.hash.Hasher (Self : Type _) where
 structure core.hash.Hash (Self : Type _) where
   hash : forall {H : Type}, core.hash.Hasher H → Self → H → Result H
 
+/-- `core::hash::BuildHasher` (<https://doc.rust-lang.org/std/hash/trait.BuildHasher.html>). -/
+@[rust_trait "core::hash::BuildHasher" (parentClauses := ["HasherInst"])]
+structure core.hash.BuildHasher (Self : Type _) (Self_Hasher : Type _) where
+  HasherInst : core.hash.Hasher Self_Hasher
+  build_hasher : Self → Result Self_Hasher
+
 end Aeneas.Std

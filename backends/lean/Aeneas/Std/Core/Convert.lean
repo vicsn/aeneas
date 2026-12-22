@@ -92,6 +92,18 @@ theorem core.result.Result.ok?_Ok {T E : Type _} (x : T) :
 theorem core.result.Result.ok?_Err {T E : Type _} (e : E) :
   (core.result.Result.Err e : core.result.Result T E).ok? = false := by grind [ok?]
 
+/-- `Result::from_output` (`Try`): wraps `output` in `Ok`. -/
+@[expose, rust_fun
+  "core::result::{core::ops::try_trait::Try<core::result::Result<@T, @E>>}::from_output"]
+def core.result.Result.Insts.CoreOpsTry_traitTry.from_output
+  {T : Type _} (E : Type _) (output : T) : Std.Result (core.result.Result T E) :=
+  .ok (.Ok output)
+
+@[simp]
+theorem core.result.Result.Insts.CoreOpsTry_traitTry.from_output_eq
+  {T : Type _} (E : Type _) (output : T) :
+  core.result.Result.Insts.CoreOpsTry_traitTry.from_output E output = .ok (.Ok output) := rfl
+
 /-- `Result::branch` (`Try`): `Ok v ⇒ Continue v`, `Err e ⇒ Break (Err e)`. -/
 @[expose, rust_fun
   "core::result::{core::ops::try_trait::Try<core::result::Result<@T, @E>>}::branch"]
@@ -186,6 +198,32 @@ theorem
     simp at hfrom
     obtain ⟨ v, hfrom ⟩ := hfrom
     simp [from_residual, hfrom]
+
+@[expose, reducible, rust_trait_impl
+  "core::ops::try_trait::FromResidual<core::result::Result<@T, @F>, core::result::Result<!, @E>>"]
+def core.result.Result.Insts.CoreOpsTry_traitFromResidualResult
+  (T : Type _) {E F : Type _} (convertFromInst : core.convert.From F E) :
+  core.ops.try_trait.FromResidual (core.result.Result T F) (core.result.Result Never E) := {
+  from_residual := core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual T convertFromInst
+}
+
+@[expose, reducible, rust_trait_impl
+  "core::ops::try_trait::Try<core::result::Result<@T, @E>>"]
+def core.result.Result.Insts.CoreOpsTry_traitTry (T E : Type u) :
+  core.ops.try_trait.Try (core.result.Result T E) := {
+  Output := T
+  Residual := core.result.Result Never E
+  FromResidualInst := core.result.Result.Insts.CoreOpsTry_traitFromResidualResult T (core.convert.FromSame E)
+  from_output := core.result.Result.Insts.CoreOpsTry_traitTry.from_output E
+  branch := core.result.Result.Insts.CoreOpsTry.branch
+}
+
+@[expose, reducible, rust_trait_impl
+  "core::ops::try_trait::Residual<core::result::Result<!, @E>, @T, core::result::Result<@T, @E>>"]
+def core.result.ResultNeverE.Insts.CoreOpsTry_traitResidualTResult (T E : Type u) :
+  core.ops.try_trait.Residual (core.result.Result Never E) T (core.result.Result T E) := {
+  TryInst := core.result.Result.Insts.CoreOpsTry_traitTry T E
+}
 
 /-- Model of `AsRef<U>` for `&T`
     (<https://doc.rust-lang.org/std/convert/trait.AsRef.html#impl-AsRef%3CU%3E-for-%26T>): as in Rust,

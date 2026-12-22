@@ -15,6 +15,11 @@ an empty cell with `get_or_init` computes the value again. -/
 @[expose, reducible, rust_type "std::sync::once_lock::OnceLock"]
 def std.sync.once_lock.OnceLock (T : Type u) : Type u := Option T
 
+/-- Model of `OnceLock::new`: an empty cell. -/
+@[expose, rust_fun "std::sync::once_lock::{std::sync::once_lock::OnceLock<@T>}::new"]
+def std.sync.once_lock.OnceLock.new (T : Type _) : Result (std.sync.once_lock.OnceLock T) :=
+  ok none
+
 /-- Model of `impl<T> From<T> for OnceLock<T>`: a cell that holds the value. -/
 @[expose, rust_fun "std::sync::once_lock::{core::convert::From<std::sync::once_lock::OnceLock<@T>, @T>}::from"]
 def std.sync.once_lock.OnceLock.from {T : Type _} (x : T) :

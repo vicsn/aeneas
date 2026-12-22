@@ -29,6 +29,56 @@ def core.num.nonzero.ZeroablePrimitiveU64 :
     core.num.nonzero.ZeroablePrimitive U64 core.num.niche_types.NonZeroU64Inner :=
   ⟨fun n => decide (n = 0#u64)⟩
 
+/-- `core::num::niche_types::NonZeroU8Inner`, the representation of `NonZero<u8>`. -/
+@[expose, reducible, rust_type "core::num::niche_types::NonZeroU8Inner"]
+def core.num.niche_types.NonZeroU8Inner : Type := U8
+
+/-- `impl ZeroablePrimitive for u8`. -/
+@[expose, reducible, rust_trait_impl "core::num::nonzero::ZeroablePrimitive<u8, core::num::niche_types::NonZeroU8Inner>"]
+def core.num.nonzero.ZeroablePrimitiveU8 :
+    core.num.nonzero.ZeroablePrimitive U8 core.num.niche_types.NonZeroU8Inner :=
+  ⟨fun n => decide (n = 0#u8)⟩
+
+/-- `core::num::niche_types::NonZeroU16Inner`, the representation of `NonZero<u16>`. -/
+@[expose, reducible, rust_type "core::num::niche_types::NonZeroU16Inner"]
+def core.num.niche_types.NonZeroU16Inner : Type := U16
+
+/-- `impl ZeroablePrimitive for u16`. -/
+@[expose, reducible, rust_trait_impl "core::num::nonzero::ZeroablePrimitive<u16, core::num::niche_types::NonZeroU16Inner>"]
+def core.num.nonzero.ZeroablePrimitiveU16 :
+    core.num.nonzero.ZeroablePrimitive U16 core.num.niche_types.NonZeroU16Inner :=
+  ⟨fun n => decide (n = 0#u16)⟩
+
+/-- `core::num::niche_types::NonZeroU32Inner`, the representation of `NonZero<u32>`. -/
+@[expose, reducible, rust_type "core::num::niche_types::NonZeroU32Inner"]
+def core.num.niche_types.NonZeroU32Inner : Type := U32
+
+/-- `impl ZeroablePrimitive for u32`. -/
+@[expose, reducible, rust_trait_impl "core::num::nonzero::ZeroablePrimitive<u32, core::num::niche_types::NonZeroU32Inner>"]
+def core.num.nonzero.ZeroablePrimitiveU32 :
+    core.num.nonzero.ZeroablePrimitive U32 core.num.niche_types.NonZeroU32Inner :=
+  ⟨fun n => decide (n = 0#u32)⟩
+
+/-- `core::num::niche_types::NonZeroU128Inner`, the representation of `NonZero<u128>`. -/
+@[expose, reducible, rust_type "core::num::niche_types::NonZeroU128Inner"]
+def core.num.niche_types.NonZeroU128Inner : Type := U128
+
+/-- `impl ZeroablePrimitive for u128`. -/
+@[expose, reducible, rust_trait_impl "core::num::nonzero::ZeroablePrimitive<u128, core::num::niche_types::NonZeroU128Inner>"]
+def core.num.nonzero.ZeroablePrimitiveU128 :
+    core.num.nonzero.ZeroablePrimitive U128 core.num.niche_types.NonZeroU128Inner :=
+  ⟨fun n => decide (n = 0#u128)⟩
+
+/-- `core::num::niche_types::NonZeroUsizeInner`, the representation of `NonZero<usize>`. -/
+@[expose, reducible, rust_type "core::num::niche_types::NonZeroUsizeInner"]
+def core.num.niche_types.NonZeroUsizeInner : Type := Usize
+
+/-- `impl ZeroablePrimitive for usize`. -/
+@[expose, reducible, rust_trait_impl "core::num::nonzero::ZeroablePrimitive<usize, core::num::niche_types::NonZeroUsizeInner>"]
+def core.num.nonzero.ZeroablePrimitiveUsize :
+    core.num.nonzero.ZeroablePrimitive Usize core.num.niche_types.NonZeroUsizeInner :=
+  ⟨fun n => decide (n = 0#usize)⟩
+
 /-- Model of `core::num::NonZero<T>`: the value, which is not zero. -/
 @[expose, reducible, rust_type "core::num::nonzero::NonZero"]
 def core.num.nonzero.NonZero (T _Inner : Type) : Type := T

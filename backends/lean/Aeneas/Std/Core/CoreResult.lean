@@ -133,4 +133,26 @@ theorem core.result.Result.ok.spec {T E : Type _} (x : core.result.Result T E) :
       | .Err _ => o = none ⦄ := by
   cases x <;> simp [WP.spec_ok]
 
+/-- Pure model of `Result::is_ok_and`: `false` on `Err`, and the result of `f` on `Ok`. -/
+@[expose, rust_fun "core::result::{core::result::Result<@T, @E>}::is_ok_and"]
+def core.result.Result.is_ok_and
+  {T E F : Type _} (fnOnce : core.ops.function.FnOnce F T Bool)
+  (x : core.result.Result T E) (f : F) :
+  Std.Result Bool :=
+  match x with
+  | .Err _ => .ok false
+  | .Ok value => fnOnce.call_once f value
+
+@[simp]
+theorem core.result.Result.is_ok_and_ok
+  {T E F : Type _} (fnOnce : core.ops.function.FnOnce F T Bool) (value : T) (f : F) :
+  core.result.Result.is_ok_and fnOnce (.Ok value : core.result.Result T E) f =
+    fnOnce.call_once f value := rfl
+
+@[simp]
+theorem core.result.Result.is_ok_and_err
+  {T E F : Type _} (fnOnce : core.ops.function.FnOnce F T Bool) (error : E) (f : F) :
+  core.result.Result.is_ok_and fnOnce (.Err error : core.result.Result T E) f =
+    .ok false := rfl
+
 end Aeneas.Std

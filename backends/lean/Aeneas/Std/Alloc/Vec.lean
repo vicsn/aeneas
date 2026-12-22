@@ -180,7 +180,7 @@ theorem Vec.push_spec {α : Type u} (v : Vec α) (x : α) (h : v.val.length < Us
 
 @[expose, rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::insert" (keepParams := [true, false])]
 def Vec.insert {α : Type u} (v: Vec α) (i: Usize) (x: α) : Result (Vec α) :=
-  if i.val < v.length then
+  if i.val ≤ v.length then
     if h : v.length < Usize.max then
       ok (.from (v.val.insertIdx i x)
         (List.length_insertIdx_le_succ.trans (Nat.succ_le_of_lt h)))
@@ -191,7 +191,7 @@ def Vec.insert {α : Type u} (v: Vec α) (i: Usize) (x: α) : Result (Vec α) :=
 
 @[step]
 theorem Vec.insert_spec {α : Type u} (v: Vec α) (i: Usize) (x: α)
-  (hbound : i.val < v.length)
+  (hbound : i.val ≤ v.length)
   (hsize : v.length < Usize.max) :
   v.insert i x ⦃ nv => nv.val = v.val.insertIdx i x ⦄ := by
   simp [insert, *]
@@ -420,6 +420,11 @@ def alloc.vec.Vec.extend_from_slice {T : Type _} (cloneInst : core.clone.Clone T
 def alloc.vec.Vec.deref {T : Type _} (v : alloc.vec.Vec T) : Slice T :=
   .from v.val v.property
 
+/-- `Vec::as_slice` (<https://doc.rust-lang.org/std/vec/struct.Vec.html#method.as_slice>). -/
+@[expose, simp, rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::as_slice" (keepParams := [true, false])]
+def alloc.vec.Vec.as_slice {T : Type _} (v : alloc.vec.Vec T) : Result (Slice T) :=
+  ok (alloc.vec.Vec.deref v)
+
 @[expose, reducible, rust_trait_impl "core::ops::deref::Deref<alloc::vec::Vec<@T>, [@T]>" (keepParams := [true, false])]
 def core.ops.deref.DerefVec {T : Type _} : core.ops.deref.Deref (alloc.vec.Vec T) (Slice T) := {
   deref := fun v => ok (alloc.vec.Vec.deref v)
@@ -472,6 +477,28 @@ def alloc.vec.Vec.truncate {T : Type _} (v : alloc.vec.Vec T) (len : Usize) :
     Result (alloc.vec.Vec T) :=
   if v.length ≤ len.val then ok v
   else ok (.from (v.val.take len.val) (by scalar_tac))
+
+@[simp]
+theorem alloc.vec.Vec.as_slice_eq {T : Type _} (v : alloc.vec.Vec T) :
+    alloc.vec.Vec.as_slice v = ok (alloc.vec.Vec.deref v) := rfl
+
+@[step]
+theorem alloc.vec.Vec.as_slice.spec {T : Type _} (v : alloc.vec.Vec T) :
+    alloc.vec.Vec.as_slice v ⦃ s => s = alloc.vec.Vec.deref v ⦄ := by
+  simp [WP.spec_ok]
+
+@[expose, rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::clear" (keepParams := [true, false])]
+def alloc.vec.Vec.clear {T : Type _} (_v : alloc.vec.Vec T) : Result (alloc.vec.Vec T) :=
+  ok (alloc.vec.Vec.new T)
+
+@[simp]
+theorem alloc.vec.Vec.clear_eq {T : Type _} (v : alloc.vec.Vec T) :
+    alloc.vec.Vec.clear v = ok (alloc.vec.Vec.new T) := rfl
+
+@[step]
+theorem alloc.vec.Vec.clear.spec {T : Type _} (v : alloc.vec.Vec T) :
+    alloc.vec.Vec.clear v ⦃ v' => v' = alloc.vec.Vec.new T ⦄ := by
+  simp [WP.spec_ok]
 
 /-- `alloc::vec::Vec::truncate`: the first `len` elements of the vector. -/
 @[step]

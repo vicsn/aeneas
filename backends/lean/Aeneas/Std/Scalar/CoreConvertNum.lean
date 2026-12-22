@@ -813,6 +813,13 @@ def core.num.error.TryFromIntError : Type := Unit
   else
     ok (.Err ())
 
+/-- Model of `impl TryFrom<u32> for u16` (`core/src/convert/num.rs`): `Ok` if the value fits in
+`u16`. -/
+@[expose, rust_fun "core::convert::num::{core::convert::TryFrom<u16, u32, core::num::error::TryFromIntError>}::try_from"]
+def core.convert.num.TryFromU16U32.try_from (i : U32) :
+  Result (core.result.Result U16 core.num.error.TryFromIntError) :=
+  core.num.tryFromUScalar .U16 i
+
 -- TODO: define for all scalar pairs
 @[expose, rust_fun "core::convert::num::ptr_try_from_impls::{core::convert::TryFrom<u32, usize, core::num::error::TryFromIntError>}::try_from"]
 def core.convert.num.ptr_try_from_impls.TryFromU32Usize.try_from (i : Usize) :

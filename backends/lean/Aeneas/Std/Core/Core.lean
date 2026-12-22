@@ -48,6 +48,11 @@ def marker.CopyBool : core.marker.Copy Bool := {
   cloneInst := core.clone.CloneBool
 }
 
+/-- `core::mem::forget` (<https://doc.rust-lang.org/std/mem/fn.forget.html>): the value is not
+dropped, which has no effect that this library models. -/
+@[expose, simp, rust_fun "core::mem::forget"]
+def core.mem.forget {T : Type _} (_ : T) : Result Unit := ok ()
+
 /- [core::mem::replace]
 
    This acts like a swap effectively in a functional pure world.

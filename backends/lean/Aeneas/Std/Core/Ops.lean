@@ -109,14 +109,16 @@ inductive core.ops.control_flow.ControlFlow (B : Type _) (C : Type _) where
 | Break : B → core.ops.control_flow.ControlFlow B C
 
 @[rust_trait "core::ops::try_trait::Try" (parentClauses := ["FromResidualInst"])]
-structure core.ops.try_trait.Try (Self Output Residual : Type _) where
+structure core.ops.try_trait.Try (Self : Type u) where
+  Output : Type u
+  Residual : Type u
   FromResidualInst : core.ops.try_trait.FromResidual Self Residual
   from_output : Output → Result Self
   branch : Self → Result (core.ops.control_flow.ControlFlow Residual Output)
 
 @[rust_trait "core::ops::try_trait::Residual" (parentClauses := ["TryInst"])]
-structure core.ops.try_trait.Residual (Self O TryType: Type _) where
-  TryInst : core.ops.try_trait.Try TryType O Self
+structure core.ops.try_trait.Residual (Self O TryType : Type _) where
+  TryInst : core.ops.try_trait.Try TryType
 
 namespace Std
 
