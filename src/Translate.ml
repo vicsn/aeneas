@@ -1602,7 +1602,14 @@ let trait_decl_is_external (ctx : gen_ctx) (id : Pure.trait_decl_id) : bool =
     (match_name_find_opt ctx.trans_ctx trait_decl.item_meta.name
        (external_trait_decls_map ()))
 
+(** The external trait implementations that nothing refers to: we don't extract
+    them (see [find_unused_external_trait_impls]). *)
+let unused_trait_impls : Pure.TraitImplId.Set.t ref =
+  ref Pure.TraitImplId.Set.empty
+
 let trait_impl_is_external (ctx : gen_ctx) (id : Pure.trait_impl_id) : bool =
+  Pure.TraitImplId.Set.mem id !unused_trait_impls
+  ||
   let trait_impl =
     [%silent_unwrap_opt_span] None
       (TraitImplId.Map.find_opt id ctx.trans_trait_impls)
@@ -2850,6 +2857,75 @@ let extract_translated_crate (filename : string) (dest_dir : string)
         (* Logging *)
         log#linfo (lazy ("Generated: " ^ filename)))
 
+(** Leave out the external trait implementations that nothing refers to.
+
+    The symbolic execution prunes the branches which are never taken, and with
+    them the last uses of some implementations of the dependencies. Those may be
+    instances that no model covers, such as the iterators over mutable borrows,
+    which Charon monomorphizes. If something refers to an implementation we left
+    out, the generated files don't type-check. *)
+let find_unused_external_trait_impls (crate : translated_crate) :
+    Pure.TraitImplId.Set.t =
+  let used = ref Pure.TraitImplId.Set.empty in
+  let todo = ref [] in
+  let visitor =
+    object
+      inherit [_] Pure.iter_expr
+
+      method! visit_trait_impl_id _ id =
+        if not (Pure.TraitImplId.Set.mem id !used) then (
+          used := Pure.TraitImplId.Set.add id !used;
+          todo := id :: !todo)
+    end
+  in
+  let visit_fun (f : Pure.fun_decl) =
+    Option.iter
+      (fun (body : Pure.fun_body) -> visitor#visit_texpr () body.body)
+      f.body;
+    List.iter (visitor#visit_ty ()) f.signature.inputs;
+    visitor#visit_ty () f.signature.output
+  in
+  let visit_impl (impl : Pure.trait_impl) =
+    List.iter (visitor#visit_trait_ref ()) impl.parent_trait_refs;
+    List.iter
+      (fun (_, _, (f : Pure.fun_decl_ref Pure.binder)) ->
+        visitor#visit_generic_args () f.binder_value.fun_generics)
+      impl.methods
+  in
+  let is_kept (impl : Pure.trait_impl) =
+    impl.item_meta.is_local || Pure.TraitImplId.Set.mem impl.def_id !used
+  in
+  List.iter
+    (fun (f : pure_fun_translation) ->
+      visit_fun f.f;
+      List.iter visit_fun f.loops;
+      List.iter visit_fun f.bodies)
+    crate.fun_decls;
+  let impls =
+    Pure.TraitImplId.Map.of_list
+      (List.map
+         (fun (impl : Pure.trait_impl) -> (impl.def_id, impl))
+         crate.trait_impls)
+  in
+  List.iter
+    (fun (impl : Pure.trait_impl) ->
+      if impl.item_meta.is_local then visit_impl impl)
+    crate.trait_impls;
+  let rec visit_todo () =
+    match !todo with
+    | [] -> ()
+    | id :: ids ->
+        todo := ids;
+        Option.iter visit_impl (Pure.TraitImplId.Map.find_opt id impls);
+        visit_todo ()
+  in
+  visit_todo ();
+  Pure.TraitImplId.Set.of_list
+    (List.filter_map
+       (fun (impl : Pure.trait_impl) ->
+         if is_kept impl then None else Some impl.def_id)
+       crate.trait_impls)
+
 (** Translate a crate and write the synthesized code to an output file. *)
 let translate_crate (filename : string) (dest_dir : string)
     (subdir : string option) (crate : crate) (extracted_opaque : bool ref)
@@ -2890,5 +2966,6 @@ let translate_crate (filename : string) (dest_dir : string)
   match translated with
   | None -> ()
   | Some (trans_ctx, trans_crate) ->
+      unused_trait_impls := find_unused_external_trait_impls trans_crate;
       extract_translated_crate filename dest_dir subdir trans_ctx.crate
         trans_ctx trans_crate extracted_opaque
