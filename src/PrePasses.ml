@@ -523,15 +523,15 @@ let update_loops (crate : crate) (f : fun_decl) : fun_decl =
                 stl0;
               (stl0, stl1))
             else
-            (* Recursively update the loop.
+              (* Recursively update the loop.
 
                Note that doing this will raise an exception if we find a loop with
                an early return. *)
-            try
-              ( [ { st with kind = self#visit_Loop (depth + 1, []) loop } ],
-                after )
-            with FoundStatement return_st ->
-              (* An exception was raised: it means we found a return in the loop: attempt
+              try
+                ( [ { st with kind = self#visit_Loop (depth + 1, []) loop } ],
+                  after )
+              with FoundStatement return_st ->
+                (* An exception was raised: it means we found a return in the loop: attempt
                  to replace it with a break.
 
                  There are 2 cases:
@@ -541,157 +541,165 @@ let update_loops (crate : crate) (f : fun_decl) : fun_decl =
                  - or there is already a break in the loop: we can apply transformation 2
                    (resp., 3) if the statements after the loop end with a return (resp., a panic)
               *)
-              (* First eliminate early returns in any inner loops so they only
+                (* First eliminate early returns in any inner loops so they only
                  leave top-level returns inside [loop] rather than nested returns. *)
-              let loop =
-                let inner_visitor =
-                  object
-                    inherit [_] map_statement as super
-                    method! visit_block env b =
-                      let rec update (stl : statement list) : statement list =
-                        match stl with
-                        | [] -> []
-                        | ({ kind = Loop _; _ } as st) :: stl ->
-                            let stl0, stl1 =
-                              self#update_statement (0, []) st stl
-                            in
-                            stl0 @ update stl1
-                        | st :: stl ->
-                            super#visit_statement env st :: update stl
-                      in
-                      { b with statements = update b.statements }
-                  end
-                in
-                inner_visitor#visit_block () loop
-              in
-              let block_has_no_breaks (b : block) : bool =
-                let visitor =
-                  object
-                    inherit [_] iter_statement as super
-                    method! visit_Loop d l = super#visit_Loop (d + 1) l
-                    method! visit_Break d i = if i = d then raise Found
-                  end
-                in
-                try
-                  visitor#visit_block 0 b;
-                  true
-                with Found -> false
-              in
-              if block_has_no_breaks loop then (* Transformation 1 *)
-                let block_replace (b : block) : block =
-                  let visitor =
+                let loop =
+                  let inner_visitor =
                     object
                       inherit [_] map_statement as super
-                      method! visit_Loop i loop = super#visit_Loop (i + 1) loop
 
-                      method! visit_Return i =
-                        [%sanity_check] span (i = 0);
-                        (* Replace the return with a break *)
-                        Break i
+                      method! visit_block env b =
+                        let rec update (stl : statement list) : statement list =
+                          match stl with
+                          | [] -> []
+                          | ({ kind = Loop _; _ } as st) :: stl ->
+                              let stl0, stl1 =
+                                self#update_statement (0, []) st stl
+                              in
+                              stl0 @ update stl1
+                          | st :: stl ->
+                              super#visit_statement env st :: update stl
+                        in
+                        { b with statements = update b.statements }
                     end
                   in
-                  visitor#visit_block 0 b
+                  inner_visitor#visit_block () loop
                 in
-                let loop = block_replace loop in
-                let loop : statement = { st with kind = Loop loop } in
-                let loop = super#visit_statement (depth, []) loop in
-                let return : statement =
-                  {
-                    span = st.span;
-                    statement_id =
-                      StatementId.zero (* we'll refresh this later *);
-                    kind = Return;
-                    comments_before = [];
-                  }
+                let block_has_no_breaks (b : block) : bool =
+                  let visitor =
+                    object
+                      inherit [_] iter_statement as super
+                      method! visit_Loop d l = super#visit_Loop (d + 1) l
+                      method! visit_Break d i = if i = d then raise Found
+                    end
+                  in
+                  try
+                    visitor#visit_block 0 b;
+                    true
+                  with Found -> false
                 in
-                ([ loop; return ], after)
-              else
-                (* Transformations 2 and 3 *)
-                (* Check if the statements executed after the loop end with a return
+                if block_has_no_breaks loop then (* Transformation 1 *)
+                  let block_replace (b : block) : block =
+                    let visitor =
+                      object
+                        inherit [_] map_statement as super
+
+                        method! visit_Loop i loop =
+                          super#visit_Loop (i + 1) loop
+
+                        method! visit_Return i =
+                          [%sanity_check] span (i = 0);
+                          (* Replace the return with a break *)
+                          Break i
+                      end
+                    in
+                    visitor#visit_block 0 b
+                  in
+                  let loop = block_replace loop in
+                  let loop : statement = { st with kind = Loop loop } in
+                  let loop = super#visit_statement (depth, []) loop in
+                  let return : statement =
+                    {
+                      span = st.span;
+                      statement_id =
+                        StatementId.zero (* we'll refresh this later *);
+                      kind = Return;
+                      comments_before = [];
+                    }
+                  in
+                  ([ loop; return ], after)
+                else
+                  (* Transformations 2 and 3 *)
+                  (* Check if the statements executed after the loop end with a return
                    or a panic. Those are the statements which come after the loop
                    in its block, followed by the statements which come after the
                    blocks enclosing the loop (for instance, if the loop is inside
                    a branch of a match, the statements after the match).
                    We output the statements with which to replace breaks.
                 *)
-                let rec decompose_after (after : statement list) :
-                    statement list =
-                  match after with
-                  | [] ->
-                      [%craise] span
-                        "Early returns inside of loops are not supported yet"
-                  | st :: after -> (
-                      match st.kind with
-                      | Return -> [ { st with kind = Break 0 } ]
-                      | Panic _ | UnwindTerminate | UndefinedBehavior -> [ st ]
-                      | _ -> st :: decompose_after after)
-                in
-                (* The statements we copy inside the loop may contain returns (for
+                  let rec decompose_after (after : statement list) :
+                      statement list =
+                    match after with
+                    | [] ->
+                        [%craise] span
+                          "Early returns inside of loops are not supported yet"
+                    | st :: after -> (
+                        match st.kind with
+                        | Return -> [ { st with kind = Break 0 } ]
+                        | Panic _ | UnwindTerminate | UndefinedBehavior ->
+                            [ st ]
+                        | _ -> st :: decompose_after after)
+                  in
+                  (* The statements we copy inside the loop may contain returns (for
                    instance inside the branches of an [if then else]): we replace
                    them with breaks exiting the loop. *)
-                let returns_to_breaks (stl : statement list) : statement list =
-                  let visitor =
-                    object
-                      inherit [_] map_statement as super
-                      method! visit_Loop i loop = super#visit_Loop (i + 1) loop
-                      method! visit_Return i = Break i
+                  let returns_to_breaks (stl : statement list) : statement list
+                      =
+                    let visitor =
+                      object
+                        inherit [_] map_statement as super
+
+                        method! visit_Loop i loop =
+                          super#visit_Loop (i + 1) loop
+
+                        method! visit_Return i = Break i
+                      end
+                    in
+                    List.map (visitor#visit_statement 0) stl
+                  in
+                  let after =
+                    let after_block =
+                      self#visit_block (depth, [])
+                        {
+                          span = st.span;
+                          block_id = BlockId.zero;
+                          statements = after @ cont;
+                        }
+                    in
+                    returns_to_breaks (decompose_after after_block.statements)
+                  in
+                  let replace (st : statement) : statement list =
+                    match st.kind with
+                    | Return ->
+                        (* Replace the return with a break *)
+                        [ { st with kind = Break 0 } ]
+                    | Break i ->
+                        (* Move the statements [after] before the break *)
+                        [%cassert] span (i = 0)
+                          "Breaks to outer loops are not supported yet";
+                        after
+                    | _ -> [ st ]
+                  in
+
+                  let block_visitor =
+                    object (self)
+                      inherit [_] map_statement_base as super
+
+                      method! visit_Loop depth loop =
+                        super#visit_Loop (depth + 1) loop
+
+                      method! visit_block depth b =
+                        (* Only replace if the depth is 0 (it means we haven't dived
+                         into an inner loop) *)
+                        if depth = 0 then
+                          let update st =
+                            replace (self#visit_statement depth st)
+                          in
+                          {
+                            b with
+                            statements =
+                              List.flatten (List.map update b.statements);
+                          }
+                        else b
                     end
                   in
-                  List.map (visitor#visit_statement 0) stl
-                in
-                let after =
-                  let after_block =
-                    self#visit_block (depth, [])
-                      {
-                        span = st.span;
-                        block_id = BlockId.zero;
-                        statements = after @ cont;
-                      }
-                  in
-                  returns_to_breaks (decompose_after after_block.statements)
-                in
-                let replace (st : statement) : statement list =
-                  match st.kind with
-                  | Return ->
-                      (* Replace the return with a break *)
-                      [ { st with kind = Break 0 } ]
-                  | Break i ->
-                      (* Move the statements [after] before the break *)
-                      [%cassert] span (i = 0)
-                        "Breaks to outer loops are not supported yet";
-                      after
-                  | _ -> [ st ]
-                in
 
-                let block_visitor =
-                  object (self)
-                    inherit [_] map_statement_base as super
-
-                    method! visit_Loop depth loop =
-                      super#visit_Loop (depth + 1) loop
-
-                    method! visit_block depth b =
-                      (* Only replace if the depth is 0 (it means we haven't dived
-                         into an inner loop) *)
-                      if depth = 0 then
-                        let update st =
-                          replace (self#visit_statement depth st)
-                        in
-                        {
-                          b with
-                          statements =
-                            List.flatten (List.map update b.statements);
-                        }
-                      else b
-                  end
-                in
-
-                let loop = block_visitor#visit_block 0 loop in
-                let loop : statement = { st with kind = Loop loop } in
-                let loop = super#visit_statement (depth, []) loop in
-                (* The statements after the loop in this block are not reachable
+                  let loop = block_visitor#visit_block 0 loop in
+                  let loop : statement = { st with kind = Loop loop } in
+                  let loop = super#visit_statement (depth, []) loop in
+                  (* The statements after the loop in this block are not reachable
                    anymore: we copied them before the breaks *)
-                ([ loop; return_st ], []))
+                  ([ loop; return_st ], []))
         | _ -> ([ self#visit_statement (depth, after @ cont) st ], after)
 
       method! visit_block env (block : block) : block =
@@ -808,24 +816,81 @@ let push_storage_dead_into_breaks (crate : crate) (f : fun_decl) : fun_decl =
     visitor#visit_block 0 body
   in
 
-  let rec take_storage_dead (stl : statement list) : statement list =
-    match stl with
-    | ({ kind = StorageDead _; _ } as st) :: stl ->
-        { st with comments_before = [] } :: take_storage_dead stl
-    | _ -> []
+  (* The locals which are borrowed themselves, for instance [x] in [&x], but not
+     in [&*x]: another reference may use them until they die. *)
+  let borrowed =
+    let ids = ref LocalId.Set.empty in
+    let rec register (p : place) : unit =
+      match p.kind with
+      | PlaceLocal id -> ids := LocalId.Set.add id !ids
+      | PlaceProjection (_, Deref) | PlaceGlobal _ -> ()
+      | PlaceProjection (p, _) -> register p
+    in
+    let visitor =
+      object
+        inherit [_] iter_statement as super
+
+        method! visit_rvalue env rv =
+          (match rv with
+          | RvRef (p, _, _) | RawPtr (p, _, _) -> register p
+          | _ -> ());
+          super#visit_rvalue env rv
+      end
+    in
+    (match f.body with
+    | StructuredBody body -> visitor#visit_block () body.body
+    | _ -> ());
+    !ids
+  in
+  (* We also look for the references which die later in the block and which are
+     not used in between. *)
+  let take_storage_dead (locals : local list) (stl : statement list) :
+      statement list =
+    let refs =
+      LocalId.Set.of_list
+        (List.filter_map
+           (fun (l : local) ->
+             match l.local_ty with
+             | TRef _ when not (LocalId.Set.mem l.index borrowed) ->
+                 Some l.index
+             | _ -> None)
+           locals)
+    in
+    let mentioned = ref LocalId.Set.empty in
+    let mention =
+      object
+        inherit [_] iter_statement
+        method! visit_local_id _ id = mentioned := LocalId.Set.add id !mentioned
+      end
+    in
+    let rec take (leading : bool) (stl : statement list) : statement list =
+      match stl with
+      | ({ kind = StorageDead id; _ } as st) :: stl ->
+          let move =
+            (leading || LocalId.Set.mem id refs)
+            && not (LocalId.Set.mem id !mentioned)
+          in
+          let dead = take leading stl in
+          if move then { st with comments_before = [] } :: dead else dead
+      | st :: stl ->
+          mention#visit_statement () st;
+          take false stl
+      | [] -> []
+    in
+    take true stl
   in
 
   let visitor =
     object
       inherit [_] map_statement as super
 
-      method! visit_block env b =
-        let b = super#visit_block env b in
+      method! visit_block locals b =
+        let b = super#visit_block locals b in
         let rec update (stl : statement list) : statement list =
           match stl with
           | [] -> []
           | ({ kind = Loop body; _ } as st) :: stl ->
-              let dead = take_storage_dead stl in
+              let dead = take_storage_dead locals stl in
               let st =
                 if dead = [] then st
                 else { st with kind = Loop (insert_before_breaks dead body) }
@@ -840,13 +905,295 @@ let push_storage_dead_into_breaks (crate : crate) (f : fun_decl) : fun_decl =
   let body =
     match f.body with
     | StructuredBody body ->
-        StructuredBody { body with body = visitor#visit_block () body.body }
+        StructuredBody
+          { body with body = visitor#visit_block body.locals.locals body.body }
     | other -> other
   in
   let f = { f with body } in
   [%ldebug
     let env = Print.crate_to_fmt_env crate in
     "Before/after [push_storage_dead_into_breaks]:\n"
+    ^ Print.fun_decl_to_string env "" " " f0
+    ^ "\n\n"
+    ^ Print.fun_decl_to_string env "" " " f];
+  f
+
+(** Kill the unnamed references that nothing uses anymore before entering a
+    loop, and at the end of its iterations.
+
+    Example:
+    {[
+      tmp0 := &mut *x;
+      tmp1 := index_mut(move tmp0, i);
+      *tmp1 := 0;
+      loop { ... } // uses x, but not tmp1
+
+        ~~>
+
+      tmp0 := &mut *x;
+      tmp1 := index_mut(move tmp0, i);
+      *tmp1 := 0;
+      StorageDead tmp1;
+      loop { ... }
+    ]}
+
+    Charon introduces such temporaries without telling when they die. If they
+    are alive upon entering the loop, [x] is mutably borrowed. An iteration
+    which reads [x] ends the borrow: we then fail to join the contexts at the
+    entry of the loop. For the same reason, we kill the temporaries introduced
+    by an iteration before its [continue] and [break] statements. *)
+let kill_dead_temporaries_around_loops (crate : crate) (f : fun_decl) : fun_decl
+    =
+  let f0 = f in
+
+  (* The locals mentioned in some statements *)
+  let mentioned (stl : statement list) : LocalId.Set.t =
+    let ids = ref LocalId.Set.empty in
+    let visitor =
+      object
+        inherit [_] iter_statement
+        method! visit_StorageLive _ _ = ()
+        method! visit_StorageDead _ _ = ()
+        method! visit_local_id _ id = ids := LocalId.Set.add id !ids
+      end
+    in
+    List.iter (visitor#visit_statement ()) stl;
+    !ids
+  in
+
+  let update_body (body : fun_body) : fun_body =
+    let candidates =
+      LocalId.Set.of_list
+        (List.filter_map
+           (fun (l : local) ->
+             match (l.name, l.local_ty) with
+             | None, TRef (_, ty, _) when TypesUtils.ty_no_regions ty ->
+                 (* We leave the borrows of borrows (e.g., of iterators) alone:
+                    Rust tells when they die *)
+                 Some l.index
+             | _ -> None)
+           body.locals.locals)
+    in
+    let kill (st : statement) (ids : LocalId.Set.t) : statement list =
+      List.map
+        (fun id -> { st with kind = StorageDead id; comments_before = [] })
+        (LocalId.Set.elements ids)
+    in
+    (* The environment contains:
+       - the locals which are used after the block we visit
+       - the candidates which became alive since we entered the innermost loop
+       - the locals which are used after the innermost loop, if there is one *)
+    let visitor =
+      object (self)
+        inherit [_] map_statement as super
+
+        method! visit_block (used, live0, after_loop) b =
+          let rec update (live : LocalId.Set.t) (stl : statement list) :
+              statement list =
+            match stl with
+            | [] -> (
+                (* The block falls through: the candidates which became alive
+                   inside of it die here *)
+                match List.rev b.statements with
+                | last :: _ when after_loop <> None ->
+                    let used = LocalId.Set.union used live0 in
+                    kill last (LocalId.Set.diff live used)
+                | _ -> [])
+            | st :: stl -> (
+                let used = LocalId.Set.union used (mentioned stl) in
+                match (st.kind, after_loop) with
+                | StorageLive id, _ when LocalId.Set.mem id candidates ->
+                    st :: update (LocalId.Set.add id live) stl
+                | StorageDead id, _ ->
+                    st :: update (LocalId.Set.remove id live) stl
+                | Loop body, _ ->
+                    let in_loop = mentioned [ st ] in
+                    let dead =
+                      LocalId.Set.diff live (LocalId.Set.union used in_loop)
+                    in
+                    let body =
+                      self#visit_block
+                        ( LocalId.Set.union used in_loop,
+                          LocalId.Set.empty,
+                          Some used )
+                        body
+                    in
+                    kill st dead
+                    @ { st with kind = Loop body }
+                      :: update (LocalId.Set.diff live dead) stl
+                | Continue 0, Some _ -> kill st live @ [ st ]
+                | Break 0, Some after_loop ->
+                    kill st (LocalId.Set.diff live after_loop) @ [ st ]
+                | _ ->
+                    super#visit_statement (used, live, after_loop) st
+                    :: update live stl)
+          in
+          { b with statements = update live0 b.statements }
+      end
+    in
+    {
+      body with
+      body =
+        visitor#visit_block
+          (LocalId.Set.empty, LocalId.Set.empty, None)
+          body.body;
+    }
+  in
+
+  let body =
+    match f.body with
+    | StructuredBody body -> StructuredBody (update_body body)
+    | other -> other
+  in
+  let f = { f with body } in
+  [%ldebug
+    let env = Print.crate_to_fmt_env crate in
+    "Before/after [kill_dead_temporaries_around_loops]:\n"
+    ^ Print.fun_decl_to_string env "" " " f0
+    ^ "\n\n"
+    ^ Print.fun_decl_to_string env "" " " f];
+  f
+
+(** In the loops which contain other loops, reborrow the mutable references that
+    every iteration starts by reborrowing at the end of the iterations.
+
+    Example:
+    {[
+      loop {
+        ...
+        tmp := &mut *x;
+        ... // a nested loop, over an iterator which borrows from [tmp]
+        continue;
+      }
+
+        ~~>
+
+      loop {
+        ...
+        tmp := &mut *x;
+        ...
+        end := &mut *x;
+        continue;
+      }
+    ]}
+
+    The borrows of [*x] which are alive at the end of the iteration end when the
+    next one reborrows [*x], that is after we joined the contexts at the entry
+    of the loop. The nested loops leave region abstractions over iterators which
+    we do not know how to join: the new statement ends them before.
+
+    This does not change what the function does. If a borrow is still used in
+    the next iteration, we fail to translate it. *)
+let reborrow_at_end_of_iterations (crate : crate) (f : fun_decl) : fun_decl =
+  let f0 = f in
+
+  let contains_loop (b : block) : bool =
+    let visitor =
+      object
+        inherit [_] iter_statement
+        method! visit_Loop _ _ = raise Found
+      end
+    in
+    try
+      visitor#visit_block () b;
+      false
+    with Found -> true
+  in
+
+  let update_body (body : fun_body) : fun_body =
+    let new_locals = ref [] in
+    let fresh_local (span : Meta.span) (local_ty : ty) : place =
+      let index =
+        LocalId.of_int (List.length body.locals.locals + List.length !new_locals)
+      in
+      new_locals :=
+        { index; name = None; local_ty; span; drop_flag_for = None }
+        :: !new_locals;
+      { kind = PlaceLocal index; ty = local_ty }
+    in
+
+    (* The reborrows at the top level of the body of a loop, of references which
+       are declared outside of it *)
+    let reborrows (b : block) : (LocalId.id * place * operand) list =
+      let declared = ref LocalId.Set.empty in
+      let found = ref [] in
+      List.iter
+        (fun (st : statement) ->
+          match st.kind with
+          | StorageLive id -> declared := LocalId.Set.add id !declared
+          | Assign
+              ( _,
+                RvRef
+                  ( ({
+                       kind =
+                         PlaceProjection
+                           ( { kind = PlaceLocal id; ty = TRef (_, _, RMut) },
+                             Deref );
+                       _;
+                     } as p),
+                    (BMut | BTwoPhaseMut),
+                    meta ) )
+            when (not (LocalId.Set.mem id !declared))
+                 && not (List.exists (fun (id', _, _) -> id' = id) !found) ->
+              found := (id, p, meta) :: !found
+          | _ -> ())
+        b.statements;
+      List.rev !found
+    in
+
+    let visitor =
+      object (self)
+        inherit [_] map_statement as super
+
+        method! visit_block env b =
+          let update (st : statement) : statement list =
+            match st.kind with
+            | Loop body ->
+                let env = if contains_loop body then reborrows body else [] in
+                [ { st with kind = Loop (self#visit_block env body) } ]
+            | Continue 0 ->
+                List.concat_map
+                  (fun (_, (p : place), meta) ->
+                    let tmp =
+                      fresh_local st.span (TRef (RErased, p.ty, RMut))
+                    in
+                    let id =
+                      match tmp.kind with
+                      | PlaceLocal id -> id
+                      | _ -> [%internal_error] st.span
+                    in
+                    List.map
+                      (fun kind -> { st with kind; comments_before = [] })
+                      [
+                        StorageLive id;
+                        Assign (tmp, RvRef (p, BMut, meta));
+                        StorageDead id;
+                      ])
+                  env
+                @ [ st ]
+            | _ -> [ super#visit_statement env st ]
+          in
+          { b with statements = List.concat_map update b.statements }
+      end
+    in
+    let b = visitor#visit_block [] body.body in
+    {
+      body with
+      body = b;
+      locals =
+        { body.locals with locals = body.locals.locals @ List.rev !new_locals };
+    }
+  in
+
+  let body =
+    match f.body with
+    | StructuredBody body -> StructuredBody (update_body body)
+    | other -> other
+  in
+  let f = { f with body } in
+  [%ldebug
+    let env = Print.crate_to_fmt_env crate in
+    "Before/after [reborrow_at_end_of_iterations]:\n"
     ^ Print.fun_decl_to_string env "" " " f0
     ^ "\n\n"
     ^ Print.fun_decl_to_string env "" " " f];
@@ -2905,16 +3252,14 @@ let erase_fn_item_regions (crate : crate) : crate =
   visitor#visit_crate () crate
 
 (** Replace unsupported type arguments (e.g., [fn() -> T] or [dyn Trait]) inside
-    zero-sized [core::marker::PhantomData<T>] with [()], so [PhantomData<fn() -> K>]
-    does not fail with "Arrow types are not supported yet". *)
+    zero-sized [core::marker::PhantomData<T>] with [()], so
+    [PhantomData<fn() -> K>] does not fail with "Arrow types are not supported
+    yet". *)
 let erase_phantom_data_args (crate : crate) : crate =
   let is_phantom_data_name (name : name) : bool =
     match name with
-    | [
-        PeIdent ("core", _);
-        PeIdent ("marker", _);
-        PeIdent ("PhantomData", _);
-      ] -> true
+    | [ PeIdent ("core", _); PeIdent ("marker", _); PeIdent ("PhantomData", _) ]
+      -> true
     | _ -> false
   in
   let phantom_ids =
@@ -2961,6 +3306,157 @@ let erase_phantom_data_args (crate : crate) : crate =
     in
     visitor#visit_crate () crate
 
+(** Expand the drops which run code with effects into calls to their drop glue.
+
+    Aeneas translates a drop as a no-op, which is unsound if the drop runs code
+    with effects (see {!DropsAnalysis}). For instance, if [G] or one of its
+    fields implements [Drop],
+    {[
+      drop [ G :: drop_glue ] g
+    ]}
+    becomes:
+    {[
+      drop(g) with code {
+        tmp0 = &mut g;
+        tmp1 = G::drop_glue(move tmp0);
+        storage_dead(tmp0);
+        storage_dead(tmp1);
+      }
+    ]}
+    The glue is a function that Charon translates like the others: it calls
+    [Drop::drop], then drops the fields.
+
+    We store the code to run in the [on_unwind] block of the [Drop] statement:
+    Aeneas does not support unwinding and never evaluates these blocks
+    otherwise. The interpreter evaluates the code if the value was not moved out
+    (see [InterpStatements]). We leave the block empty when the drop runs no
+    code with effects, or when we do not have the code of the glue: the
+    interpreter then checks the drop with [InterpDrops.check_drop].
+
+    Remark: the new statements all have the id 0: this pass requires to refresh
+    the ids later. *)
+let expand_drops (crate : crate) (f : fun_decl) : fun_decl =
+  match f.body with
+  | StructuredBody body ->
+      let span = f.item_meta.span in
+      let fmt_env = Print.crate_to_fmt_env crate in
+      let dctx = DropsAnalysis.mk_ctx crate (Print.ty_to_string fmt_env) in
+      let new_locals = ref [] in
+      let _, gen =
+        LocalId.mk_stateful_generator_starting_at_id
+          (LocalId.of_int (List.length body.locals.locals))
+      in
+      let fresh_local (ty : ty) : LocalId.id * place =
+        let local =
+          {
+            index = gen ();
+            local_ty = TypesUtils.ty_erase_regions ty;
+            name = None;
+            span;
+            drop_flag_for = None;
+          }
+        in
+        new_locals := local :: !new_locals;
+        (local.index, { kind = PlaceLocal local.index; ty = local.local_ty })
+      in
+      let mk_block (statements : statement list) : block =
+        { span; block_id = BlockId.zero; statements }
+      in
+      let mk_statement (kind : statement_kind) : statement =
+        { span; statement_id = StatementId.zero; kind; comments_before = [] }
+      in
+      let expand (fn_ptr : fn_ptr) (p : place) : statement list =
+        match DropsAnalysis.glue_effect span dctx fn_ptr p.ty with
+        | GlueNoEffect | GlueUnknown -> []
+        | GlueEffect ->
+            let ref_id, ref_place = fresh_local (TRef (RErased, p.ty, RMut)) in
+            let unit_id, unit_place = fresh_local mk_unit_ty in
+            let call =
+              {
+                func = FnOpRegular fn_ptr;
+                args = [ Move ref_place ];
+                safety = Inherit;
+              }
+            in
+            [
+              mk_statement
+                (Assign (ref_place, RvRef (p, BMut, Constant mk_unit_const)));
+              mk_statement (Call (call, unit_place, mk_block []));
+              mk_statement (StorageDead ref_id);
+              mk_statement (StorageDead unit_id);
+            ]
+      in
+      let update_statement (st : statement) : statement list =
+        match st.kind with
+        | Drop (p, fn_ptr, kind, _) ->
+            let code = expand fn_ptr p in
+            [
+              {
+                st with
+                kind =
+                  Drop (p, fn_ptr, kind, { (mk_block code) with span = st.span });
+              };
+            ]
+        | _ -> [ st ]
+      in
+      let body_body = map_statement update_statement body.body in
+      let body =
+        StructuredBody
+          {
+            body with
+            body = body_body;
+            locals =
+              {
+                body.locals with
+                locals = body.locals.locals @ List.rev !new_locals;
+              };
+          }
+      in
+      { f with body }
+  | _ -> f
+
+(** Detach the drop glue that the expanded drops call (see {!expand_drops}) from
+    the implementations of [Destruct], which {!filter_marker_traits} removes. *)
+let detach_called_drop_glue (crate : crate) : crate =
+  let ids = ref FunDeclId.Set.empty in
+  let visitor =
+    object
+      inherit [_] iter_statement as super
+
+      method! visit_statement env st =
+        (match st.kind with
+        | Drop (_, { kind = Fun fid; _ }, _, code) when code.statements <> [] ->
+            ids := FunDeclId.Set.add fid !ids
+        | _ -> ());
+        super#visit_statement env st
+    end
+  in
+  FunDeclId.Map.iter
+    (fun _ (f : fun_decl) ->
+      match f.body with
+      | StructuredBody body -> visitor#visit_block () body.body
+      | _ -> ())
+    crate.fun_decls;
+  let fun_decls =
+    FunDeclId.Map.mapi
+      (fun fid (f : fun_decl) ->
+        if FunDeclId.Set.mem fid !ids then
+          (* The name [G::{impl Destruct for G}::drop_glue] becomes
+             [G::drop_glue] *)
+          let name =
+            List.filter
+              (function
+                | PeImpl _ | PeBuiltin _ -> false
+                | _ -> true)
+              f.item_meta.name
+            @ [ PeIdent ("drop_glue", Disambiguator.zero) ]
+          in
+          { f with src = NormalFun; item_meta = { f.item_meta with name } }
+        else f)
+      crate.fun_decls
+  in
+  { crate with fun_decls }
+
 (** Rewrite [dest = copy/move (p.metadata)] where [p : &[T]] into a call to
     [core::slice::{[@T]}::len(p)]. Rust emits [PtrMetadata] for slice patterns
     such as [let [x] = slice else { ... }]. *)
@@ -2988,10 +3484,11 @@ let lower_slice_ptr_metadata (crate : crate) (f : fun_decl) : fun_decl =
             | Assign
                 ( dest,
                   Use
-                    ( (Copy
-                         { kind = PlaceProjection (subplace, PtrMetadata); _ }
+                    ( ( Copy
+                          { kind = PlaceProjection (subplace, PtrMetadata); _ }
                       | Move
-                          { kind = PlaceProjection (subplace, PtrMetadata); _ }),
+                          { kind = PlaceProjection (subplace, PtrMetadata); _ }
+                        ),
                       _ ) ) -> (
                 match subplace.ty with
                 | TRef (r, TSlice (elem_ty, _), RShared) ->
@@ -3013,7 +3510,11 @@ let lower_slice_ptr_metadata (crate : crate) (f : fun_decl) : fun_decl =
                       }
                     in
                     let on_unwind =
-                      { span = st.span; block_id = BlockId.zero; statements = [] }
+                      {
+                        span = st.span;
+                        block_id = BlockId.zero;
+                        statements = [];
+                      }
                     in
                     { st with kind = Call (call, dest, on_unwind) }
                 | _ -> super#visit_statement env st)
@@ -3029,7 +3530,8 @@ let lower_slice_ptr_metadata (crate : crate) (f : fun_decl) : fun_decl =
     parameter [T] of [Option::as_deref_mut] with a mutable borrow [&mut U]. *)
 let lower_option_as_deref_mut (crate : crate) (f : fun_decl) : fun_decl =
   let pat =
-    NameMatcher.parse_pattern "core::option::{core::option::Option<@T>}::as_deref_mut"
+    NameMatcher.parse_pattern
+      "core::option::{core::option::Option<@T>}::as_deref_mut"
   in
   let match_name = ExtractName.match_name crate in
   match f.body with
@@ -3060,9 +3562,7 @@ let lower_option_as_deref_mut (crate : crate) (f : fun_decl) : fun_decl =
           builtin = Some TTuple;
         }
       in
-      let unit_op =
-        Constant { kind = CAdt (None, []); ty = TAdt unit_tref }
-      in
+      let unit_op = Constant { kind = CAdt (None, []); ty = TAdt unit_tref } in
       let visitor =
         object
           inherit [_] map_statement as super
@@ -3078,8 +3578,7 @@ let lower_option_as_deref_mut (crate : crate) (f : fun_decl) : fun_decl =
                   dest,
                   _ ) -> (
                 match FunDeclId.Map.find_opt fid crate.fun_decls with
-                | Some decl
-                  when match_name pat decl.item_meta.name -> (
+                | Some decl when match_name pat decl.item_meta.name -> (
                     match (generics.types, arg_p.ty, dest.ty) with
                     | ( [ TRef (_, inner_ty, RMut); _ ],
                         TRef (_, (TAdt opt_in_tref as opt_in_ty), RMut),
@@ -3136,8 +3635,7 @@ let lower_option_as_deref_mut (crate : crate) (f : fun_decl) : fun_decl =
                                 mk_st span (StorageLive tmp_id);
                                 mk_st span
                                   (Assign
-                                     ( tmp_p,
-                                       RvRef (reborrow_p, BMut, unit_op) ));
+                                     (tmp_p, RvRef (reborrow_p, BMut, unit_op)));
                                 mk_st span
                                   (Assign
                                      ( dest,
@@ -3169,7 +3667,10 @@ let lower_option_as_deref_mut (crate : crate) (f : fun_decl) : fun_decl =
                             fallback = None;
                           }
                         in
-                        { st with kind = Switch (switch_data, [ none_block; some_block ]) }
+                        {
+                          st with
+                          kind = Switch (switch_data, [ none_block; some_block ]);
+                        }
                     | _ -> super#visit_statement env st)
                 | _ -> super#visit_statement env st)
             | _ -> super#visit_statement env st
@@ -3186,9 +3687,10 @@ let lower_option_as_deref_mut (crate : crate) (f : fun_decl) : fun_decl =
       { f with body = StructuredBody body }
   | _ -> f
 
-(** Rewrite [bool::then(cond, f)] into [if cond { Some(f.call_once(())) } else { None }].
-    Avoids instantiating [bool::then]'s generic return type [T] with a shared borrow
-    returned by a closure, whose local region would otherwise end before returning. *)
+(** Rewrite [bool::then(cond, f)] into
+    [if cond { Some(f.call_once(())) } else { None }]. Avoids instantiating
+    [bool::then]'s generic return type [T] with a shared borrow returned by a
+    closure, whose local region would otherwise end before returning. *)
 let lower_bool_then (crate : crate) (f : fun_decl) : fun_decl =
   let pat = NameMatcher.parse_pattern "core::bool::{bool}::then" in
   let match_name = ExtractName.match_name crate in
@@ -3238,7 +3740,8 @@ let lower_bool_then (crate : crate) (f : fun_decl) : fun_decl =
                 match FunDeclId.Map.find_opt fid crate.fun_decls with
                 | Some decl when match_name pat decl.item_meta.name -> (
                     match (generics.types, generics.trait_refs, dest.ty) with
-                    | [ ret_ty; _f_ty ], fn_once_poly :: _, TAdt opt_out_tref -> (
+                    | [ ret_ty; _f_ty ], fn_once_poly :: _, TAdt opt_out_tref
+                      -> (
                         let fn_once_ref = fn_once_poly.binder_value in
                         let call_once_mid =
                           match
@@ -3270,7 +3773,9 @@ let lower_bool_then (crate : crate) (f : fun_decl) : fun_decl =
                                          ( dest,
                                            Aggregate
                                              ( AggregatedAdt
-                                                 (opt_out_tref, Some v_none, None),
+                                                 ( opt_out_tref,
+                                                   Some v_none,
+                                                   None ),
                                                [] ) ));
                                   ];
                               }
@@ -3311,13 +3816,16 @@ let lower_bool_then (crate : crate) (f : fun_decl) : fun_decl =
                                                  (unit_tref, None, None),
                                                [] ) ));
                                     mk_st span (StorageLive res_id);
-                                    mk_st span (Call (call_once, res_p, on_unwind));
+                                    mk_st span
+                                      (Call (call_once, res_p, on_unwind));
                                     mk_st span
                                       (Assign
                                          ( dest,
                                            Aggregate
                                              ( AggregatedAdt
-                                                 (opt_out_tref, Some v_some, None),
+                                                 ( opt_out_tref,
+                                                   Some v_some,
+                                                   None ),
                                                [ Move res_p ] ) ));
                                     mk_st span (StorageDead res_id);
                                     mk_st span (StorageDead unit_id);
@@ -3360,8 +3868,8 @@ let lower_bool_then (crate : crate) (f : fun_decl) : fun_decl =
   | _ -> f
 
 (** Replace [Break k] (for [k >= 1]) with the enclosing loop's exit sequence
-    when that exit sequence terminates with [Return] or [Panic] and contains
-    no [Break]/[Continue]. This turns outer-loop breaks generated by Charon's
+    when that exit sequence terminates with [Return] or [Panic] and contains no
+    [Break]/[Continue]. This turns outer-loop breaks generated by Charon's
     control-flow reconstruction for sequential [for] loops with [?] into
     [Return] statements that [update_loops] can then eliminate. *)
 let eliminate_outer_breaks (_crate : crate) (f : fun_decl) : fun_decl =
@@ -3377,7 +3885,8 @@ let eliminate_outer_breaks (_crate : crate) (f : fun_decl) : fun_decl =
     List.iter (v#visit_statement ()) stl;
     !found
   in
-  let rec truncate_at_terminator (stl : statement list) : statement list option =
+  let rec truncate_at_terminator (stl : statement list) : statement list option
+      =
     match stl with
     | [] -> None
     | st :: rest -> (
@@ -3408,8 +3917,8 @@ let eliminate_outer_breaks (_crate : crate) (f : fun_decl) : fun_decl =
                   | Loop inner ->
                       let exit_opt =
                         match truncate_at_terminator (rest @ cont) with
-                        | Some exit_stl when not (has_break_or_continue exit_stl)
-                          ->
+                        | Some exit_stl
+                          when not (has_break_or_continue exit_stl) ->
                             Some exit_stl
                         | _ -> None
                       in
@@ -3440,7 +3949,8 @@ let eliminate_outer_breaks (_crate : crate) (f : fun_decl) : fun_decl =
     [('outer : 'out)] and [('inner : 'out)] appear in [regions_outlives], drop
     the spurious [('outer : 'out)] constraint. Because [&'inner [T]] is [Copy],
     the returned borrow only depends on ['inner]; keeping [('outer : 'out)]
-    causes Aeneas to end ['out] as soon as the temporary closure capture ends. *)
+    causes Aeneas to end ['out] as soon as the temporary closure capture ends.
+*)
 let prune_spurious_closure_outer_ref_outlives (crate : crate) : crate =
   let outer_regions_of_closure (tdecl : type_decl) : (region * region) list =
     match tdecl.kind with
@@ -3449,8 +3959,7 @@ let prune_spurious_closure_outer_ref_outlives (crate : crate) : crate =
           (fun (fld : field) ->
             match fld.field_ty with
             | TRef (r_outer, TRef (r_inner, _, RShared), RShared)
-              when r_outer <> r_inner ->
-                Some (r_outer, r_inner)
+              when r_outer <> r_inner -> Some (r_outer, r_inner)
             | TRef (r_inner, TSlice _, RShared) ->
                 (* Edition 2024 captures [digests: &'a [D]] directly as [&'a [D]]. *)
                 Some (r_inner, r_inner)
@@ -3517,8 +4026,7 @@ let prune_spurious_closure_outer_ref_outlives (crate : crate) : crate =
                 generics =
                   {
                     tdecl.generics with
-                    outlives =
-                      update_outlives pairs tdecl.generics.outlives;
+                    outlives = update_outlives pairs tdecl.generics.outlives;
                   };
               }
           | None -> tdecl)
@@ -3551,8 +4059,7 @@ let prune_spurious_closure_outer_ref_outlives (crate : crate) : crate =
                     generics =
                       {
                         f.generics with
-                        outlives =
-                          update_outlives pairs f.generics.outlives;
+                        outlives = update_outlives pairs f.generics.outlives;
                       };
                   }
               | None -> f)
@@ -3575,12 +4082,15 @@ let apply_passes (crate : crate) : crate =
       ("fix_closure_signature_regions", fix_closure_signature_regions);
       ("fix_anon_const_initializers", fix_anon_const_initializers);
       ("erase_body_regions", erase_body_regions);
+      ("expand_drops", expand_drops);
       ("lower_slice_ptr_metadata", lower_slice_ptr_metadata);
       ("lower_option_as_deref_mut", lower_option_as_deref_mut);
       ("lower_bool_then", lower_bool_then);
       ("remove_unreachable", remove_unreachable);
       ("eliminate_outer_breaks", eliminate_outer_breaks);
       ("update_loop", update_loops);
+      ("kill_dead_temporaries_around_loops", kill_dead_temporaries_around_loops);
+      ("reborrow_at_end_of_iterations", reborrow_at_end_of_iterations);
       ("push_storage_dead_into_breaks", push_storage_dead_into_breaks);
       ("remove_useless_joins", remove_useless_joins);
       ( "remove_shallow_borrows_storage_live_dead",
@@ -3632,6 +4142,7 @@ let apply_passes (crate : crate) : crate =
           crate.fun_decls)
   in
   let crate = { crate with fun_decls } in
+  let crate = detach_called_drop_glue crate in
   let crate = strip_unnecessary_target_suffixes crate in
   let crate = filter_eq_assert_fields_method crate in
   let crate = filter_marker_traits crate in

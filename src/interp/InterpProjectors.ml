@@ -13,6 +13,16 @@ let log = Logging.projectors_log
 (** [ty] shouldn't contain erased regions *)
 let rec apply_proj_borrows_on_shared_borrow (span : Meta.span) (ctx : eval_ctx)
     (regions : region_set) (v : tvalue) (ty : ty) : abstract_shared_borrows =
+  (* Do not track the borrows for ['static] below a shared borrow, for instance
+     the field [t] when a function takes [self : &'a S], with:
+     {[
+       struct S { t : &'static T }
+     ]}
+     A region abstraction remembers these borrows to end them before their
+     loans, and to know that the borrowed values can not change meanwhile. A
+     value that is borrowed for ['static] never changes again, and its loan does
+     not have to end. *)
+  let regions = RegionSet.remove RStatic regions in
   [%ldebug
     "- ty: " ^ ty_to_string ctx ty ^ "\n- v.ty: " ^ ty_to_string ctx v.ty];
   (* Sanity check - TODO: move those elsewhere (here we perform the check at every

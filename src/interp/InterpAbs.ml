@@ -317,7 +317,9 @@ let convert_value_to_output_avalues (span : Meta.span) (ctx : eval_ctx)
               let ty = proj_ty in
               let value = ABorrow (ASharedBorrow (pm, bid, sid)) in
               let value : tavalue = { value; ty } in
-              let ev = mk_etuple ~borrow_proj:true [] in
+              (* Keep the type of the borrow: this value may be a field of an ADT
+                 that we give back *)
+              let ev = mk_eignored (Some (ctx.env, v)) ty in
               ([ value ], ev)
           | VMutBorrow (bid, bv) ->
               (* We don't support nested borrows for now *)
@@ -995,8 +997,8 @@ let merge_abstractions_merge_markers (span : Meta.span)
            && projections_intersect span ctx owned_regions proj0.proj.proj_ty
                 owned_regions proj1.proj.proj_ty ->
         if
-          pm0 = pm1 && proj0.consumed = []
-          && proj1.consumed = [] && proj0.borrows = [] && proj1.borrows = []
+          pm0 = pm1 && proj0.consumed = [] && proj1.consumed = []
+          && proj0.borrows = [] && proj1.borrows = []
         then Some { value = ASymbolic (pm0, AProjLoans proj0); ty = ty0 }
         else (
           [%sanity_check] span (complementary_markers pm0 pm1);
@@ -2144,7 +2146,8 @@ let merge_abstractions (span : Meta.span) (abs_kind : abs_kind)
                       (fun (av' : tavalue) ->
                         match av'.value with
                         | ASymbolic (PNone, AProjBorrows p1) ->
-                            p1.loans = [] && p0.proj.sv_id = p1.proj.sv_id
+                            p1.loans = []
+                            && p0.proj.sv_id = p1.proj.sv_id
                             && projections_intersect span ctx regions.owned
                                  p0.proj.proj_ty regions.owned p1.proj.proj_ty
                         | _ -> false)

@@ -122,6 +122,43 @@ let eval_loop_symbolic_apply_loop (config : config) (span : span)
 
   ((ctx, tgt_ctx, input_values, input_abs), cc)
 
+(** List the symbolic values that the (non-ended) region abstractions of a
+    context consumed because we ended some of their loans.
+
+    Those are meta-values, that the visitors ignore: we need them because the
+    continuation of the abstraction gives them back, so they have to be in scope
+    wherever we end the abstraction. *)
+let ctx_get_consumed_symbolic_values (ctx : eval_ctx) : symbolic_value list =
+  let found = ref SymbolicValueId.Set.empty in
+  let values = ref [] in
+  let register (sv : symbolic_value) : unit =
+    if not (SymbolicValueId.Set.mem sv.sv_id !found) then (
+      found := SymbolicValueId.Set.add sv.sv_id !found;
+      values := sv :: !values)
+  in
+  let value_visitor =
+    object
+      inherit [_] iter_tvalue
+      method! visit_symbolic_value _ sv = register sv
+    end
+  in
+  let visitor =
+    object
+      inherit [_] iter_env
+      method! visit_mvalue _ v = value_visitor#visit_tvalue () v
+
+      method! visit_mconsumed_symb _ { sv_id; proj_ty } =
+        register { sv_id; sv_ty = proj_ty }
+    end
+  in
+  List.iter
+    (fun (e : env_elem) ->
+      match e with
+      | EAbs abs -> visitor#visit_abs () abs
+      | EBinding _ | EFrame -> ())
+    (List.rev ctx.env);
+  List.rev !values
+
 (** Auxiliary function for {!eval_loop_symbolic}.
 
     Synthesize the body of the loop.
@@ -217,6 +254,34 @@ let eval_loop_symbolic_synthesize_loop_body (config : config) (span : span)
             let output_svalues =
               compute_ctx_fresh_ordered_symbolic_values span
                 ~only_modified_svalues:false fp_ctx ctx
+            in
+            (* The body of the loop may have ended loans of the fixed
+               abstractions (the context at the break is then different from the
+               fixed-point: this is fine because there is a single break). The
+               values they consumed are bound in the loop: output them. *)
+            let output_svalues =
+              let ids (svl : symbolic_value list) =
+                SymbolicValueId.Set.of_list
+                  (List.map (fun (sv : symbolic_value) -> sv.sv_id) svl)
+              in
+              let known =
+                SymbolicValueId.Set.union (ids output_svalues)
+                  (ids (ctx_get_consumed_symbolic_values fp_ctx))
+              in
+              let fixed_env =
+                List.filter
+                  (fun (e : env_elem) ->
+                    match e with
+                    | EAbs abs -> AbsId.Set.mem abs.abs_id fixed_aids
+                    | EBinding _ | EFrame -> false)
+                  ctx.env
+              in
+              output_svalues
+              @ List.filter
+                  (fun (sv : symbolic_value) ->
+                    not (SymbolicValueId.Set.mem sv.sv_id known))
+                  (ctx_get_consumed_symbolic_values
+                     { ctx with env = fixed_env })
             in
             let get_fresh_abs (e : env_elem) : abs option =
               match e with

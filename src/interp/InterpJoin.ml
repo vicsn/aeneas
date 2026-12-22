@@ -618,10 +618,27 @@ let refresh_non_fixed_abs_ids (_span : Meta.span) (fixed_aids : AbsId.Set.t)
      We have to make sure that we keep things consistent: whenever we refresh
      an id, we remember it. *)
   let fresh_map = ref AbsId.Map.empty in
+  let live_aids = ctx_get_abs_ids ctx in
 
   let visitor =
-    object
-      inherit [_] map_eval_ctx
+    object (self)
+      inherit [_] map_eval_ctx as super
+
+      method! visit_abs env abs =
+        (* The parents may have ended already: their ids do not refer to anything
+           in the context anymore, so there is nothing to refresh. If we did
+           refresh them, the fixed abstractions would change at every join (and
+           we would not find loop fixed points). *)
+        let live, ended =
+          AbsId.Set.partition (fun id -> AbsId.Set.mem id live_aids) abs.parents
+        in
+        let parents =
+          AbsId.Set.union (AbsId.Set.map (self#visit_abs_id env) live) ended
+        in
+        {
+          (super#visit_abs env { abs with parents = AbsId.Set.empty }) with
+          parents;
+        }
 
       method! visit_abs_id _ id =
         if AbsId.Set.mem id fixed_aids then id
@@ -670,7 +687,10 @@ let join_ctxs (span : Meta.span) (fresh_abs_kind : abs_kind)
 
      TODO: make the join more general.
   *)
-  let ctx0, _ = refresh_non_fixed_abs_ids span abs_ids ctx0 in
+  let ctx0, refreshed_aids = refresh_non_fixed_abs_ids span abs_ids ctx0 in
+  let refresh_aid (aid : AbsId.id) : AbsId.id =
+    Option.value ~default:aid (AbsId.Map.find_opt aid refreshed_aids)
+  in
   [%ltrace
     "After refreshing the non-fixed abstraction ids of ctx0:\n"
     ^ eval_ctx_to_string ~span:(Some span) ~filter:true ctx0];
@@ -784,9 +804,17 @@ let join_ctxs (span : Meta.span) (fresh_abs_kind : abs_kind)
 
            Note that we ignore the continuation expressions: when computing fixed
            points we might remove/add continuations while the presence/absence
-           shouldn't have an impact on the way we match/unify contexts. *)
+           shouldn't have an impact on the way we match/unify contexts.
+
+           The parents of a fixed abstraction are not necessarily fixed: in this
+           case we refreshed their ids in the first context only. *)
         [%sanity_check] span
-          (equal_abs { abs0 with cont = None } { abs1 with cont = None });
+          (equal_abs { abs0 with cont = None }
+             {
+               abs1 with
+               cont = None;
+               parents = AbsId.Set.map refresh_aid abs1.parents;
+             });
         (* Continue *)
         abs :: join_prefixes env0' env1'
     | [] ->
@@ -836,7 +864,9 @@ let join_ctxs (span : Meta.span) (fresh_abs_kind : abs_kind)
       let destructure_abs (pm : proj_marker) ctx =
         let on_fresh_sv nid (orig_sv : symbolic_value) =
           if pm = PRight then
-            let v : tvalue = { value = VSymbolic orig_sv; ty = orig_sv.sv_ty } in
+            let v : tvalue =
+              { value = VSymbolic orig_sv; ty = orig_sv.sv_ty }
+            in
             symbolic_to_value :=
               SymbolicValueId.Map.add nid (v, v) !symbolic_to_value
         in
@@ -1324,7 +1354,9 @@ let destructure_shared_loans (span : Meta.span) (fixed_aids : AbsId.Set.t) :
                 (* Shouldn't find ended borrows in live abstractions *)
                 [%internal_error] span
             | AEndedIgnoredMutBorrow _ -> (bc, [])
-            | AProjSharedBorrow _ -> [%craise] span "Not implemented"
+            | AProjSharedBorrow _ ->
+                (* Only shared borrows and projectors: there are no loans *)
+                (bc, [])
           in
           (ABorrow bc, avl)
       | ASymbolic _ | AIgnored _ -> (av.value, [])

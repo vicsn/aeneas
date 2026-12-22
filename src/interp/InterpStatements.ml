@@ -595,6 +595,19 @@ let eval_function_call_symbolic_inst (span : Meta.span) (func : fn_ptr)
         ~call_generics:func.generics ~call_span:meth.item_meta.span
         ~inst_generics ~tr_self signature
 
+(** Return [true] if the value returned by the function we are evaluating may
+    contain borrows. *)
+let current_function_returns_borrows (span : Meta.span) (ctx : eval_ctx) : bool
+    =
+  let rec find (env : env) : bool =
+    match env with
+    | EBinding (BVar { index; _ }, v) :: _ when index = LocalId.zero ->
+        ty_has_borrows (Some span) ctx.type_ctx.type_infos v.ty
+    | _ :: env -> find env
+    | [] -> true
+  in
+  find ctx.env
+
 (** Helper: introduce a fresh symbolic value for a global.
 
     We return the value as well as its type with regions. Note that we currently
@@ -736,6 +749,7 @@ and eval_block (config : config) (b : block) : stl_cm_fun =
 and eval_statement_raw (config : config) (st : statement) : stl_cm_fun =
  fun ctx ->
   [%ltrace "statement:\n" ^ statement_to_string_with_tab ctx st ^ "\n"];
+  InterpDrops.check_instantiations st.span ctx st;
   match st.kind with
   | Assign (p, rvalue) ->
       if
@@ -801,7 +815,36 @@ and eval_statement_raw (config : config) (st : statement) : stl_cm_fun =
       (* A place mention just needs to check the place projections are valid; for
          now we treat this as a no-op *)
       ([ (ctx, Unit) ], cc_singleton __FILE__ __LINE__ st.span (fun e -> e))
-  | Drop (p, _, _, _) ->
+  | Drop (p, _, _, code)
+    when code.statements <> [] && not !Config.ignore_drop_code -> (
+      (* The pre-passes stored in [code] the code that this drop runs (see
+         [PrePasses.expand_drops]). We evaluate it, unless the value was moved
+         out. *)
+      match InterpPaths.try_read_place_opt st.span Read p ctx with
+      | Some { value = VBottom; _ } ->
+          ([ (ctx, Unit) ], cf_singleton __FILE__ __LINE__ st.span)
+      | _ ->
+          let ctx_resl, cc = eval_block config code ctx in
+          if !Config.drop_as_no_op then (ctx_resl, cc)
+          else
+            let ctx_res_cfl =
+              List.map
+                (fun (ctx, res) ->
+                  match res with
+                  | Unit ->
+                      let ctx, cc = drop_value config st.span p ctx in
+                      ( [ (ctx, Unit) ],
+                        cc_singleton __FILE__ __LINE__ st.span cc )
+                  | Panic | Break _ | Continue _ | Return ->
+                      ([ (ctx, res) ], cf_singleton __FILE__ __LINE__ st.span))
+                ctx_resl
+            in
+            let ctx_resl, cc' =
+              comp_seqs __FILE__ __LINE__ st.span ctx_res_cfl
+            in
+            (ctx_resl, cc_comp cc cc'))
+  | Drop (p, fp, _, _) ->
+      InterpDrops.check_drop st.span fp p ctx;
       if !Config.drop_as_no_op then
         ([ (ctx, Unit) ], cf_singleton __FILE__ __LINE__ st.span)
       else
@@ -1427,10 +1470,30 @@ and eval_function_call_symbolic_from_inst_sig (config : config)
   (* Unique identifier for the call *)
   let call_id = ctx.fresh_fun_call_id () in
 
-  (* Generate a fresh symbolic value for the return value *)
-  let ret_sv_ty = inst_sg.output in
+  (* Generate a fresh symbolic value for the return value.
+
+     If the function returns a [&'static T], for instance a reference to a static,
+     and the reference can not flow into the value returned by the current
+     function, the loan does not have to outlive the current function. We put it
+     in a region abstraction which owns a fresh region, like the loans of the
+     input values: an abstraction which owns the static region can not end, which
+     leads to issues when joining contexts. *)
+  let ret_sv_ty, returns_local_static =
+    match inst_sg.output with
+    | TRef (RStatic, ty, RShared)
+      when ty_no_regions ty
+           && (not (ty_has_borrows (Some span) ctx.type_ctx.type_infos ty))
+           && not (current_function_returns_borrows span ctx) -> (ty, true)
+    | ty -> (ty, false)
+  in
   let ret_spc = mk_fresh_symbolic_value span ctx ret_sv_ty in
   let ret_value = mk_tvalue_from_symbolic_value ret_spc in
+  let ctx, ret_value =
+    if returns_local_static then
+      let region = RVar (Free (ctx.fresh_region_id ())) in
+      push_value_to_shared_loan span region ctx ret_value ret_sv_ty
+    else (ctx, ret_value)
+  in
   let args_places =
     List.map (fun p -> S.mk_opt_place_from_op span p ctx) args
   in

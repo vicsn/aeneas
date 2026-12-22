@@ -697,9 +697,10 @@ let convert_fresh_dummy_values_to_abstractions (span : Meta.span)
     ]} *)
 let reduce_ctx_with_markers (merge_funs : merge_duplicates_funcs option)
     (sequence : (abs_id * abs_id * abs_id) list ref option)
-    ~(with_abs_conts : bool) (span : Meta.span) (fresh_abs_kind : abs_kind)
-    (fixed_abs_ids : AbsId.Set.t) ?(fixed_dids : DummyVarId.Set.t option = None)
-    (ctx0 : eval_ctx) : eval_ctx =
+    ~(recoverable : bool) ~(with_abs_conts : bool) (span : Meta.span)
+    (fresh_abs_kind : abs_kind) (fixed_abs_ids : AbsId.Set.t)
+    ?(fixed_dids : DummyVarId.Set.t option = None) (ctx0 : eval_ctx) : eval_ctx
+    =
   (* Debug *)
   [%ltrace "- ctx0:\n" ^ eval_ctx_to_string ~span:(Some span) ctx0];
 
@@ -778,7 +779,7 @@ let reduce_ctx_with_markers (merge_funs : merge_duplicates_funcs option)
                    {!InterpAbs.merge_abstractions_merge_loan_borrow_pairs}).
 
                    TODO: find a solution *)
-                [%cassert] span (abs_id0 <> abs_id1)
+                [%cassert_recover] recoverable span (abs_id0 <> abs_id1)
                   "Unimplemented: found a loan and its corresponding borrow in \
                    the same region abstraction (this can happen in some \
                    situations involving the 'static lifetime)";
@@ -848,8 +849,9 @@ let reduce_ctx config (span : Meta.span)
   in
   (* Reduce *)
   let ctx =
-    reduce_ctx_with_markers None sequence span ~with_abs_conts fresh_abs_kind
-      fixed_abs_ids ~fixed_dids:(Some fixed_dids) ctx
+    reduce_ctx_with_markers None sequence span ~recoverable:false
+      ~with_abs_conts fresh_abs_kind fixed_abs_ids ~fixed_dids:(Some fixed_dids)
+      ctx
   in
   eliminate_shared_loans span ctx
 
@@ -1122,8 +1124,8 @@ let collapse_ctx_aux config (span : Meta.span) ~(recoverable : bool)
   [%ldebug "fixed_aids: " ^ AbsId.Set.to_string None fixed_aids];
 
   let ctx =
-    reduce_ctx_with_markers (Some merge_funs) sequence span ~with_abs_conts
-      fresh_abs_kind fixed_aids ctx0
+    reduce_ctx_with_markers (Some merge_funs) sequence span ~recoverable
+      ~with_abs_conts fresh_abs_kind fixed_aids ctx0
   in
   [%ldebug "ctx after reduce:\n" ^ eval_ctx_to_string ctx];
   let ctx =
@@ -1166,8 +1168,8 @@ let collapse_ctx_aux config (span : Meta.span) ~(recoverable : bool)
           ~with_abs_conts sequence (Some merge_funs) iter policy ctx
       in
       let ctx =
-        reduce_ctx_with_markers (Some merge_funs) sequence span ~with_abs_conts
-          fresh_abs_kind fixed_aids ctx
+        reduce_ctx_with_markers (Some merge_funs) sequence span ~recoverable
+          ~with_abs_conts fresh_abs_kind fixed_aids ctx
       in
       collapse_ctx_collapse span ~with_abs_conts sequence fresh_abs_kind
         merge_funs ctx

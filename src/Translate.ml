@@ -658,6 +658,11 @@ let remove_items_referring_to_failed_items (trans_ctx : trans_ctx)
   done;
 
   (* Filter the declarations *)
+  let type_decls_refs = type_decls in
+  let fun_decls_refs = fun_decls in
+  let global_decls_refs = global_decls in
+  let trait_decls_refs = trait_decls in
+  let trait_impls_refs = trait_impls in
   let type_decls =
     List.filter_map
       (fun ((d : Pure.type_decl), _) ->
@@ -711,6 +716,59 @@ let remove_items_referring_to_failed_items (trans_ctx : trans_ctx)
               d.methods
           in
           Some { d with methods })
+      trait_impls
+  in
+
+  (* The methods of an implementation over a type which contains a mutable
+     borrow, for instance [IndexMut for S<'a>] where [S<'a>] contains a
+     [&'a mut T], give this borrow back: they have one more backward function
+     than the methods of the trait declaration, so the implementation would be
+     ill-typed. The calls refer to the methods directly: we only need the
+     implementation if something else refers to it, so we remove it otherwise. *)
+  let has_mut_borrows (d : Pure.trait_impl) : bool =
+    match TraitImplId.Map.find_opt d.def_id crate.trait_impls with
+    | None -> false
+    | Some impl ->
+        List.exists
+          (TypesUtils.ty_has_mut_borrows trans_ctx.type_ctx.type_infos)
+          impl.impl_trait.generics.types
+  in
+  let refs_outside_impls : (item_ref, unit) Hashtbl.t = Hashtbl.create 64 in
+  let register = List.iter (fun r -> Hashtbl.replace refs_outside_impls r ()) in
+  List.iter (fun (_, refs) -> register refs) type_decls_refs;
+  List.iter
+    (fun (_, sig_refs, body_refs) ->
+      register sig_refs;
+      register body_refs)
+    fun_decls_refs;
+  List.iter (fun (_, refs) -> register refs) global_decls_refs;
+  List.iter
+    (fun (_, refs, methods) ->
+      register refs;
+      List.iter (fun (_, refs) -> register refs) methods)
+    trait_decls_refs;
+  let rec remove_unused_impls (impls : (Pure.trait_impl * item_ref list) list) =
+    let used, unused =
+      List.partition
+        (fun ((d : Pure.trait_impl), _) ->
+          let r = RTraitImpl d.def_id in
+          (not (has_mut_borrows d))
+          || Hashtbl.mem refs_outside_impls r
+          || List.exists
+               (fun ((d' : Pure.trait_impl), refs) ->
+                 d'.def_id <> d.def_id && List.mem r refs)
+               impls)
+        impls
+    in
+    if unused = [] then used else remove_unused_impls used
+  in
+  let kept_impls = List.map fst (remove_unused_impls trait_impls_refs) in
+  let trait_impls =
+    List.filter
+      (fun (d : Pure.trait_impl) ->
+        List.exists
+          (fun (d' : Pure.trait_impl) -> d'.def_id = d.def_id)
+          kept_impls)
       trait_impls
   in
   { trans with type_decls; fun_decls; global_decls; trait_decls; trait_impls }
@@ -1602,8 +1660,20 @@ let export_trait_impl (fmt : Format.formatter) (_config : gen_config)
          error *)
       ()
   | Some trait_impl ->
+      (* Nothing refers to the implementations of [Drop]: the drop glue calls
+         their method directly (see [PrePasses.expand_drops]). They are
+         ill-typed if the type holds a mutable borrow. *)
+      let is_drop_impl =
+        match
+          LlbcAst.TraitDeclId.Map.find_opt trait_impl.impl_trait.trait_decl_id
+            ctx.crate.trait_decls
+        with
+        | Some d -> d.item_meta.lang_item = Some Types.RustcLangItemDrop
+        | None -> false
+      in
       if
         (not (trait_impl_is_external ctx trait_impl_id))
+        && (not is_drop_impl)
         && not (skip_for_core_models_lib trait_impl.item_meta.is_local)
       then (
         Extract.extract_trait_impl ctx fmt ~is_rec trait_impl;
@@ -1726,7 +1796,15 @@ let extract_definitions (fmt : Format.formatter) (config : gen_config)
         let extract =
           config.extract_trait_impls && config.extract_transparent
         in
-        if extract then
+        (* Ignore the implementations that we did not translate or that we removed
+           because nothing refers to them (see
+           [remove_items_referring_to_failed_items]) *)
+        let ids =
+          List.filter
+            (fun id -> TraitImplId.Map.mem id ctx.trans_trait_impls)
+            ids
+        in
+        if extract && ids <> [] then
           (* Lookup the trait impls to print a nice error message *)
           let to_string (id : trait_impl_id) : string =
             match TraitImplId.Map.find_opt id ctx.trans_trait_impls with

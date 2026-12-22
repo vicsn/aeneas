@@ -461,8 +461,7 @@ let eoutput_to_pat (ctx : bs_ctx) (fvar_to_texpr : texpr V.AbsFVarId.Map.t ref)
         abs_fvar_id_to_tpat ctx fvar_to_texpr rids ~filter afid output.ty
     | V.EBorrow bc -> (
         match bc with
-        | V.EIgnoredMutBorrow _
-        | V.EEndedMutBorrow _ -> [%internal_error] span
+        | V.EIgnoredMutBorrow _ | V.EEndedMutBorrow _ -> [%internal_error] span
         | V.EEndedIgnoredMutBorrow _ -> (ctx, None)
         | V.EMutBorrow (pm, bid, child) ->
             [%sanity_check] span (pm = PNone);

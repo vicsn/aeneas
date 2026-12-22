@@ -1203,7 +1203,7 @@ and extract_function_call (span : Meta.span) (ctx : extraction_ctx)
               in
               [%save_error] span msg;
               F.pp_print_string fmt ("sorry /- ERROR: " ^ msg ^ " -/")
-          | Some trait_decl ->
+          | Some trait_decl -> (
               [%sanity_check] trait_decl.item_meta.span (lp_id = None);
               let ext_default_fid =
                 match trait_decl.external_info with
@@ -1225,7 +1225,7 @@ and extract_function_call (span : Meta.span) (ctx : extraction_ctx)
                             m.default.binder_value)
                 | None -> None
               in
-              (match ext_default_fid with
+              match ext_default_fid with
               | Some default_fid ->
                   let default_name =
                     ctx_get_function span
@@ -1525,16 +1525,33 @@ and extract_Lambda (span : Meta.span) (ctx : extraction_ctx) (fmt : F.formatter)
   (* Print the lambda - note that there should always be at least one variable *)
   [%sanity_check] span (xl <> []);
   F.pp_print_string fmt "fun";
-  let with_type =
+  (* In Lean, a literal in the type of a variable, such as the length [4#usize]
+     of an array, contains a proof that Lean elaborates too late to decompose the
+     variable in the body: Lean has to infer those types. *)
+  let has_const_generic_literal (ty : ty) : bool =
+    let visitor =
+      object
+        inherit [_] iter_type_decl
+        method! visit_CgValue _ _ = raise Utils.Found
+      end
+    in
+    try
+      visitor#visit_ty () ty;
+      false
+    with Utils.Found -> true
+  in
+  let with_type (x : tpat) =
     match backend () with
-    | Coq | Lean -> true
+    | Coq -> true
+    | Lean -> not (has_const_generic_literal x.ty)
     | _ -> false
   in
   let ctx =
     List.fold_left
       (fun ctx x ->
         F.pp_print_space fmt ();
-        extract_tpat span ctx fmt ~is_let:true ~inside:true ~with_type x)
+        extract_tpat span ctx fmt ~is_let:true ~inside:true
+          ~with_type:(with_type x) x)
       ctx xl
   in
   F.pp_print_space fmt ();
@@ -3801,8 +3818,7 @@ let extract_trait_impl_method_items_aux (ctx : extraction_ctx)
             ( fn.binder_generics,
               fn.binder_llbc_generics,
               fn.binder_explicit_info )
-      else
-        (fn.binder_generics, fn.binder_llbc_generics, fn.binder_explicit_info)
+      else (fn.binder_generics, fn.binder_llbc_generics, fn.binder_explicit_info)
     in
     let ctx, method_tys, method_cgs, method_tcs =
       ctx_add_generic_params span trans_name Method method_llbc_generics
@@ -3854,21 +3870,21 @@ let extract_trait_impl_method_items_aux (ctx : extraction_ctx)
         F.pp_print_string fmt "(ext.";
         F.pp_print_string fmt
           (ctx_get_field span (TAdtId info.ext_struct) field_id ctx);
-        if quantified then (
-          let fun_generics, explicit_info =
-            if eta_drop_default then
-              let n_meth_tcs = List.length fn.binder_generics.trait_clauses in
-              let all_tcs = fn.binder_value.fun_generics.trait_refs in
-              let keep_tcs = max 0 (List.length all_tcs - n_meth_tcs) in
-              let trait_refs =
-                List.filteri (fun i _ -> i < keep_tcs) all_tcs
-              in
-              ( { empty_generic_args with trait_refs },
-                { explicit_types = []; explicit_const_generics = [] } )
-            else (fn.binder_value.fun_generics, trans_explicit_info)
-          in
-          extract_generic_args span ctx fmt TypeDeclId.Set.empty
-            ~explicit:(Some explicit_info) fun_generics);
+        (if quantified then
+           let fun_generics, explicit_info =
+             if eta_drop_default then
+               let n_meth_tcs = List.length fn.binder_generics.trait_clauses in
+               let all_tcs = fn.binder_value.fun_generics.trait_refs in
+               let keep_tcs = max 0 (List.length all_tcs - n_meth_tcs) in
+               let trait_refs =
+                 List.filteri (fun i _ -> i < keep_tcs) all_tcs
+               in
+               ( { empty_generic_args with trait_refs },
+                 { explicit_types = []; explicit_const_generics = [] } )
+             else (fn.binder_value.fun_generics, trans_explicit_info)
+           in
+           extract_generic_args span ctx fmt TypeDeclId.Set.empty
+             ~explicit:(Some explicit_info) fun_generics);
         F.pp_print_string fmt ")"
     | None, None ->
         let fun_name = ctx_get_local_function span method_decl_id None ctx in
@@ -3878,14 +3894,9 @@ let extract_trait_impl_method_items_aux (ctx : extraction_ctx)
             let n_meth_tcs = List.length fn.binder_generics.trait_clauses in
             let all_tcs = fn.binder_value.fun_generics.trait_refs in
             let keep_tcs = max 0 (List.length all_tcs - n_meth_tcs) in
-            let trait_refs =
-              List.filteri (fun i _ -> i < keep_tcs) all_tcs
-            in
+            let trait_refs = List.filteri (fun i _ -> i < keep_tcs) all_tcs in
             ( { empty_generic_args with trait_refs },
-              {
-                explicit_types = [];
-                explicit_const_generics = [];
-              } )
+              { explicit_types = []; explicit_const_generics = [] } )
           else if use_decl_meth_generics then
             let n_exp_tys = List.length trans_explicit_info.explicit_types in
             let types =
@@ -3991,8 +4002,8 @@ let extract_trait_impl (ctx : extraction_ctx) (fmt : F.formatter)
     let attributes =
       if backend () = Lean then
         "reducible"
-        :: (if is_closure_item impl.item_meta.name then [ "trait_default" ]
-            else [])
+        ::
+        (if is_closure_item impl.item_meta.name then [ "trait_default" ] else [])
       else []
     in
     extract_attributes span ctx fmt name (Some generics) attributes

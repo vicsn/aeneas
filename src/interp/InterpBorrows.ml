@@ -332,6 +332,57 @@ let end_concrete_borrow_get_borrow (span : Meta.span) (l : unique_borrow_id)
     result =
   end_concrete_borrow_get_borrow_core span None l ctx
 
+let mut_borrow_is_in_other_place (abs_id : abs_id) (bid : BorrowId.id)
+    (ctx : eval_ctx) : bool =
+  let visitor =
+    object
+      inherit [_] iter_eval_ctx as super
+
+      method! visit_abs env abs =
+        if abs.abs_id = abs_id then () else super#visit_abs env abs
+
+      method! visit_VMutBorrow env bid' v =
+        if bid' = bid then raise Found else super#visit_VMutBorrow env bid' v
+
+      method! visit_AMutBorrow env pm bid' av =
+        if bid' = bid then raise Found
+        else super#visit_AMutBorrow env pm bid' av
+    end
+  in
+  try
+    visitor#visit_eval_ctx () ctx;
+    false
+  with Found -> true
+
+(** Replace with ⊥ the values of the ended shared loans of an abstraction, when
+    they contain mutable borrows. *)
+let forget_ended_shared_views (span : Meta.span) (abs_id : abs_id)
+    (ctx : eval_ctx) : eval_ctx =
+  let has_mut_borrow (v : tvalue) : bool =
+    let visitor =
+      object
+        inherit [_] iter_tvalue
+        method! visit_VMutBorrow _ _ _ = raise Found
+      end
+    in
+    try
+      visitor#visit_tvalue () v;
+      false
+    with Found -> true
+  in
+  let visitor =
+    object
+      inherit [_] map_abs as super
+
+      method! visit_AEndedSharedLoan env sv av =
+        if has_mut_borrow sv then
+          super#visit_AEndedSharedLoan env (mk_bottom span sv.ty) av
+        else super#visit_AEndedSharedLoan env sv av
+    end
+  in
+  let abs = visitor#visit_abs () (ctx_lookup_abs ctx abs_id) in
+  fst (ctx_subst_abs span ctx abs_id abs)
+
 let end_concrete_borrow_in_abs_get_borrow (span : Meta.span) (abs_id : abs_id)
     (l : unique_borrow_id) (ctx : eval_ctx) :
     ( eval_ctx * (AbsId.id option * g_borrow_content) option,
@@ -1568,6 +1619,13 @@ and end_abs_borrows (config : config) (span : Meta.span) ~(snapshots : bool)
             with
             | Error _ -> [%craise] span "Unreachable"
             | Ok (ctx, _) -> ctx)
+        | VMutBorrow (bid, _) when mut_borrow_is_in_other_place abs_id bid ctx
+          ->
+            (* The shared value is a view that a join copied out of another
+               shared loan: the borrow itself lives in the original value. The
+               loan of the copy has ended, so the copy is not accessible
+               anymore and there is nothing to give back: forget it. *)
+            forget_ended_shared_views span abs_id ctx
         | VMutBorrow (bid, v) -> (
             (* Replace the mut borrow with bottom *)
             match
@@ -2032,11 +2090,19 @@ let destructure_abs (span : Meta.span) (abs_kind : abs_kind) ~(can_end : bool)
             [%sanity_check] span (opt_bid = None);
             (* Simply explore the child *)
             list_avalues 0 push_fail child_av
+        | AEndedSharedLoan (sv, _)
+          when value_has_mut_borrows (Some span) ctx sv.value ->
+            (* A view of a value which contains mutable borrows: the loan has
+               ended so we can not access the view anymore, and the borrows it
+               contains live in the original value. *)
+            ()
         | AEndedSharedLoan (sv, child_av) ->
             (* We don't support nested borrows for now *)
             [%cassert] span
-              (not
-                 (ty_has_borrows (Some span) ctx.type_ctx.type_infos child_av.ty))
+              (is_aignored child_av.value
+              || not
+                   (ty_has_borrows (Some span) ctx.type_ctx.type_infos
+                      child_av.ty))
               "Nested borrows are not supported yet";
             (* Explore the shared value *)
             (* Destructure the shared value *)
@@ -2415,6 +2481,8 @@ let rec simplify_dummy_values_useless_abs_aux (config : config)
          (fun (abs : abs) -> if abs.can_end then None else Some abs.abs_id)
          (AbsId.Map.values abs))
   in
+  (* The parents of an abstraction may have ended already *)
+  let live_abs = env_get_abs_ids ctx.env in
   let loan_id_not_in_fixed_abs (lid : BorrowId.id) : bool =
     match fst (ctx_lookup_loan span ek_all lid ctx) with
     | AbsId abs_id -> not (AbsId.Set.mem abs_id frozen_abs)
@@ -2532,7 +2600,13 @@ let rec simplify_dummy_values_useless_abs_aux (config : config)
         EBinding (BVar vid, v) :: explore_env ctx env
     | EAbs abs :: env
       when simplify_abs && abs.can_end
-           && AbsId.Set.is_empty abs.parents
+           && (AbsId.Set.is_empty abs.parents
+              (* The parents may have ended already. For now we only handle the
+                 abstractions which became empty *)
+              || AbsId.Set.disjoint abs.parents live_abs
+                 && List.for_all
+                      (fun (av : tavalue) -> is_aignored av.value)
+                      abs.avalues)
            && not (AbsId.Set.mem abs.abs_id frozen_abs) -> (
         [%ldebug "Diving into abs:\n" ^ abs_to_string span ctx abs];
         (* End the shared loans with no corresponding borrows *)

@@ -196,12 +196,12 @@ let compute_abs_borrows_loans_maps (span : Meta.span) (explore : abs -> bool)
             [%cassert] span (is_aignored child.value) "Not implemented yet";
             [%cassert] span (is_aignored given_back.value) "Not implemented yet"
         | AEndedSharedLoan (sv, child) ->
-            (* TODO: there may be a problem here, because we need the marker which was
-               in [ASharedLoan] to explore the shared value and register its borrows.
-               For now we check that there are no loans/borrows inside. *)
-            [%cassert] span
-              (not (tvalue_has_loans_or_borrows (Some span) ctx sv))
-              "Not implemented yet";
+            (* The marker which was in [ASharedLoan] is lost, but we only add
+               markers to abstractions which we destructured before: those do not
+               contain ended shared loans anymore (we lift the loans which are
+               inside of the shared value, see [destructure_abs]). The loans and
+               borrows inside of the value thus have no marker. *)
+            self#visit_tvalue (abs, pm) sv;
             self#visit_tavalue (abs, pm) child
 
       (** Make sure we don't register the ignored ids *)

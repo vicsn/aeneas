@@ -299,6 +299,19 @@ let () =
         Arg.Clear drop_as_no_op,
         "Evaluate the drops. By default we do not borrow-check them by \
          treating them as no-ops." );
+      ( "-ignore-drop-code",
+        Arg.Set ignore_drop_code,
+        " Translate the drops as no-ops even when they may run code with \
+         effects (for instance a user implementation of `Drop`). This is \
+         unsound if the drop code has effects." );
+      ( "-assume-pure-drop",
+        Arg.String
+          (fun p ->
+            assume_pure_drops :=
+              !assume_pure_drops @ [ Charon.NameMatcher.parse_pattern p ]),
+        "<pattern> Assume that dropping a value of a type whose name matches \
+         the pattern has no effect that the translation should see, for \
+         instance because its implementation of `Drop` only wipes memory." );
       ( "-diagnose-translation",
         Arg.Set diagnose_translation,
         " Measure the time it takes to translate every function and print the \

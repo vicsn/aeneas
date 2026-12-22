@@ -202,8 +202,8 @@ let get_symbolic_tvalue (span : Meta.span) (v : tvalue) : symbolic_value =
     unless it becomes empty (i.e., if the shared borrows to [l] disappear from
     the context) or we are synthesizing the backward function for the static
     region (see [Contexts.abs_is_endable]). *)
-let push_value_to_static_shared_loan (span : Meta.span) (ctx : eval_ctx)
-    (v : tvalue) (rty : rty) : eval_ctx * tvalue =
+let push_value_to_shared_loan (span : Meta.span) (region : region)
+    (ctx : eval_ctx) (v : tvalue) (rty : rty) : eval_ctx * tvalue =
   [%sanity_check] span (Substitute.erase_regions rty = v.ty);
   let bid = ctx.fresh_borrow_id () in
   let sid = ctx.fresh_shared_borrow_id () in
@@ -212,7 +212,7 @@ let push_value_to_static_shared_loan (span : Meta.span) (ctx : eval_ctx)
     let child = mk_aignored span rty None in
     {
       value = ALoan (ASharedLoan (PNone, bid, v, child));
-      ty = TRef (RStatic, rty, RShared);
+      ty = TRef (region, rty, RShared);
     }
   in
   (* The abstraction doesn't have any computational content *)
@@ -228,7 +228,7 @@ let push_value_to_static_shared_loan (span : Meta.span) (ctx : eval_ctx)
       kind = Static;
       can_end = true;
       parents = AbsId.Set.empty;
-      regions = { owned = RegionSet.singleton RStatic };
+      regions = { owned = RegionSet.singleton region };
       ended_subabs = AbsLevelSet.empty;
       avalues = [ loan ];
       cont = Some cont;
@@ -243,6 +243,10 @@ let push_value_to_static_shared_loan (span : Meta.span) (ctx : eval_ctx)
     }
   in
   (ctx, borrow)
+
+let push_value_to_static_shared_loan (span : Meta.span) (ctx : eval_ctx)
+    (v : tvalue) (rty : rty) : eval_ctx * tvalue =
+  push_value_to_shared_loan span RStatic ctx v rty
 
 (** Create a loans projector value from a symbolic value.
 

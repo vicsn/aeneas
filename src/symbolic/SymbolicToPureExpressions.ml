@@ -295,7 +295,7 @@ and translate_target_dispatch (input_svs : V.symbolic_value list)
 
   (* The output type of the function *)
   let result_ty =
-    let sg = translate_fun_sig_from_decomposed ctx.sg in
+    let sg = translate_fun_sig_from_decomposed ctx.decls_ctx ctx.sg in
     sg.output
   in
 
@@ -1679,7 +1679,9 @@ and translate_intro_symbolic (ectx : C.eval_ctx) (p : S.mplace option)
               let sg =
                 [%unwrap_with_span] ctx.span
                   (lookup_fn_ptr_sig ctx kind)
-                  "Could not find the signature of the trait method: its                    translation failed (see the previous errors)"
+                  "Could not find the signature of the trait method: \
+                   its                    translation failed (see the previous \
+                   errors)"
               in
               [%cassert] ctx.span
                 (RegionGroupId.Map.for_all
@@ -1693,7 +1695,9 @@ and translate_intro_symbolic (ectx : C.eval_ctx) (p : S.mplace option)
                 append_generic_args trait_ref.trait_decl_ref.decl_generics
                   generics
               in
-              let subst = make_subst_from_generics sg.sg.generics all_generics in
+              let subst =
+                make_subst_from_generics sg.sg.generics all_generics
+              in
               ty_substitute subst sg.ty
         in
         ({ e = qualif; ty }, false)

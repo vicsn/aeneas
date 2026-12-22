@@ -717,3 +717,13 @@ let drop_as_no_op = ref true
     extracting against a separate Lean library that mirrors the Rust core API
     under the standard names. *)
 let core_models_lib = ref false
+
+(** If [true], do not check the drops. By default we raise an error when a drop
+    may run code with effects (for instance the [Drop::drop] method of a user
+    type), because we translate drops as no-ops. *)
+let ignore_drop_code = ref false
+
+(** Name patterns of the types whose implementation of [Drop] has no effect that
+    the translation should see, for instance because it only wipes the memory of
+    the value: we translate their drops as no-ops. These are assumptions. *)
+let assume_pure_drops : Charon.NameMatcher.pattern list ref = ref []
