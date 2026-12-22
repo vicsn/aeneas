@@ -43,7 +43,7 @@ let builtin_globals () : Pure.external_global_info list =
          unit_metadata;
        ];
      ]
-    @ mk_lean_only_unless_core_models_lib lean_builtin_consts)
+    @ [ mk_lean_only_unless_core_models_lib lean_builtin_consts ])
 
 (** The assumed types.
 
