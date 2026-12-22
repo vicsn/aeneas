@@ -53,6 +53,10 @@ dropped, which has no effect that this library models. -/
 @[expose, simp, rust_fun "core::mem::forget"]
 def core.mem.forget {T : Type _} (_ : T) : Result Unit := ok ()
 
+/-- `black_box` returns its argument: it only hides the value from the optimizer. -/
+@[expose, simp, step_simps, rust_fun "core::hint::black_box" (canFail := false) (lift := false)]
+def hint.black_box {T : Type _} (x : T) : T := x
+
 /- [core::mem::replace]
 
    This acts like a swap effectively in a functional pure world.
