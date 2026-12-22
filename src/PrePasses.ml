@@ -513,6 +513,16 @@ let update_loops (crate : crate) (f : fun_decl) : fun_decl =
           statement list * statement list =
         match st.kind with
         | Loop loop -> (
+            if depth >= 1 then (
+              (* Handle inner loops at depth 0 first so early returns inside
+                 an inner loop are hoisted out before the enclosing loop sees
+                 them. *)
+              let stl0, stl1 = self#update_statement (0, cont) st after in
+              List.iter
+                (fun s -> if s.kind = Return then raise (FoundStatement s))
+                stl0;
+              (stl0, stl1))
+            else
             (* Recursively update the loop.
 
                Note that doing this will raise an exception if we find a loop with
@@ -531,15 +541,39 @@ let update_loops (crate : crate) (f : fun_decl) : fun_decl =
                  - or there is already a break in the loop: we can apply transformation 2
                    (resp., 3) if the statements after the loop end with a return (resp., a panic)
               *)
+              (* First eliminate early returns in any inner loops so they only
+                 leave top-level returns inside [loop] rather than nested returns. *)
+              let loop =
+                let inner_visitor =
+                  object
+                    inherit [_] map_statement as super
+                    method! visit_block env b =
+                      let rec update (stl : statement list) : statement list =
+                        match stl with
+                        | [] -> []
+                        | ({ kind = Loop _; _ } as st) :: stl ->
+                            let stl0, stl1 =
+                              self#update_statement (0, []) st stl
+                            in
+                            stl0 @ update stl1
+                        | st :: stl ->
+                            super#visit_statement env st :: update stl
+                      in
+                      { b with statements = update b.statements }
+                  end
+                in
+                inner_visitor#visit_block () loop
+              in
               let block_has_no_breaks (b : block) : bool =
                 let visitor =
                   object
-                    inherit [_] iter_statement
-                    method! visit_Break _ _ = raise Found
+                    inherit [_] iter_statement as super
+                    method! visit_Loop d l = super#visit_Loop (d + 1) l
+                    method! visit_Break d i = if i = d then raise Found
                   end
                 in
                 try
-                  visitor#visit_block () b;
+                  visitor#visit_block 0 b;
                   true
                 with Found -> false
               in
@@ -606,7 +640,15 @@ let update_loops (crate : crate) (f : fun_decl) : fun_decl =
                   List.map (visitor#visit_statement 0) stl
                 in
                 let after =
-                  returns_to_breaks (decompose_after (after @ cont))
+                  let after_block =
+                    self#visit_block (depth, [])
+                      {
+                        span = st.span;
+                        block_id = BlockId.zero;
+                        statements = after @ cont;
+                      }
+                  in
+                  returns_to_breaks (decompose_after after_block.statements)
                 in
                 let replace (st : statement) : statement list =
                   match st.kind with
@@ -2919,7 +2961,608 @@ let erase_phantom_data_args (crate : crate) : crate =
     in
     visitor#visit_crate () crate
 
+(** Rewrite [dest = copy/move (p.metadata)] where [p : &[T]] into a call to
+    [core::slice::{[@T]}::len(p)]. Rust emits [PtrMetadata] for slice patterns
+    such as [let [x] = slice else { ... }]. *)
+let lower_slice_ptr_metadata (crate : crate) (f : fun_decl) : fun_decl =
+  let slice_len_pat = NameMatcher.parse_pattern "core::slice::{[@T]}::len" in
+  let match_name = ExtractName.match_name crate in
+  let slice_len_id =
+    FunDeclId.Map.fold
+      (fun id (decl : fun_decl) acc ->
+        match acc with
+        | Some _ -> acc
+        | None ->
+            if match_name slice_len_pat decl.item_meta.name then Some id
+            else None)
+      crate.fun_decls None
+  in
+  match (slice_len_id, f.body) with
+  | Some slice_len_id, StructuredBody body ->
+      let visitor =
+        object
+          inherit [_] map_statement as super
+
+          method! visit_statement env (st : statement) =
+            match st.kind with
+            | Assign
+                ( dest,
+                  Use
+                    ( (Copy
+                         { kind = PlaceProjection (subplace, PtrMetadata); _ }
+                      | Move
+                          { kind = PlaceProjection (subplace, PtrMetadata); _ }),
+                      _ ) ) -> (
+                match subplace.ty with
+                | TRef (r, TSlice (elem_ty, _), RShared) ->
+                    let call =
+                      {
+                        func =
+                          FnOpRegular
+                            {
+                              kind = Fun slice_len_id;
+                              generics =
+                                {
+                                  empty_generic_args with
+                                  regions = [ r ];
+                                  types = [ elem_ty ];
+                                };
+                            };
+                        args = [ Copy subplace ];
+                        safety = Inherit;
+                      }
+                    in
+                    let on_unwind =
+                      { span = st.span; block_id = BlockId.zero; statements = [] }
+                    in
+                    { st with kind = Call (call, dest, on_unwind) }
+                | _ -> super#visit_statement env st)
+            | _ -> super#visit_statement env st
+        end
+      in
+      let body = { body with body = visitor#visit_block () body.body } in
+      { f with body = StructuredBody body }
+  | _ -> f
+
+(** Rewrite [Option::<&mut U>::as_deref_mut(&mut opt)] into an inline match
+    reborrowing [Some(&mut **x)] / [None]. Avoids instantiating the generic
+    parameter [T] of [Option::as_deref_mut] with a mutable borrow [&mut U]. *)
+let lower_option_as_deref_mut (crate : crate) (f : fun_decl) : fun_decl =
+  let pat =
+    NameMatcher.parse_pattern "core::option::{core::option::Option<@T>}::as_deref_mut"
+  in
+  let match_name = ExtractName.match_name crate in
+  match f.body with
+  | StructuredBody body ->
+      let locals_rev = ref (List.rev body.locals.locals) in
+      let next_local_id = ref (List.length body.locals.locals) in
+      let fresh_local (ty : ty) : local_id =
+        let id = LocalId.of_int !next_local_id in
+        incr next_local_id;
+        locals_rev :=
+          {
+            index = id;
+            local_ty = TypesUtils.ty_erase_regions ty;
+            name = None;
+            span = f.item_meta.span;
+            drop_flag_for = None;
+          }
+          :: !locals_rev;
+        id
+      in
+      let mk_st span kind =
+        { span; statement_id = StatementId.zero; kind; comments_before = [] }
+      in
+      let unit_tref =
+        {
+          id = TypeDeclId.zero;
+          generics = empty_generic_args;
+          builtin = Some TTuple;
+        }
+      in
+      let unit_op =
+        Constant { kind = CAdt (None, []); ty = TAdt unit_tref }
+      in
+      let visitor =
+        object
+          inherit [_] map_statement as super
+
+          method! visit_statement env (st : statement) =
+            match st.kind with
+            | Call
+                ( {
+                    func = FnOpRegular { kind = Fun fid; generics };
+                    args = [ (Move arg_p | Copy arg_p) ];
+                    _;
+                  },
+                  dest,
+                  _ ) -> (
+                match FunDeclId.Map.find_opt fid crate.fun_decls with
+                | Some decl
+                  when match_name pat decl.item_meta.name -> (
+                    match (generics.types, arg_p.ty, dest.ty) with
+                    | ( [ TRef (_, inner_ty, RMut); _ ],
+                        TRef (_, (TAdt opt_in_tref as opt_in_ty), RMut),
+                        TAdt opt_out_tref ) ->
+                        let span = st.span in
+                        let deref_arg_p =
+                          {
+                            kind = PlaceProjection (arg_p, Deref);
+                            ty = opt_in_ty;
+                          }
+                        in
+                        let v_none = VariantId.of_int 0 in
+                        let v_some = VariantId.of_int 1 in
+                        let none_block =
+                          {
+                            span;
+                            block_id = BlockId.zero;
+                            statements =
+                              [
+                                mk_st span
+                                  (Assign
+                                     ( dest,
+                                       Aggregate
+                                         ( AggregatedAdt
+                                             (opt_out_tref, Some v_none, None),
+                                           [] ) ));
+                              ];
+                          }
+                        in
+                        let field_p =
+                          {
+                            kind =
+                              PlaceProjection
+                                ( deref_arg_p,
+                                  Field (Some v_some, FieldId.of_int 0) );
+                            ty = TRef (RErased, inner_ty, RMut);
+                          }
+                        in
+                        let reborrow_p =
+                          {
+                            kind = PlaceProjection (field_p, Deref);
+                            ty = inner_ty;
+                          }
+                        in
+                        let tmp_ty = TRef (RErased, inner_ty, RMut) in
+                        let tmp_id = fresh_local tmp_ty in
+                        let tmp_p = { kind = PlaceLocal tmp_id; ty = tmp_ty } in
+                        let some_block =
+                          {
+                            span;
+                            block_id = BlockId.zero;
+                            statements =
+                              [
+                                mk_st span (StorageLive tmp_id);
+                                mk_st span
+                                  (Assign
+                                     ( tmp_p,
+                                       RvRef (reborrow_p, BMut, unit_op) ));
+                                mk_st span
+                                  (Assign
+                                     ( dest,
+                                       Aggregate
+                                         ( AggregatedAdt
+                                             (opt_out_tref, Some v_some, None),
+                                           [ Move tmp_p ] ) ));
+                                mk_st span (StorageDead tmp_id);
+                              ];
+                          }
+                        in
+                        let discr_ty = TScalar (TInteger (Signed Isize)) in
+                        let switch_data =
+                          {
+                            scrutinee = SwitchDiscriminant deref_arg_p;
+                            branches =
+                              [
+                                ( {
+                                    kind = CDiscriminant (opt_in_tref, v_none);
+                                    ty = discr_ty;
+                                  },
+                                  BranchId.of_int 0 );
+                                ( {
+                                    kind = CDiscriminant (opt_in_tref, v_some);
+                                    ty = discr_ty;
+                                  },
+                                  BranchId.of_int 1 );
+                              ];
+                            fallback = None;
+                          }
+                        in
+                        { st with kind = Switch (switch_data, [ none_block; some_block ]) }
+                    | _ -> super#visit_statement env st)
+                | _ -> super#visit_statement env st)
+            | _ -> super#visit_statement env st
+        end
+      in
+      let new_body = visitor#visit_block () body.body in
+      let body =
+        {
+          body with
+          locals = { body.locals with locals = List.rev !locals_rev };
+          body = new_body;
+        }
+      in
+      { f with body = StructuredBody body }
+  | _ -> f
+
+(** Rewrite [bool::then(cond, f)] into [if cond { Some(f.call_once(())) } else { None }].
+    Avoids instantiating [bool::then]'s generic return type [T] with a shared borrow
+    returned by a closure, whose local region would otherwise end before returning. *)
+let lower_bool_then (crate : crate) (f : fun_decl) : fun_decl =
+  let pat = NameMatcher.parse_pattern "core::bool::{bool}::then" in
+  let match_name = ExtractName.match_name crate in
+  match f.body with
+  | StructuredBody body ->
+      let locals_rev = ref (List.rev body.locals.locals) in
+      let next_local_id = ref (List.length body.locals.locals) in
+      let fresh_local (ty : ty) : local_id =
+        let id = LocalId.of_int !next_local_id in
+        incr next_local_id;
+        locals_rev :=
+          {
+            index = id;
+            local_ty = TypesUtils.ty_erase_regions ty;
+            name = None;
+            span = f.item_meta.span;
+            drop_flag_for = None;
+          }
+          :: !locals_rev;
+        id
+      in
+      let mk_st span kind =
+        { span; statement_id = StatementId.zero; kind; comments_before = [] }
+      in
+      let unit_tref =
+        {
+          id = TypeDeclId.zero;
+          generics = empty_generic_args;
+          builtin = Some TTuple;
+        }
+      in
+      let unit_ty = TAdt unit_tref in
+      let visitor =
+        object
+          inherit [_] map_statement as super
+
+          method! visit_statement env (st : statement) =
+            match st.kind with
+            | Call
+                ( {
+                    func = FnOpRegular { kind = Fun fid; generics };
+                    args = [ cond_op; f_op ];
+                    _;
+                  },
+                  dest,
+                  on_unwind ) -> (
+                match FunDeclId.Map.find_opt fid crate.fun_decls with
+                | Some decl when match_name pat decl.item_meta.name -> (
+                    match (generics.types, generics.trait_refs, dest.ty) with
+                    | [ ret_ty; _f_ty ], fn_once_poly :: _, TAdt opt_out_tref -> (
+                        let fn_once_ref = fn_once_poly.binder_value in
+                        let call_once_mid =
+                          match
+                            TraitDeclId.Map.find_opt
+                              fn_once_ref.trait_decl_ref.id crate.trait_decls
+                          with
+                          | Some tdecl ->
+                              TraitMethodId.Map.fold
+                                (fun mid (m : trait_method binder) acc ->
+                                  if m.binder_value.name = "call_once" then
+                                    Some mid
+                                  else acc)
+                                tdecl.methods None
+                          | None -> None
+                        in
+                        match call_once_mid with
+                        | Some call_once_mid ->
+                            let span = st.span in
+                            let v_none = VariantId.of_int 0 in
+                            let v_some = VariantId.of_int 1 in
+                            let false_block =
+                              {
+                                span;
+                                block_id = BlockId.zero;
+                                statements =
+                                  [
+                                    mk_st span
+                                      (Assign
+                                         ( dest,
+                                           Aggregate
+                                             ( AggregatedAdt
+                                                 (opt_out_tref, Some v_none, None),
+                                               [] ) ));
+                                  ];
+                              }
+                            in
+                            let unit_id = fresh_local unit_ty in
+                            let unit_p =
+                              { kind = PlaceLocal unit_id; ty = unit_ty }
+                            in
+                            let res_id = fresh_local ret_ty in
+                            let res_p =
+                              { kind = PlaceLocal res_id; ty = ret_ty }
+                            in
+                            let call_once =
+                              {
+                                func =
+                                  FnOpRegular
+                                    {
+                                      kind =
+                                        TraitMethod (fn_once_ref, call_once_mid);
+                                      generics = empty_generic_args;
+                                    };
+                                args = [ f_op; Move unit_p ];
+                                safety = Inherit;
+                              }
+                            in
+                            let true_block =
+                              {
+                                span;
+                                block_id = BlockId.zero;
+                                statements =
+                                  [
+                                    mk_st span (StorageLive unit_id);
+                                    mk_st span
+                                      (Assign
+                                         ( unit_p,
+                                           Aggregate
+                                             ( AggregatedAdt
+                                                 (unit_tref, None, None),
+                                               [] ) ));
+                                    mk_st span (StorageLive res_id);
+                                    mk_st span (Call (call_once, res_p, on_unwind));
+                                    mk_st span
+                                      (Assign
+                                         ( dest,
+                                           Aggregate
+                                             ( AggregatedAdt
+                                                 (opt_out_tref, Some v_some, None),
+                                               [ Move res_p ] ) ));
+                                    mk_st span (StorageDead res_id);
+                                    mk_st span (StorageDead unit_id);
+                                  ];
+                              }
+                            in
+                            let switch_data =
+                              {
+                                scrutinee = SwitchValue cond_op;
+                                branches =
+                                  [
+                                    ( { kind = CBool false; ty = TScalar TBool },
+                                      BranchId.of_int 0 );
+                                    ( { kind = CBool true; ty = TScalar TBool },
+                                      BranchId.of_int 1 );
+                                  ];
+                                fallback = None;
+                              }
+                            in
+                            {
+                              st with
+                              kind =
+                                Switch (switch_data, [ false_block; true_block ]);
+                            }
+                        | None -> super#visit_statement env st)
+                    | _ -> super#visit_statement env st)
+                | _ -> super#visit_statement env st)
+            | _ -> super#visit_statement env st
+        end
+      in
+      let new_body = visitor#visit_block () body.body in
+      let body =
+        {
+          body with
+          locals = { body.locals with locals = List.rev !locals_rev };
+          body = new_body;
+        }
+      in
+      { f with body = StructuredBody body }
+  | _ -> f
+
+(** Replace [Break k] (for [k >= 1]) with the enclosing loop's exit sequence
+    when that exit sequence terminates with [Return] or [Panic] and contains
+    no [Break]/[Continue]. This turns outer-loop breaks generated by Charon's
+    control-flow reconstruction for sequential [for] loops with [?] into
+    [Return] statements that [update_loops] can then eliminate. *)
+let eliminate_outer_breaks (_crate : crate) (f : fun_decl) : fun_decl =
+  let has_break_or_continue (stl : statement list) : bool =
+    let found = ref false in
+    let v =
+      object
+        inherit [_] iter_statement
+        method! visit_Break _ _ = found := true
+        method! visit_Continue _ _ = found := true
+      end
+    in
+    List.iter (v#visit_statement ()) stl;
+    !found
+  in
+  let rec truncate_at_terminator (stl : statement list) : statement list option =
+    match stl with
+    | [] -> None
+    | st :: rest -> (
+        match st.kind with
+        | Return | Panic _ | UnwindTerminate | UndefinedBehavior -> Some [ st ]
+        | _ -> (
+            match truncate_at_terminator rest with
+            | Some tl -> Some (st :: tl)
+            | None -> None))
+  in
+  match f.body with
+  | StructuredBody body ->
+      let visitor =
+        object (self)
+          inherit [_] map_statement as super
+
+          method update_block (loop_exits : statement list option list)
+              (cont : statement list) (b : block) : block =
+            let rec go (stl : statement list) : statement list =
+              match stl with
+              | [] -> []
+              | st :: rest -> (
+                  match st.kind with
+                  | Break k when k >= 1 -> (
+                      match List.nth_opt loop_exits k with
+                      | Some (Some exit_stl) -> exit_stl
+                      | _ -> st :: go rest)
+                  | Loop inner ->
+                      let exit_opt =
+                        match truncate_at_terminator (rest @ cont) with
+                        | Some exit_stl when not (has_break_or_continue exit_stl)
+                          ->
+                            Some exit_stl
+                        | _ -> None
+                      in
+                      let inner =
+                        self#update_block (exit_opt :: loop_exits) [] inner
+                      in
+                      { st with kind = Loop inner } :: go rest
+                  | Switch (data, branches) ->
+                      let branches =
+                        List.map
+                          (self#update_block loop_exits (rest @ cont))
+                          branches
+                      in
+                      { st with kind = Switch (data, branches) } :: go rest
+                  | _ ->
+                      super#visit_statement (loop_exits, rest @ cont) st
+                      :: go rest)
+            in
+            { b with statements = go b.statements }
+        end
+      in
+      let body = { body with body = visitor#update_block [] [] body.body } in
+      { f with body = StructuredBody body }
+  | _ -> f
+
+(** For closures capturing a shared reference by shared reference (e.g.
+    [&'outer &'inner [T]]) and returning a shared reference [&'out U] where both
+    [('outer : 'out)] and [('inner : 'out)] appear in [regions_outlives], drop
+    the spurious [('outer : 'out)] constraint. Because [&'inner [T]] is [Copy],
+    the returned borrow only depends on ['inner]; keeping [('outer : 'out)]
+    causes Aeneas to end ['out] as soon as the temporary closure capture ends. *)
+let prune_spurious_closure_outer_ref_outlives (crate : crate) : crate =
+  let outer_regions_of_closure (tdecl : type_decl) : (region * region) list =
+    match tdecl.kind with
+    | Struct fields ->
+        List.filter_map
+          (fun (fld : field) ->
+            match fld.field_ty with
+            | TRef (r_outer, TRef (r_inner, _, RShared), RShared)
+              when r_outer <> r_inner ->
+                Some (r_outer, r_inner)
+            | TRef (r_inner, TSlice _, RShared) ->
+                (* Edition 2024 captures [digests: &'a [D]] directly as [&'a [D]]. *)
+                Some (r_inner, r_inner)
+            | _ -> None)
+          fields
+    | _ -> []
+  in
+  let update_outlives (pairs : (region * region) list)
+      (outlives : (region * region) region_binder list) :
+      (region * region) region_binder list =
+    let has_outlives r1 r2 =
+      List.exists
+        (fun (ob : (region * region) region_binder) ->
+          ob.binder_value = (r1, r2))
+        outlives
+    in
+    let filtered =
+      List.filter
+        (fun (ob : (region * region) region_binder) ->
+          let r1, r2 = ob.binder_value in
+          not
+            (List.exists
+               (fun (_, r_inner) ->
+                 r1 <> r_inner && r2 <> r1 && has_outlives r_inner r2)
+               pairs))
+        outlives
+    in
+    (* Also tie any output region [r_out] with [('inner : 'out)] to ['inner]
+       by adding [('out : 'inner)] so they share one region group. *)
+    let extra =
+      List.concat_map
+        (fun (ob : (region * region) region_binder) ->
+          let r1, r2 = ob.binder_value in
+          if
+            List.exists (fun (_, r_inner) -> r1 = r_inner) pairs
+            && r1 <> r2
+            && (not (List.exists (fun (r_outer, _) -> r2 = r_outer) pairs))
+            && not (has_outlives r2 r1)
+          then [ { ob with binder_value = (r2, r1) } ]
+          else [])
+        filtered
+    in
+    filtered @ extra
+  in
+  let closure_pairs : (region * region) list TypeDeclId.Map.t =
+    TypeDeclId.Map.fold
+      (fun id (tdecl : type_decl) acc ->
+        match tdecl.src with
+        | ClosureType _ ->
+            let pairs = outer_regions_of_closure tdecl in
+            if pairs <> [] then TypeDeclId.Map.add id pairs acc else acc
+        | _ -> acc)
+      crate.type_decls TypeDeclId.Map.empty
+  in
+  if TypeDeclId.Map.is_empty closure_pairs then crate
+  else
+    let type_decls =
+      TypeDeclId.Map.mapi
+        (fun id (tdecl : type_decl) ->
+          match TypeDeclId.Map.find_opt id closure_pairs with
+          | Some pairs ->
+              {
+                tdecl with
+                generics =
+                  {
+                    tdecl.generics with
+                    outlives =
+                      update_outlives pairs tdecl.generics.outlives;
+                  };
+              }
+          | None -> tdecl)
+        crate.type_decls
+    in
+    let fun_decls =
+      FunDeclId.Map.map
+        (fun (f : fun_decl) ->
+          match f.signature.inputs with
+          | TAdt tref :: _ -> (
+              match TypeDeclId.Map.find_opt tref.id closure_pairs with
+              | Some pairs ->
+                  (* Substitute closure decl's region vars with tref's regions *)
+                  let tdecl = TypeDeclId.Map.find tref.id crate.type_decls in
+                  let subst_r r =
+                    match r with
+                    | RVar (Free rid) -> (
+                        let idx = RegionId.to_int rid in
+                        match List.nth_opt tref.generics.regions idx with
+                        | Some r' -> r'
+                        | None -> r)
+                    | _ -> r
+                  in
+                  let pairs =
+                    List.map (fun (a, b) -> (subst_r a, subst_r b)) pairs
+                  in
+                  ignore tdecl;
+                  {
+                    f with
+                    generics =
+                      {
+                        f.generics with
+                        outlives =
+                          update_outlives pairs f.generics.outlives;
+                      };
+                  }
+              | None -> f)
+          | _ -> f)
+        crate.fun_decls
+    in
+    { crate with type_decls; fun_decls }
+
 let apply_passes (crate : crate) : crate =
+  let crate = prune_spurious_closure_outer_ref_outlives crate in
   let crate = erase_phantom_data_args crate in
   let crate = erase_fn_item_regions crate in
   (* Passes that apply to the whole crate *)
@@ -2932,7 +3575,11 @@ let apply_passes (crate : crate) : crate =
       ("fix_closure_signature_regions", fix_closure_signature_regions);
       ("fix_anon_const_initializers", fix_anon_const_initializers);
       ("erase_body_regions", erase_body_regions);
+      ("lower_slice_ptr_metadata", lower_slice_ptr_metadata);
+      ("lower_option_as_deref_mut", lower_option_as_deref_mut);
+      ("lower_bool_then", lower_bool_then);
       ("remove_unreachable", remove_unreachable);
+      ("eliminate_outer_breaks", eliminate_outer_breaks);
       ("update_loop", update_loops);
       ("push_storage_dead_into_breaks", push_storage_dead_into_breaks);
       ("remove_useless_joins", remove_useless_joins);

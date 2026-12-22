@@ -1967,7 +1967,8 @@ let rec promote_reserved_mut_borrow (config : config) (span : Meta.span)
         \         a region abstraction"
 
 let destructure_abs (span : Meta.span) (abs_kind : abs_kind) ~(can_end : bool)
-    ~(destructure_shared_values : bool) (ctx : eval_ctx) (abs0 : abs) : abs =
+    ~(destructure_shared_values : bool) ?(recoverable = false)
+    ?(on_fresh_sv = fun _ _ -> ()) (ctx : eval_ctx) (abs0 : abs) : abs =
   [%ltrace "- abs:\n" ^ abs_to_string span ctx abs0];
   (* Accumulator to store the destructured values *)
   let avalues = ref [] in
@@ -2091,8 +2092,9 @@ let destructure_abs (span : Meta.span) (abs_kind : abs_kind) ~(can_end : bool)
             list_avalues allow_borrows push_avalue given_back
         | AProjSharedBorrow asb ->
             (* We don't support nested borrows *)
-            [%cassert] span (asb = [])
-              "Found a case of unsupported nested borrows";
+            if asb <> [] then
+              if recoverable then raise Errors.RFailure
+              else [%craise] span "Found a case of unsupported nested borrows";
             (* Nothing specific to do *)
             ()
         | AEndedMutBorrow _ | AEndedSharedBorrow ->
@@ -2173,8 +2175,10 @@ let destructure_abs (span : Meta.span) (abs_kind : abs_kind) ~(can_end : bool)
                     object
                       inherit [_] map_tavalue
 
-                      method! visit_symbolic_value_id _ _ =
-                        ctx.fresh_symbolic_value_id ()
+                      method! visit_symbolic_value _ (sv : symbolic_value) =
+                        let nid = ctx.fresh_symbolic_value_id () in
+                        on_fresh_sv nid sv;
+                        { sv with sv_id = nid }
                     end
                   in
                   visitor#visit_tvalue () v

@@ -131,7 +131,7 @@ let eval_ctx_to_symbolic_assignments_info (ctx : bs_ctx) (ectx : C.eval_ctx) :
                  wants to fail hard. *)
               Option.iter
                 (fun (var : fvar) -> push_info var name)
-                (lookup_var_for_symbolic_value sv.sv_id ctx)
+                (V.SymbolicValueId.Map.find_opt sv.sv_id ctx.sv_to_var)
         | _ -> ()
     end
   in

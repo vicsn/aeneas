@@ -264,4 +264,75 @@ example : (do
     RustM (Option Nat)) =
     .ok (some 2) := by simp
 
+/-- Pure model of `Option::filter`: `none` on `none`, and on `some v` returns `some v` if `p v`
+    holds and `none` otherwise. -/
+@[expose, rust_fun "core::option::{core::option::Option<@T>}::filter"]
+def core.option.Option.filter
+  {T P : Type _} (fnOnce : core.ops.function.FnOnce P T Bool)
+  (x : Option T) (p : P) :
+  RustM (Option T) :=
+  match x with
+  | none => ok none
+  | some value => do
+      if ← fnOnce.call_once p value then ok (some value) else ok none
+
+@[simp]
+theorem core.option.Option.filter_none
+  {T P : Type _} (fnOnce : core.ops.function.FnOnce P T Bool) (p : P) :
+  core.option.Option.filter fnOnce (none : Option T) p = ok none := rfl
+
+@[simp]
+theorem core.option.Option.filter_some
+  {T P : Type _} (fnOnce : core.ops.function.FnOnce P T Bool) (value : T) (p : P) :
+  core.option.Option.filter fnOnce (some value) p = (do
+    if ← fnOnce.call_once p value then ok (some value) else ok none) := rfl
+
+/-- Pure model of `Option::<&T>::copied`: identity on `Option T`. -/
+@[expose, rust_fun "core::option::{core::option::Option<&'0 @T>}::copied"]
+def core.option.OptionShared0T.copied
+  {T : Type _} (_copyInst : core.marker.Copy T) (x : Option T) :
+  RustM (Option T) :=
+  ok x
+
+@[simp]
+theorem core.option.OptionShared0T.copied_eq
+  {T : Type _} (copyInst : core.marker.Copy T) (x : Option T) :
+  core.option.OptionShared0T.copied copyInst x = ok x := rfl
+
+@[step]
+theorem core.option.OptionShared0T.copied.spec
+  {T : Type _} (copyInst : core.marker.Copy T) (x : Option T) :
+  core.option.OptionShared0T.copied copyInst x ⦃ y => y = x ⦄ := by
+  simp [WP.spec_ok]
+
+/-- Pure model of `<Option<T> as PartialEq>::eq`: delegates to `T::eq` when both are `some`. -/
+@[expose, rust_fun "core::option::{core::cmp::PartialEq<core::option::Option<@T>, core::option::Option<@T>>}::eq"]
+def core.option.Option.Insts.CoreCmpPartialEqOption.eq
+  {T : Type _} (partialEqInst : core.cmp.PartialEq T T)
+  (a b : Option T) : RustM Bool :=
+  match a, b with
+  | none, none => ok true
+  | some x, some y => partialEqInst.eq x y
+  | _, _ => ok false
+
+@[simp]
+theorem core.option.Option.Insts.CoreCmpPartialEqOption.eq_none_none
+  {T : Type _} (partialEqInst : core.cmp.PartialEq T T) :
+  core.option.Option.Insts.CoreCmpPartialEqOption.eq partialEqInst (none : Option T) none = ok true := rfl
+
+@[simp]
+theorem core.option.Option.Insts.CoreCmpPartialEqOption.eq_none_some
+  {T : Type _} (partialEqInst : core.cmp.PartialEq T T) (y : T) :
+  core.option.Option.Insts.CoreCmpPartialEqOption.eq partialEqInst none (some y) = ok false := rfl
+
+@[simp]
+theorem core.option.Option.Insts.CoreCmpPartialEqOption.eq_some_none
+  {T : Type _} (partialEqInst : core.cmp.PartialEq T T) (x : T) :
+  core.option.Option.Insts.CoreCmpPartialEqOption.eq partialEqInst (some x) none = ok false := rfl
+
+@[simp]
+theorem core.option.Option.Insts.CoreCmpPartialEqOption.eq_some_some
+  {T : Type _} (partialEqInst : core.cmp.PartialEq T T) (x y : T) :
+  core.option.Option.Insts.CoreCmpPartialEqOption.eq partialEqInst (some x) (some y) = partialEqInst.eq x y := rfl
+
 end Aeneas.Std

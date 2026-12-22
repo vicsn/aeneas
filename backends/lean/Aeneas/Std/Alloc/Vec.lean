@@ -473,6 +473,32 @@ def alloc.vec.Vec.truncate {T : Type _} (v : alloc.vec.Vec T) (len : Usize) :
   if v.length ≤ len.val then ok v
   else ok (.from (v.val.take len.val) (by scalar_tac))
 
+@[expose, rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::as_slice" (keepParams := [true, false])]
+def alloc.vec.Vec.as_slice {T : Type _} (v : alloc.vec.Vec T) : RustM (Slice T) :=
+  ok (alloc.vec.Vec.deref v)
+
+@[simp]
+theorem alloc.vec.Vec.as_slice_eq {T : Type _} (v : alloc.vec.Vec T) :
+    alloc.vec.Vec.as_slice v = ok (alloc.vec.Vec.deref v) := rfl
+
+@[step]
+theorem alloc.vec.Vec.as_slice.spec {T : Type _} (v : alloc.vec.Vec T) :
+    alloc.vec.Vec.as_slice v ⦃ s => s = alloc.vec.Vec.deref v ⦄ := by
+  simp [WP.spec_ok]
+
+@[expose, rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::clear" (keepParams := [true, false])]
+def alloc.vec.Vec.clear {T : Type _} (_v : alloc.vec.Vec T) : RustM (alloc.vec.Vec T) :=
+  ok (alloc.vec.Vec.new T)
+
+@[simp]
+theorem alloc.vec.Vec.clear_eq {T : Type _} (v : alloc.vec.Vec T) :
+    alloc.vec.Vec.clear v = ok (alloc.vec.Vec.new T) := rfl
+
+@[step]
+theorem alloc.vec.Vec.clear.spec {T : Type _} (v : alloc.vec.Vec T) :
+    alloc.vec.Vec.clear v ⦃ v' => v' = alloc.vec.Vec.new T ⦄ := by
+  simp [WP.spec_ok]
+
 /-- `alloc::vec::Vec::truncate`: the first `len` elements of the vector. -/
 @[step]
 theorem alloc.vec.Vec.truncate.spec {T : Type _} (v : alloc.vec.Vec T) (len : Usize) :

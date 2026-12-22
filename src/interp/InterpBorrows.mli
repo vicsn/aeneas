@@ -146,6 +146,8 @@ val destructure_abs :
   abs_kind ->
   can_end:bool ->
   destructure_shared_values:bool ->
+  ?recoverable:bool ->
+  ?on_fresh_sv:(symbolic_value_id -> symbolic_value -> unit) ->
   eval_ctx ->
   abs ->
   abs

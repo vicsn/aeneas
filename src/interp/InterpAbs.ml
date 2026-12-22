@@ -47,7 +47,8 @@ let rec decompose_shared_value span pm (rid : RegionId.id) (v : tvalue) :
       ([], v)
 
 let convert_value_to_abstractions (span : Meta.span) (abs_kind : abs_kind)
-    ~(can_end : bool) (ctx : eval_ctx) (v : tvalue) : abs list =
+    ~(can_end : bool) ?(recoverable = false) (ctx : eval_ctx) (v : tvalue) :
+    abs list =
   [%ltrace tvalue_to_string ctx v];
   (* Convert the value to a list of avalues *)
   let absl = ref [] in
@@ -147,8 +148,9 @@ let convert_value_to_abstractions (span : Meta.span) (abs_kind : abs_kind)
     | VAdt { variant_id = _; fields } -> List.iter to_abs fields
     | VBorrow bc -> (
         let _, ref_ty, kind = ty_as_ref v.ty in
-        [%cassert] span (ty_no_regions ref_ty)
-          "Nested borrows are not supported yet";
+        if not (ty_no_regions ref_ty) then
+          if recoverable then raise Errors.RFailure
+          else [%craise] span "Nested borrows are not supported yet";
         match bc with
         | VSharedBorrow (bid, sid) ->
             (* Push a region abstraction for this borrow *)
@@ -982,16 +984,24 @@ let merge_abstractions_merge_markers (span : Meta.span)
       when proj0.proj.sv_id = proj1.proj.sv_id
            && projections_intersect span ctx owned_regions proj0.proj.proj_ty
                 owned_regions proj1.proj.proj_ty ->
-        [%sanity_check] span (complementary_markers pm0 pm1);
-        (* Merge *)
-        Some (merge_funs.merge_aborrow_projs ty0 pm0 proj0 ty1 pm1 proj1)
+        if pm0 = pm1 && proj0.loans = [] && proj1.loans = [] then
+          Some { value = ASymbolic (pm0, AProjBorrows proj0); ty = ty0 }
+        else (
+          [%sanity_check] span (complementary_markers pm0 pm1);
+          (* Merge *)
+          Some (merge_funs.merge_aborrow_projs ty0 pm0 proj0 ty1 pm1 proj1))
     | AProjLoans proj0, AProjLoans proj1
       when proj0.proj.sv_id = proj1.proj.sv_id
            && projections_intersect span ctx owned_regions proj0.proj.proj_ty
                 owned_regions proj1.proj.proj_ty ->
-        [%sanity_check] span (complementary_markers pm0 pm1);
-        (* Merge *)
-        Some (merge_funs.merge_aloan_projs ty0 pm0 proj0 ty1 pm1 proj1)
+        if
+          pm0 = pm1 && proj0.consumed = []
+          && proj1.consumed = [] && proj0.borrows = [] && proj1.borrows = []
+        then Some { value = ASymbolic (pm0, AProjLoans proj0); ty = ty0 }
+        else (
+          [%sanity_check] span (complementary_markers pm0 pm1);
+          (* Merge *)
+          Some (merge_funs.merge_aloan_projs ty0 pm0 proj0 ty1 pm1 proj1))
     | _ ->
         (* Nothing to merge *)
         None
@@ -2121,7 +2131,41 @@ let merge_abstractions (span : Meta.span) (abs_kind : abs_kind)
      of avalues created through the first phase. *)
   let avalues =
     match merge_funs with
-    | None -> avalues
+    | None ->
+        (* Deduplicate identical symbolic projections created when merging two
+           disjoint regions of the same symbolic value (e.g. [Chain<A, B>]). *)
+        let rec dedup (acc : tavalue list) = function
+          | [] -> List.rev acc
+          | (av : tavalue) :: rest ->
+              let dup =
+                match av.value with
+                | ASymbolic (PNone, AProjBorrows p0) when p0.loans = [] ->
+                    List.exists
+                      (fun (av' : tavalue) ->
+                        match av'.value with
+                        | ASymbolic (PNone, AProjBorrows p1) ->
+                            p1.loans = [] && p0.proj.sv_id = p1.proj.sv_id
+                            && projections_intersect span ctx regions.owned
+                                 p0.proj.proj_ty regions.owned p1.proj.proj_ty
+                        | _ -> false)
+                      acc
+                | ASymbolic (PNone, AProjLoans p0)
+                  when p0.consumed = [] && p0.borrows = [] ->
+                    List.exists
+                      (fun (av' : tavalue) ->
+                        match av'.value with
+                        | ASymbolic (PNone, AProjLoans p1) ->
+                            p1.consumed = [] && p1.borrows = []
+                            && p0.proj.sv_id = p1.proj.sv_id
+                            && projections_intersect span ctx regions.owned
+                                 p0.proj.proj_ty regions.owned p1.proj.proj_ty
+                        | _ -> false)
+                      acc
+                | _ -> false
+              in
+              dedup (if dup then acc else av :: acc) rest
+        in
+        dedup [] avalues
     | Some merge_funs ->
         merge_abstractions_merge_markers span merge_funs ctx regions.owned
           avalues

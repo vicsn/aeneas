@@ -833,24 +833,30 @@ let join_ctxs (span : Meta.span) (fresh_abs_kind : abs_kind)
       (* Add projection marker to all abstractions in the left and right environments.
          Note that we destructure the fresh abstractions - TODO: make the merge more
          general *)
-      let destructure_abs ctx =
+      let destructure_abs (pm : proj_marker) ctx =
+        let on_fresh_sv nid (orig_sv : symbolic_value) =
+          if pm = PRight then
+            let v : tvalue = { value = VSymbolic orig_sv; ty = orig_sv.sv_ty } in
+            symbolic_to_value :=
+              SymbolicValueId.Map.add nid (v, v) !symbolic_to_value
+        in
         destructure_abs span fresh_abs_kind ~can_end:true
-          ~destructure_shared_values:true ctx
+          ~destructure_shared_values:true ~recoverable ~on_fresh_sv ctx
       in
       let add_marker ctx (pm : proj_marker) (ee : env_elem) : env_elem list =
         match ee with
         | EAbs abs ->
             [
-              (let abs = destructure_abs ctx abs in
+              (let abs = destructure_abs pm ctx abs in
                EAbs (abs_add_marker span ctx pm abs));
             ]
         | EBinding (BDummy _, v) ->
             (* Transform into a region abstraction and project *)
             let absl =
               convert_value_to_abstractions span fresh_abs_kind ~can_end:true
-                ctx v
+                ~recoverable ctx v
             in
-            let absl = List.map (destructure_abs ctx) absl in
+            let absl = List.map (destructure_abs pm ctx) absl in
             List.map (fun abs -> EAbs (abs_add_marker span ctx pm abs)) absl
         | EBinding (BVar _, _) | EFrame -> [%internal_error] span
       in
@@ -1555,7 +1561,7 @@ let match_ctx_with_target (config : config) (span : Meta.span)
 
   (* Check that the source context (i.e., the fixed-point context) matches
      the resulting target context. *)
-  let src_to_joined_maps =
+  let joined_ctx, src_to_joined_maps =
     let open InterpBorrowsCore in
     let lookup_shared_loan lid ctx : tvalue =
       match snd (ctx_lookup_loan span ek_all lid ctx) with
@@ -1566,18 +1572,30 @@ let match_ctx_with_target (config : config) (span : Meta.span)
       | _ -> [%craise] span "Unreachable"
     in
     let lookup_in_src id = lookup_shared_loan id src_ctx in
-    let lookup_in_joined id = lookup_shared_loan id joined_ctx in
-    (* Match *)
     let fixed_ids =
       { empty_ids_sets with aids = ctx_get_frozen_abs_set src_ctx }
     in
-    match
+    let attempt jctx =
+      let lookup_in_joined id = lookup_shared_loan id jctx in
       try_match_ctxs span ~check_equiv:false ~check_kind:false
         ~check_can_end:false fixed_ids lookup_in_src lookup_in_joined src_ctx
-        joined_ctx
-    with
-    | Some ctx -> ctx
-    | None -> [%craise] span "Could not match the contexts"
+        jctx
+    in
+    match attempt joined_ctx with
+    | Some maps -> (joined_ctx, maps)
+    | None -> (
+        (* Retry after reducing unmerged loan/borrow pairs between fresh
+           abstractions (for example after merging multi-region iterator calls). *)
+        let reduced =
+          reduce_ctx config span ~with_abs_conts:true fresh_abs_kind fixed_aids
+            fixed_dids joined_ctx
+        in
+        let reduced = reorder_fresh_abs span true fixed_aids reduced in
+        match attempt reduced with
+        | Some maps -> (reduced, maps)
+        | None ->
+            if recoverable then raise Errors.RFailure
+            else [%craise] span "Could not match the contexts")
   in
   [%ltrace
     "The match was successful:" ^ "\n\n- src_ctx: "

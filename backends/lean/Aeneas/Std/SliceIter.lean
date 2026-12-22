@@ -3,6 +3,7 @@ module
 public import Aeneas.Std.Slice
 public import Aeneas.Std.Array.Array
 public import Aeneas.Std.Core.Iter
+public import Aeneas.Std.Alloc.Vec
 public meta import Aeneas.Std.Core.Iter
 meta import Aeneas.Std.Slice
 meta import Aeneas.Std.Array.Array
@@ -444,5 +445,17 @@ def core.slice.iter.Iter.Insts.CoreIterTraitsExact_sizeExactSizeIteratorSharedT 
   let n ← core.slice.iter.Iter.Insts.CoreIterTraitsExact_sizeExactSizeIteratorSharedT.len it
   ok n.val).reducesTo 2
 
+@[expose, rust_fun
+  "alloc::vec::{core::iter::traits::collect::IntoIterator<&'a alloc::vec::Vec<@T>, &'a @T, core::slice::iter::Iter<'a, @T>>}::into_iter"
+  (keepParams := [true, false])]
+def SharedAVec.Insts.CoreIterTraitsCollectIntoIteratorSharedATIter.into_iter
+    {T : Type _} (v : alloc.vec.Vec T) : RustM (core.slice.iter.Iter T) :=
+  core.slice.Slice.iter (alloc.vec.Vec.deref v)
+
+theorem SharedAVec.Insts.CoreIterTraitsCollectIntoIteratorSharedATIter.into_iter.spec
+    {T : Type _} (v : alloc.vec.Vec T) :
+    SharedAVec.Insts.CoreIterTraitsCollectIntoIteratorSharedATIter.into_iter v ⦃ it =>
+      it.slice = alloc.vec.Vec.deref v ∧ it.i = 0 ⦄ := by
+  simp [into_iter, core.slice.Slice.iter, WP.spec_ok]
 
 end Aeneas.Std

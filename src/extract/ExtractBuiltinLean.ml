@@ -28,6 +28,8 @@ let lean_builtin_types = [
   mk_type "core::fmt::Formatter" "core.fmt.Formatter";
   (* file: "Aeneas/Std/Core/Fmt.lean", line: 52 *)
   mk_type "core::fmt::rt::Argument" "core.fmt.rt.Argument";
+  (* file: "Aeneas/Std/Core/Iter.lean", line: 1335 *)
+  mk_type "core::iter::adapters::chain::Chain" "core.iter.adapters.chain.Chain" ~kind:(KStruct [("a", Some "a"); ("b", Some "b")]);
   (* file: "Aeneas/Std/Core/Iter.lean", line: 1218 *)
   mk_type "core::iter::adapters::copied::Copied" "core.iter.adapters.copied.Copied" ~kind:(KStruct [("it", Some "it")]);
   (* file: "Aeneas/Std/Core/Iter.lean", line: 46 *)
@@ -154,6 +156,12 @@ let lean_builtin_funs = [
   mk_fun "alloc::vec::{alloc::vec::Vec<@T>}::resize" "alloc.vec.Vec.resize" ~keep_params:(Some [true; false]);
   (* file: "Aeneas/Std/Alloc/Vec.lean", line: 487 *)
   mk_fun "alloc::vec::{alloc::vec::Vec<@T>}::split_off" "alloc.vec.Vec.split_off" ~keep_params:(Some [true; false]) ~keep_trait_clauses:(Some [false]);
+  (* file: "Aeneas/Std/Alloc/Vec.lean", line: 478 *)
+  mk_fun "alloc::vec::{alloc::vec::Vec<@T>}::as_slice" "alloc.vec.Vec.as_slice" ~keep_params:(Some [true; false]);
+  (* file: "Aeneas/Std/Alloc/Vec.lean", line: 491 *)
+  mk_fun "alloc::vec::{alloc::vec::Vec<@T>}::clear" "alloc.vec.Vec.clear" ~keep_params:(Some [true; false]);
+  (* file: "Aeneas/Std/SliceIter.lean", line: 615 *)
+  mk_fun "alloc::vec::{core::iter::traits::collect::IntoIterator<&'a alloc::vec::Vec<@T>, &'a @T, core::slice::iter::Iter<'a, @T>>}::into_iter" "SharedAVec.Insts.CoreIterTraitsCollectIntoIteratorSharedATIter.into_iter" ~keep_params:(Some [true; false]);
   (* file: "Aeneas/Std/Alloc/Vec.lean", line: 470 *)
   mk_fun "alloc::vec::{alloc::vec::Vec<@T>}::truncate" "alloc.vec.Vec.truncate" ~keep_params:(Some [true; false]);
   (* file: "Aeneas/Std/Alloc/Vec.lean", line: 405 *)
@@ -544,6 +552,25 @@ let lean_builtin_funs = [
   mk_fun "core::iter::traits::collect::{core::iter::traits::collect::IntoIterator<@I, @Item, @I>}::into_iter" "core.iter.traits.collect.IntoIterator.Blanket.into_iter";
   (* file: "Aeneas/Std/Core/Iter.lean", line: 210 *)
   mk_fun "core::iter::traits::iterator::Iterator::collect" "core.iter.traits.iterator.Iterator.collect.default";
+  (* file: "Aeneas/Std/Core/Iter.lean", line: 1347 *)
+  mk_fun "core::iter::adapters::chain::{core::iter::traits::iterator::Iterator<core::iter::adapters::chain::Chain<@A, @B>, @Clause0_Item>}::next" "core.iter.adapters.chain.Chain.Insts.CoreIterTraitsIteratorIterator.next";
+  (* file: "Aeneas/Std/Core/Iter.lean", line: 1417 *)
+  mk_fun "core::iter::adapters::rev::{core::iter::traits::iterator::Iterator<core::iter::adapters::rev::Rev<@I>, @Clause0_Clause0_Item>}::try_fold" "core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator.try_fold";
+  (* file: "Aeneas/Std/Core/Iter.lean", line: 1339 *)
+  mk_fun "core::iter::traits::iterator::Iterator::chain" "core.iter.traits.iterator.Iterator.chain.default";
+  (* file: "Aeneas/Std/Core/Iter.lean", line: 1403 *)
+  mk_fun "core::iter::traits::iterator::Iterator::try_fold" "core.iter.traits.iterator.Iterator.try_fold.default";
+  (* file: "Aeneas/Std/Core/Iter.lean", line: 1325 *)
+  mk_fun "core::ops::range::{core::ops::range::Range<@Idx>}::is_empty" "core.ops.range.Range.is_empty";
+  (* file: "Aeneas/Std/Core/CoreOption.lean", line: 292 *)
+  mk_fun "core::option::{core::option::Option<@T>}::filter" "core.option.Option.filter";
+  (* file: "Aeneas/Std/Core/CoreOption.lean", line: 314 *)
+  mk_fun "core::option::{core::option::Option<&'0 @T>}::copied" "core.option.OptionShared0T.copied";
+  mk_fun "core::option::{core::cmp::PartialEq<core::option::Option<@T>, core::option::Option<@T>>}::eq" "core.option.Option.Insts.CoreCmpPartialEqOption.eq";
+  (* file: "Aeneas/Std/Core/Convert.lean", line: 192 *)
+  mk_fun "core::result::{core::ops::try_trait::Try<core::result::Result<@T, @E>>}::from_output" "core.result.Result.Insts.CoreOpsTry_traitTry.from_output";
+  (* file: "Aeneas/Std/Core/CoreResult.lean", line: 139 *)
+  mk_fun "core::result::{core::result::Result<@T, @E>}::is_ok_and" "core.result.Result.is_ok_and";
   (* file: "Aeneas/Std/Core/Iter.lean", line: 1224 *)
   mk_fun "core::iter::traits::iterator::Iterator::copied" "core.iter.traits.iterator.Iterator.copied.default";
   (* file: "Aeneas/Std/Core/Iter.lean", line: 115 *)
@@ -1312,6 +1339,16 @@ let lean_builtin_trait_impls = [
   mk_trait_impl "core::iter::traits::iterator::Iterator<alloc::vec::into_iter::IntoIter<@T, @A>, @T>" "core.iter.traits.iterator.IteratorVecIntoIter" ~keep_params:(Some [true; false]);
   (* file: "Aeneas/Std/Array/IntoIter.lean", line: 45 *)
   mk_trait_impl "core::iter::traits::iterator::Iterator<core::array::iter::IntoIter<@T, @N>, @T>" "core.array.iter.IntoIter.Insts.CoreIterTraitsIteratorIterator";
+  (* file: "Aeneas/Std/Core/Iter.lean", line: 1368 *)
+  mk_trait_impl "core::iter::traits::iterator::Iterator<core::iter::adapters::chain::Chain<@A, @B>, @Clause0_Item>" "core.iter.adapters.chain.Chain.Insts.CoreIterTraitsIteratorIterator";
+  (* file: "Aeneas/Std/Core/Iter.lean", line: 1380 *)
+  mk_trait_impl "core::iter::traits::iterator::Iterator<core::iter::adapters::rev::Rev<@I>, @Clause0_Clause0_Item>" "core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator";
+  (* file: "Aeneas/Std/Core/Convert.lean", line: 204 *)
+  mk_trait_impl "core::ops::try_trait::FromResidual<core::result::Result<@T, @F>, core::result::Result<!, @E>>" "core.result.Result.Insts.CoreOpsTry_traitFromResidualResult";
+  (* file: "Aeneas/Std/Core/Convert.lean", line: 212 *)
+  mk_trait_impl "core::ops::try_trait::Try<core::result::Result<@T, @E>>" "core.result.Result.Insts.CoreOpsTry_traitTry";
+  (* file: "Aeneas/Std/Core/Convert.lean", line: 222 *)
+  mk_trait_impl "core::ops::try_trait::Residual<core::result::Result<!, @E>, @T, core::result::Result<@T, @E>>" "core.result.ResultNeverE.Insts.CoreOpsTry_traitResidualTResult";
   (* file: "Aeneas/Std/Core/Iter.lean", line: 1243 *)
   mk_trait_impl "core::iter::traits::iterator::Iterator<core::iter::adapters::copied::Copied<@I>, @T>" "core.iter.adapters.copied.Copied.Insts.CoreIterTraitsIteratorIterator";
   (* file: "Aeneas/Std/Core/Iter.lean", line: 556 *)

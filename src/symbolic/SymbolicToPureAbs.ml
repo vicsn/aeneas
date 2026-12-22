@@ -462,8 +462,8 @@ let eoutput_to_pat (ctx : bs_ctx) (fvar_to_texpr : texpr V.AbsFVarId.Map.t ref)
     | V.EBorrow bc -> (
         match bc with
         | V.EIgnoredMutBorrow _
-        | V.EEndedMutBorrow _
-        | V.EEndedIgnoredMutBorrow _ -> [%internal_error] span
+        | V.EEndedMutBorrow _ -> [%internal_error] span
+        | V.EEndedIgnoredMutBorrow _ -> (ctx, None)
         | V.EMutBorrow (pm, bid, child) ->
             [%sanity_check] span (pm = PNone);
             [%sanity_check] span (ValuesUtils.is_eignored child.value);
@@ -1213,18 +1213,28 @@ and eproj_to_given_back_aux (_abs_level : abs_level)
       (* Return the meta-value *)
       let ctx, var = fresh_var_for_symbolic_value mv.given_back ctx in
       let pat = mk_tpat_from_fvar mp var in
-      (* Register the default value *)
+      (* Register the default value if available (may be missing for loop
+         abstractions). *)
       let ctx =
-        (* Using the projection type as the type of the symbolic value - it
-           doesn't really matter *)
         let sv : V.symbolic_value = { sv_id = mv.consumed; sv_ty = ty } in
-        {
-          ctx with
-          var_id_to_default =
-            FVarId.Map.add var.id
-              (symbolic_value_to_texpr ctx sv)
-              ctx.var_id_to_default;
-        }
+        let sv_ty = ctx_translate_fwd_ty ctx sv.sv_ty in
+        if ty_is_unit sv_ty then
+          {
+            ctx with
+            var_id_to_default =
+              FVarId.Map.add var.id mk_unit_texpr ctx.var_id_to_default;
+          }
+        else
+          match V.SymbolicValueId.Map.find_opt sv.sv_id ctx.sv_to_var with
+          | None -> ctx
+          | Some consumed_var ->
+              {
+                ctx with
+                var_id_to_default =
+                  FVarId.Map.add var.id
+                    (mk_texpr_from_fvar consumed_var)
+                    ctx.var_id_to_default;
+              }
       in
       (ctx, Some pat)
   | EEmpty | EProjLoans _ | EProjBorrows _ -> [%craise] ctx.span "Unreachable"

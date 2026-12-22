@@ -25,7 +25,13 @@ open Contexts
     - [ctx]
     - [v] *)
 val convert_value_to_abstractions :
-  Meta.span -> abs_kind -> can_end:bool -> eval_ctx -> tvalue -> abs list
+  Meta.span ->
+  abs_kind ->
+  can_end:bool ->
+  ?recoverable:bool ->
+  eval_ctx ->
+  tvalue ->
+  abs list
 
 (** Convert a value to a list of *output* avalues (the value should contain
     borrows but no loans), and output and input expressions, so that we can put

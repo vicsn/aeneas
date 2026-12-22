@@ -1130,6 +1130,49 @@ let collapse_ctx_aux config (span : Meta.span) ~(recoverable : bool)
     collapse_ctx_collapse span ~with_abs_conts sequence fresh_abs_kind
       merge_funs ctx
   in
+  (* Fallback: if markers still remain, merge any two fresh abstractions that
+     project loans of the same symbolic value with the same non-empty marker
+     (e.g. two regions of a multi-region iterator like [Chain<A, B>] from a
+     single call to [next]) and retry reduce + collapse. *)
+  let ctx =
+    if eval_ctx_has_markers ctx then
+      let iter (c : ctx_with_info) f =
+        List.iter
+          (fun aid ->
+            let loans = AbsId.Map.find aid c.info.abs_to_loan_projs in
+            MarkedNormSymbProj.Set.iter
+              (fun (p : marked_norm_symb_proj) ->
+                if p.pm <> PNone then f (aid, p.pm, p.sv_id))
+              loans)
+          c.info.abs_ids
+      in
+      let policy (c : ctx_with_info) (aid0, pm0, sv0) =
+        List.find_map
+          (fun aid1 ->
+            if aid1 = aid0 then None
+            else
+              let loans = AbsId.Map.find aid1 c.info.abs_to_loan_projs in
+              if
+                MarkedNormSymbProj.Set.exists
+                  (fun (p : marked_norm_symb_proj) ->
+                    p.pm = pm0 && p.sv_id = sv0)
+                  loans
+              then Some (aid0, aid1)
+              else None)
+          c.info.abs_ids
+      in
+      let ctx =
+        repeat_iter_borrows_merge span fixed_aids fresh_abs_kind ~can_end:true
+          ~with_abs_conts sequence (Some merge_funs) iter policy ctx
+      in
+      let ctx =
+        reduce_ctx_with_markers (Some merge_funs) sequence span ~with_abs_conts
+          fresh_abs_kind fixed_aids ctx
+      in
+      collapse_ctx_collapse span ~with_abs_conts sequence fresh_abs_kind
+        merge_funs ctx
+    else ctx
+  in
   [%ldebug "ctx after reduce and collapse:\n" ^ eval_ctx_to_string ctx];
 
   let ctx = eliminate_shared_borrow_markers span shared_borrows_seq ctx in

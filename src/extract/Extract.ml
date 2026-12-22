@@ -1527,7 +1527,7 @@ and extract_Lambda (span : Meta.span) (ctx : extraction_ctx) (fmt : F.formatter)
   F.pp_print_string fmt "fun";
   let with_type =
     match backend () with
-    | Coq -> true
+    | Coq | Lean -> true
     | _ -> false
   in
   let ctx =
@@ -2405,12 +2405,27 @@ let extract_fun_decl_gen (ctx : extraction_ctx) (fmt : F.formatter)
       [ "reducible" ]
     else []
   in
-  (* A trait method's default-implementation body is emitted with the
-     [trait_default] attribute so that the [impl_def] command can unfold it when
-     resolving self-referential trait-impl fields (see the TraitDefault elab). *)
+  (* A trait method's default-implementation body (and closures used inside it)
+     is emitted with the [trait_default] attribute so that the [impl_def]
+     command can unfold it when resolving self-referential trait-impl fields
+     (see the TraitDefault elab). *)
+  let is_closure_item name =
+    let s = name_to_string ctx name in
+    let needle = "{closure" in
+    let nlen = String.length needle and slen = String.length s in
+    let rec loop i =
+      if i + nlen > slen then false
+      else if String.sub s i nlen = needle then true
+      else loop (i + 1)
+    in
+    loop 0
+  in
   let trait_default =
-    if backend () = Lean && fun_source_is_trait_default ctx def.src then
-      [ "trait_default" ]
+    if
+      backend () = Lean
+      && (fun_source_is_trait_default ctx def.src
+         || is_closure_item def.item_meta.name)
+    then [ "trait_default" ]
     else []
   in
   let attributes = rust_attributes @ reduc_attribute @ trait_default in
@@ -3962,7 +3977,24 @@ let extract_trait_impl (ctx : extraction_ctx) (fmt : F.formatter)
        span);
     F.pp_print_break fmt 0 0;
     (* Extract the attributes *)
-    let attributes = if backend () = Lean then [ "reducible" ] else [] in
+    let is_closure_item name =
+      let s = name_to_string ctx name in
+      let needle = "{closure" in
+      let nlen = String.length needle and slen = String.length s in
+      let rec loop i =
+        if i + nlen > slen then false
+        else if String.sub s i nlen = needle then true
+        else loop (i + 1)
+      in
+      loop 0
+    in
+    let attributes =
+      if backend () = Lean then
+        "reducible"
+        :: (if is_closure_item impl.item_meta.name then [ "trait_default" ]
+            else [])
+      else []
+    in
     extract_attributes span ctx fmt name (Some generics) attributes
       "rust_trait_impl" []
       ~is_external:(not impl.item_meta.is_local)

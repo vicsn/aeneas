@@ -164,12 +164,27 @@ meta partial def unfoldTraitDefaults (e : Expr) : MetaM (Expr × Std.HashSet Nam
   let go : StateT (Std.HashSet Name) MetaM Expr :=
     Core.transform e (pre := fun e => do
       let fn := e.getAppFn
-      if let .const name _ := fn then
-        if traitDefaultAttr.hasTag env name then
+      if let .const name us := fn then
+        let isTraitDefault :=
+          traitDefaultAttr.hasTag env name ||
+          (match name with
+           | .str p "mutual" => traitDefaultAttr.hasTag env p
+           | _ => false)
+        let isTraitDefaultProof :=
+          match name with
+          | .str (.str p "mutual") s => s.startsWith "_proof_" && traitDefaultAttr.hasTag env p
+          | .str p s => s.startsWith "_proof_" && traitDefaultAttr.hasTag env p
+          | _ => false
+        if isTraitDefault then
           if let some e' ← withTransparency .all <| unfoldDefinition? e then
             return .visit e'.headBeta
           else
             modify (·.insert name)
+        else if isTraitDefaultProof then
+          if let some (.thmInfo val) := env.find? name then
+            let body := val.value.instantiateLevelParams val.levelParams us
+            let e' := mkAppN body e.getAppArgs
+            return .visit e'.headBeta
       return .continue)
   go.run ∅
 

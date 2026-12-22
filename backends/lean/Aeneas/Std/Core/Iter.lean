@@ -1198,3 +1198,143 @@ def core.iter.traits.iterator.Iterator.reduce.default {Self F Item : Type _}
     | some first => do
       let acc ← core.iter.traits.iterator.Iterator.fold_loop IteratorInst FnMutInst self first f
       ok (some acc)
+
+/-- Model of `Range::is_empty`: `!(self.start < self.end)`. -/
+@[expose, rust_fun "core::ops::range::{core::ops::range::Range<@Idx>}::is_empty"]
+def core.ops.range.Range.is_empty {Idx : Type _}
+    (inst : core.cmp.PartialOrd Idx Idx)
+    (_inst1 : core.cmp.PartialOrd Idx Idx)
+    (self : core.ops.range.Range Idx) : RustM Bool := do
+  let lt ← inst.lt self.start self.«end»
+  ok (not lt)
+
+/-- Model of `core::iter::adapters::chain::Chain`: yields all items from `a`, then all items from `b`. -/
+@[rust_type "core::iter::adapters::chain::Chain"]
+structure core.iter.adapters.chain.Chain (A : Type u) (B : Type v) where
+  a : Option A
+  b : B
+
+@[expose, trait_default, rust_fun "core::iter::traits::iterator::Iterator::chain"]
+def core.iter.traits.iterator.Iterator.chain.default {Self U Item IntoIter : Type _}
+    (_IteratorInst : core.iter.traits.iterator.Iterator Self Item)
+    (IntoIterInst : core.iter.traits.collect.IntoIterator U Item IntoIter)
+    (self : Self) (other : U) : RustM (core.iter.adapters.chain.Chain Self IntoIter) := do
+  let b ← IntoIterInst.into_iter other
+  ok ⟨some self, b⟩
+
+@[expose, rust_fun
+  "core::iter::adapters::chain::{core::iter::traits::iterator::Iterator<core::iter::adapters::chain::Chain<@A, @B>, @Clause0_Item>}::next"]
+def core.iter.adapters.chain.Chain.Insts.CoreIterTraitsIteratorIterator.next
+    {A B Item : Type _}
+    (IterA : core.iter.traits.iterator.Iterator A Item)
+    (IterB : core.iter.traits.iterator.Iterator B Item)
+    (self : core.iter.adapters.chain.Chain A B) :
+    RustM (Option Item × core.iter.adapters.chain.Chain A B) := do
+  match self.a with
+  | some a => do
+    let (o, a') ← IterA.next a
+    match o with
+    | some x => ok (some x, ⟨some a', self.b⟩)
+    | none => do
+      let (ob, b') ← IterB.next self.b
+      ok (ob, ⟨none, b'⟩)
+  | none => do
+    let (ob, b') ← IterB.next self.b
+    ok (ob, ⟨none, b'⟩)
+
+@[reducible, rust_trait_impl
+  "core::iter::traits::iterator::Iterator<core::iter::adapters::chain::Chain<@A, @B>, @Clause0_Item>"]
+impl_def core.iter.adapters.chain.Chain.Insts.CoreIterTraitsIteratorIterator {A B Item : Type _}
+    (IterA : core.iter.traits.iterator.Iterator A Item)
+    (IterB : core.iter.traits.iterator.Iterator B Item) :
+    core.iter.traits.iterator.Iterator (core.iter.adapters.chain.Chain A B) Item := {
+  next := core.iter.adapters.chain.Chain.Insts.CoreIterTraitsIteratorIterator.next IterA IterB
+  enumerate := core.iter.traits.iterator.Iterator.enumerate.trait_default
+    (core.iter.adapters.chain.Chain.Insts.CoreIterTraitsIteratorIterator IterA IterB)
+  take := core.iter.traits.iterator.Iterator.take.trait_default
+    (core.iter.adapters.chain.Chain.Insts.CoreIterTraitsIteratorIterator IterA IterB)
+}
+
+@[reducible, rust_trait_impl
+  "core::iter::traits::iterator::Iterator<core::iter::adapters::rev::Rev<@I>, @Clause0_Clause0_Item>"]
+impl_def core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator {I Item : Type _}
+    (DEInst : core.iter.traits.double_ended.DoubleEndedIterator I Item) :
+    core.iter.traits.iterator.Iterator (core.iter.adapters.rev.Rev I) Item := {
+  next := core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator.next DEInst
+  enumerate := core.iter.traits.iterator.Iterator.enumerate.trait_default
+    (core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator DEInst)
+  take := core.iter.traits.iterator.Iterator.take.trait_default
+    (core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator DEInst)
+}
+
+/-- The loop of `Iterator::try_fold`: folds items using `f`, short-circuiting on `ControlFlow.Break`. -/
+def core.iter.traits.iterator.Iterator.try_fold_loop {Self Item : Type _} {B R : Type u} {F : Type _}
+    (IteratorInst : core.iter.traits.iterator.Iterator Self Item)
+    (FnMutInst : core.ops.function.FnMut F (B × Item) R)
+    (TryInst : core.ops.try_trait.Try R)
+    (hOut : TryInst.Output = B)
+    (self : Self) (acc : B) (f : F) : RustM (R × Self) := do
+  let (o, self') ← IteratorInst.next self
+  match o with
+  | none => do
+    let r ← TryInst.from_output (hOut.symm ▸ acc)
+    ok (r, self')
+  | some x => do
+    let (r, f') ← FnMutInst.call_mut f (acc, x)
+    let cf ← TryInst.branch r
+    match cf with
+    | .Continue acc' =>
+      core.iter.traits.iterator.Iterator.try_fold_loop IteratorInst FnMutInst TryInst hOut self' (hOut ▸ acc') f'
+    | .Break residual => do
+      let r' ← TryInst.FromResidualInst.from_residual residual
+      ok (r', self')
+partial_fixpoint
+
+theorem core.iter.traits.iterator.Iterator.try_fold_loop_eq {Self Item : Type _} {B R : Type u} {F : Type _}
+    (IteratorInst : core.iter.traits.iterator.Iterator Self Item)
+    (FnMutInst : core.ops.function.FnMut F (B × Item) R)
+    (TryInst : core.ops.try_trait.Try R)
+    (hOut : TryInst.Output = B)
+    (self : Self) (acc : B) (f : F) :
+    core.iter.traits.iterator.Iterator.try_fold_loop IteratorInst FnMutInst TryInst hOut self acc f = (do
+      let (o, self') ← IteratorInst.next self
+      match o with
+      | none => do
+        let r ← TryInst.from_output (hOut.symm ▸ acc)
+        ok (r, self')
+      | some x => do
+        let (r, f') ← FnMutInst.call_mut f (acc, x)
+        let cf ← TryInst.branch r
+        match cf with
+        | .Continue acc' =>
+          core.iter.traits.iterator.Iterator.try_fold_loop IteratorInst FnMutInst TryInst hOut self' (hOut ▸ acc') f'
+        | .Break residual => do
+          let r' ← TryInst.FromResidualInst.from_residual residual
+          ok (r', self')) := by
+  rw [core.iter.traits.iterator.Iterator.try_fold_loop]
+
+@[expose, trait_default, rust_fun "core::iter::traits::iterator::Iterator::try_fold"]
+noncomputable def core.iter.traits.iterator.Iterator.try_fold.default
+    {Self : Type _} {B : Type u} {F : Type _} {R : Type u} {Item : Type _}
+    (IteratorInst : core.iter.traits.iterator.Iterator Self Item)
+    (FnMutInst : core.ops.function.FnMut F (B × Item) R)
+    (TryInst : core.ops.try_trait.Try R)
+    (self : Self) (init : B) (f : F) : RustM (R × Self) :=
+  letI := Classical.propDecidable (TryInst.Output = B)
+  if h : TryInst.Output = B then
+    core.iter.traits.iterator.Iterator.try_fold_loop IteratorInst FnMutInst TryInst h self init f
+  else
+    fail .panic
+
+@[expose, rust_fun
+  "core::iter::adapters::rev::{core::iter::traits::iterator::Iterator<core::iter::adapters::rev::Rev<@I>, @Clause0_Clause0_Item>}::try_fold"]
+noncomputable def core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator.try_fold
+    {I : Type _} {B : Type u} {F : Type _} {R : Type u} {Item : Type _}
+    (DEInst : core.iter.traits.double_ended.DoubleEndedIterator I Item)
+    (FnMutInst : core.ops.function.FnMut F (B × Item) R)
+    (TryInst : core.ops.try_trait.Try R)
+    (self : core.iter.adapters.rev.Rev I) (init : B) (f : F) :
+    RustM (R × core.iter.adapters.rev.Rev I) :=
+  core.iter.traits.iterator.Iterator.try_fold.default
+    (core.iter.adapters.rev.Rev.Insts.CoreIterTraitsIteratorIterator DEInst)
+    FnMutInst TryInst self init f
