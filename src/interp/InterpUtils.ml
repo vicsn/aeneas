@@ -943,6 +943,83 @@ let initialize_eval_ctx (span : Meta.span option) (ctx : decls_ctx)
     fresh_symbolic_expr_id;
   }
 
+(** Check that a function call does not instantiate a type parameter with a type
+    which hides a mutable borrow.
+
+    The translation of a function does not know the types its type parameters
+    are instantiated with: it has no backward function for a mutable borrow
+    which is hidden in a type parameter. The caller, however, computes the
+    region groups of the instantiated signature, and expects a backward function
+    for every mutable borrow of the inputs. The generated code is then
+    ill-typed, or uses a wrong value. For instance:
+    {[
+      fn pair<T>(_x: T) -> (u32, u32) { (0, 0) }
+      fn caller(y: &mut u32) { *y = 7; let _ = pair(&mut *y); }
+    ]}
+    The caller reads the value of [y] that [pair] gives back from the second
+    field of the output: it gets [0] instead of [7].
+
+    We raise an error if an input of the instantiated signature has a mutable
+    borrow, not below a shared borrow, whose region comes from the type
+    arguments or the trait references rather than from the region arguments.
+    This includes a closure which captures a variable by mutable borrow. *)
+let check_no_mut_borrow_in_type_args (span : Meta.span option) (ctx : eval_ctx)
+    (generic_args : generic_args) (tr_self : trait_ref_kind)
+    (sg : bound_fun_sig) : unit =
+  (* We replace the regions of the type arguments with a marker region, and the
+     region arguments with erased regions. *)
+  let marker = RVar (Free RegionId.zero) in
+  let visitor =
+    object
+      inherit [_] map_ty
+      method! visit_region_param _ rp = rp
+
+      method! visit_RVar _ var =
+        match var with
+        | Free _ -> marker
+        | Bound _ -> RVar var
+
+      method! visit_RErased _ = marker
+      method! visit_RBody _ _ = marker
+    end
+  in
+  let generic_args =
+    {
+      regions =
+        List.map
+          (fun r ->
+            match r with
+            | RStatic -> RStatic
+            | _ -> RErased)
+          generic_args.regions;
+      types = List.map (visitor#visit_ty ()) generic_args.types;
+      const_generics = generic_args.const_generics;
+      trait_refs =
+        List.map (visitor#visit_poly_trait_ref ()) generic_args.trait_refs;
+    }
+  in
+  let tr_self = visitor#visit_trait_ref_kind () tr_self in
+  let subst =
+    [%add_loc] Substitute.make_subst_from_generics span sg.item_binder_params
+      generic_args tr_self
+  in
+  let marker_set = RegionSet.singleton marker in
+  List.iter
+    (fun ty ->
+      let ty = Substitute.st_substitute_visitor#visit_ty subst ty in
+      [%cassert_opt_span] span
+        (RegionSet.is_empty
+           (ty_get_mutable_regions ctx.type_ctx.type_infos marker_set ty))
+        "Unsupported: this call instantiates a type parameter with a type \
+         which contains a mutable borrow, for instance `&mut T` or a closure \
+         which captures a variable by mutable borrow. The translation of the \
+         called function can not give this borrow back. Give the borrow to the \
+         function as a `&mut` parameter instead, for instance `fn f<R: \
+         Rng>(rng: &mut R)` instead of `fn f<R: Rng>(rng: R)` called with `R = \
+         &mut MyRng`, or do not capture a variable by mutable borrow in a \
+         closure which you give to a generic function.")
+    sg.item_binder_value.inputs
+
 (** Instantiate a function signature, introducing **fresh** abstraction ids and
     region ids. This is mostly used in preparation of function calls (when
     evaluating in symbolic mode). *)

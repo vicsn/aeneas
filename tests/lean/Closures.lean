@@ -255,19 +255,97 @@ def call_closure2 : Result Std.U32 := do
     call_closure call_closure2.closure.Insts.CoreOpsFunctionFnTupleU32 ()
   call_closure call_closure2.closure_1.Insts.CoreOpsFunctionFnTupleU32 ()
 
+/-- [closures::call_closure_read_mut::{closure}]
+    Source: 'tests/src/closures.rs', lines 47:17-47:22 -/
+@[reducible]
+def call_closure_read_mut.closure := Std.U32
+
+/-- [closures::call_closure_read_mut::{impl core::ops::function::Fn<(), u32> for closures::call_closure_read_mut::{closure}<'_0, '_1>}::call]:
+    Source: 'tests/src/closures.rs', lines 47:17-47:22 -/
+def call_closure_read_mut.closure.Insts.CoreOpsFunctionFnTupleU32.call
+  (c : call_closure_read_mut.closure) (_ : Unit) : Result Std.U32 := do
+  ok c
+
+/-- [closures::call_closure_read_mut::{impl core::ops::function::FnMut<(), u32> for closures::call_closure_read_mut::{closure}<'_0, '_1>}::call_mut]:
+    Source: 'tests/src/closures.rs', lines 47:17-47:22 -/
+def call_closure_read_mut.closure.Insts.CoreOpsFunctionFnMutTupleU32.call_mut
+  (state : call_closure_read_mut.closure) (_ : Unit) :
+  Result (Std.U32 × call_closure_read_mut.closure)
+  := do
+  let i ←
+    call_closure_read_mut.closure.Insts.CoreOpsFunctionFnTupleU32.call state ()
+  ok (i, state)
+
+/-- [closures::call_closure_read_mut::{impl core::ops::function::FnOnce<(), u32> for closures::call_closure_read_mut::{closure}<'_0, '_1>}::call_once]:
+    Source: 'tests/src/closures.rs', lines 47:17-47:22 -/
+def call_closure_read_mut.closure.Insts.CoreOpsFunctionFnOnceTupleU32.call_once
+  (c : call_closure_read_mut.closure) (_ : Unit) : Result Std.U32 := do
+  let (i, _) ←
+    call_closure_read_mut.closure.Insts.CoreOpsFunctionFnMutTupleU32.call_mut c
+      ()
+  ok i
+
+/-- Trait implementation: [closures::call_closure_read_mut::{impl core::ops::function::FnOnce<(), u32> for closures::call_closure_read_mut::{closure}<'_0, '_1>}]
+    Source: 'tests/src/closures.rs', lines 47:17-47:22 -/
+@[reducible]
+def call_closure_read_mut.closure.Insts.CoreOpsFunctionFnOnceTupleU32 :
+  core.ops.function.FnOnce call_closure_read_mut.closure Unit Std.U32 := {
+  call_once :=
+    call_closure_read_mut.closure.Insts.CoreOpsFunctionFnOnceTupleU32.call_once
+}
+
+/-- Trait implementation: [closures::call_closure_read_mut::{impl core::ops::function::FnMut<(), u32> for closures::call_closure_read_mut::{closure}<'_0, '_1>}]
+    Source: 'tests/src/closures.rs', lines 47:17-47:22 -/
+@[reducible]
+def call_closure_read_mut.closure.Insts.CoreOpsFunctionFnMutTupleU32 :
+  core.ops.function.FnMut call_closure_read_mut.closure Unit Std.U32 := {
+  FnOnceInst :=
+    call_closure_read_mut.closure.Insts.CoreOpsFunctionFnOnceTupleU32
+  call_mut :=
+    call_closure_read_mut.closure.Insts.CoreOpsFunctionFnMutTupleU32.call_mut
+}
+
+/-- Trait implementation: [closures::call_closure_read_mut::{impl core::ops::function::Fn<(), u32> for closures::call_closure_read_mut::{closure}<'_0, '_1>}]
+    Source: 'tests/src/closures.rs', lines 47:17-47:22 -/
+@[reducible]
+def call_closure_read_mut.closure.Insts.CoreOpsFunctionFnTupleU32 :
+  core.ops.function.Fn call_closure_read_mut.closure Unit Std.U32 := {
+  FnMutInst := call_closure_read_mut.closure.Insts.CoreOpsFunctionFnMutTupleU32
+  call := call_closure_read_mut.closure.Insts.CoreOpsFunctionFnTupleU32.call
+}
+
+/-- [closures::call_closure_read_mut]:
+    Source: 'tests/src/closures.rs', lines 46:0-48:1 -/
+def call_closure_read_mut (x : Std.U32) : Result (Std.U32 × Std.U32) := do
+  let i ←
+    call_closure call_closure_read_mut.closure.Insts.CoreOpsFunctionFnTupleU32
+      x
+  ok (i, x)
+
+/-- [closures::read_generic]:
+    Source: 'tests/src/closures.rs', lines 50:0-52:1 -/
+def read_generic {T : Type _} (_x : T) : Result Std.U32 := do
+  ok 0#u32
+
+/-- [closures::call_read_generic]:
+    Source: 'tests/src/closures.rs', lines 55:0-58:1 -/
+def call_read_generic (x : Std.U32) : Result (Std.U32 × Std.U32) := do
+  let i ← read_generic x
+  ok (i, x)
+
 /-- [closures::u8_id]:
-    Source: 'tests/src/closures.rs', lines 43:0-45:1 -/
+    Source: 'tests/src/closures.rs', lines 60:0-62:1 -/
 def u8_id (x : Std.U8) : Result Std.U8 := do
   ok x
 
 /-- [closures::{impl core::ops::function::FnOnce<(u8,), u8> for closures::u8_id}::call_once]:
-    Source: 'tests/src/closures.rs', lines 43:0-45:1 -/
+    Source: 'tests/src/closures.rs', lines 60:0-62:1 -/
 def P.Insts.CoreOpsFunctionFnOnceTupleU8U8.call_once
   (f : Std.U8 → Result Std.U8) (i : Std.U8) : Result Std.U8 := do
   u8_id i
 
 /-- Trait implementation: [closures::{impl core::ops::function::FnOnce<(u8,), u8> for closures::u8_id}]
-    Source: 'tests/src/closures.rs', lines 43:0-45:1 -/
+    Source: 'tests/src/closures.rs', lines 60:0-62:1 -/
 @[reducible]
 def P.Insts.CoreOpsFunctionFnOnceTupleU8U8 : core.ops.function.FnOnce (Std.U8
   → Result Std.U8) Std.U8 Std.U8 := {
@@ -275,7 +353,7 @@ def P.Insts.CoreOpsFunctionFnOnceTupleU8U8 : core.ops.function.FnOnce (Std.U8
 }
 
 /-- [closures::{impl core::ops::function::FnMut<(u8,), u8> for closures::u8_id}::call_mut]:
-    Source: 'tests/src/closures.rs', lines 43:0-45:1 -/
+    Source: 'tests/src/closures.rs', lines 60:0-62:1 -/
 def P.Insts.CoreOpsFunctionFnMutTupleU8U8.call_mut
   (f : Std.U8 → Result Std.U8) (i : Std.U8) :
   Result (Std.U8 × (Std.U8 → Result Std.U8))
@@ -284,7 +362,7 @@ def P.Insts.CoreOpsFunctionFnMutTupleU8U8.call_mut
   ok (i1, f)
 
 /-- Trait implementation: [closures::{impl core::ops::function::FnMut<(u8,), u8> for closures::u8_id}]
-    Source: 'tests/src/closures.rs', lines 43:0-45:1 -/
+    Source: 'tests/src/closures.rs', lines 60:0-62:1 -/
 @[reducible]
 def P.Insts.CoreOpsFunctionFnMutTupleU8U8 : core.ops.function.FnMut (Std.U8 →
   Result Std.U8) Std.U8 Std.U8 := {
@@ -293,7 +371,7 @@ def P.Insts.CoreOpsFunctionFnMutTupleU8U8 : core.ops.function.FnMut (Std.U8 →
 }
 
 /-- [closures::map_fn_pointer]:
-    Source: 'tests/src/closures.rs', lines 47:0-49:1 -/
+    Source: 'tests/src/closures.rs', lines 64:0-66:1 -/
 def map_fn_pointer (x : alloc.vec.Vec Std.U8) : Result Unit := do
   let ii ← alloc.vec.IntoIteratorVec.into_iter x
   let _ ←
