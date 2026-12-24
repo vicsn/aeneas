@@ -3,7 +3,7 @@
 #![feature(register_tool)]
 #![register_tool(verify)]
 //! Tests for the Lean models of `Vec` methods (`Vec::is_empty`, `Vec::truncate`,
-//! `Vec::split_off`, `Default for Vec`).
+//! `Vec::split_off`, `Vec::pop`, `Vec::remove`, `Default for Vec`).
 //!
 //! `new_is_empty` and `pushed_is_empty` are the examples of the documentation of
 //! `Vec::is_empty` (<https://doc.rust-lang.org/std/vec/struct.Vec.html#method.is_empty>).
@@ -11,6 +11,10 @@
 //! `Vec::truncate` (<https://doc.rust-lang.org/std/vec/struct.Vec.html#method.truncate>).
 //! `split_off_example` is the example of the documentation of `Vec::split_off`
 //! (<https://doc.rust-lang.org/std/vec/struct.Vec.html#method.split_off>).
+//! `pop_example` and `remove_example` are the examples of the documentation of `Vec::pop`
+//! (<https://doc.rust-lang.org/std/vec/struct.Vec.html#method.pop>) and `Vec::remove`
+//! (<https://doc.rust-lang.org/std/vec/struct.Vec.html#method.remove>), with `push` in place of
+//! `vec!`.
 //! The documentation of `Default for Vec` has no example: `default_vec`, `default_generic_vec`
 //! and `default_buffer` call it directly, through a generic function and through `derive`.
 
@@ -205,6 +209,99 @@ pub fn shrink_to(v: &mut Vec<u8>, len: usize) {
     v.resize(len, 0);
 }
 
+pub fn pop_example() -> (Option<i32>, Vec<i32>) {
+    let mut vec = Vec::new();
+    vec.push(1);
+    vec.push(2);
+    vec.push(3);
+    let last = vec.pop();
+    (last, vec)
+}
+
+#[verify::test]
+pub fn test_pop_example() {
+    let (last, vec) = pop_example();
+    assert!(matches!(last, Some(3)));
+    assert!(vec.len() == 2);
+    assert!(vec[0] == 1);
+    assert!(vec[1] == 2);
+}
+
+/// `pop` on an empty vector: `None`, and the vector stays empty.
+pub fn pop_empty() -> (Option<i32>, Vec<i32>) {
+    let mut vec = Vec::new();
+    let last = vec.pop();
+    (last, vec)
+}
+
+#[verify::test]
+pub fn test_pop_empty() {
+    let (last, vec) = pop_empty();
+    assert!(last.is_none());
+    assert!(vec.is_empty());
+}
+
+/// `pop` then `push` of the popped element: the vector does not change.
+pub fn pop_push(v: &mut Vec<u32>) {
+    if let Some(x) = v.pop() {
+        v.push(x)
+    }
+}
+
+#[verify::test]
+pub fn test_pop_push() {
+    let mut v = Vec::new();
+    pop_push(&mut v);
+    assert!(v.is_empty());
+    v.push(3);
+    v.push(4);
+    pop_push(&mut v);
+    assert!(v.len() == 2);
+    assert!(v[0] == 3);
+    assert!(v[1] == 4);
+}
+
+/// `pop` in a loop, until the vector is empty: the elements of `v`, last to first.
+pub fn pop_all(v: &mut Vec<u32>) -> Vec<u32> {
+    let mut out = Vec::new();
+    while let Some(x) = v.pop() {
+        out.push(x);
+    }
+    out
+}
+
+#[verify::test]
+pub fn test_pop_all() {
+    let mut v = Vec::new();
+    v.push(1);
+    v.push(2);
+    v.push(3);
+    let out = pop_all(&mut v);
+    assert!(v.is_empty());
+    assert!(out.len() == 3);
+    assert!(out[0] == 3);
+    assert!(out[1] == 2);
+    assert!(out[2] == 1);
+}
+
+pub fn remove_example() -> (char, Vec<char>) {
+    let mut v = Vec::new();
+    v.push('a');
+    v.push('b');
+    v.push('c');
+    let removed = v.remove(1);
+    (removed, v)
+}
+
+#[verify::test]
+pub fn test_remove_example() {
+    let (removed, v) = remove_example();
+    assert!(removed == 'b');
+    assert!(v.len() == 2);
+    assert!(v[0] == 'a');
+    assert!(v[1] == 'c');
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -220,5 +317,10 @@ mod tests {
         test_split_off_at();
         test_default_vec();
         test_resize_examples();
+        test_pop_example();
+        test_pop_empty();
+        test_pop_push();
+        test_pop_all();
+        test_remove_example();
     }
 }
