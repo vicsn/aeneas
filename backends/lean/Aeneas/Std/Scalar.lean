@@ -13,7 +13,7 @@ public import Aeneas.Std.Scalar.EqOrd
 public import Aeneas.Std.Scalar.Fmt
 public import Aeneas.Std.Scalar.FnItems
 public import Aeneas.Std.Scalar.LeadingZeros
-public import Aeneas.Std.Scalar.TrailingZeros
+public import Aeneas.Std.Scalar.ILog2
 public import Aeneas.Std.Scalar.Misc
 public import Aeneas.Std.Scalar.Notations
 public import Aeneas.Std.Scalar.Ops

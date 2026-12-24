@@ -198,10 +198,6 @@ def alloc.slice.Slice.concat {T Item Output : Type _}
 def core.num.Usize.saturating_mul (x y : Usize) : Usize :=
   ⟨ BitVec.ofNat _ (Min.min Usize.max (x.val * y.val)) ⟩
 
-/-- `core::num::niche_types::NonZeroUsizeInner`, the representation of `NonZero<usize>`. -/
-@[reducible, rust_type "core::num::niche_types::NonZeroUsizeInner"]
-def core.num.niche_types.NonZeroUsizeInner : Type := Usize
-
 @[rust_const
   "core::num::nonzero::{core::num::nonzero::NonZero<usize, core::num::niche_types::NonZeroUsizeInner>}::MIN"]
 def core.num.nonzero.NonZeroUsize.MIN :

@@ -1,4 +1,4 @@
-/- Slices split into arrays: `as_chunks`, `as_chunks_mut` and `as_flattened` -/
+/- Slices split into arrays: `as_chunks` and `as_chunks_mut` -/
 module
 public import Aeneas.Std.Slice
 public import Aeneas.Std.Array.Array
@@ -39,14 +39,6 @@ def core.slice.Slice.as_chunks {T : Type _} (N : Usize) (s : Slice T) :
       rw [List.arrayChunks_length]
       exact Nat.le_trans (Nat.div_le_self _ _) s.property),
      s.drop ⟨ (s.length / N.val) * N.val ⟩)
-
-/-- The elements of the arrays, in order. The length of a slice of arrays fits in `usize`, as
-Rust allocates it, unless the elements have no size, in which case the function can panic. -/
-@[rust_fun "core::slice::{[[@T; @N]]}::as_flattened"]
-def core.slice.SliceArray.as_flattened {T : Type _} {N : Usize} (s : Slice (Array T N)) :
-    Result (Slice T) :=
-  if h : (s.val.flatMap (·.val)).length ≤ Usize.max then ok (.from (s.val.flatMap (·.val)) h)
-  else fail .panic
 
 /-- The mutable version of `as_chunks`. The backward function puts the chunks and the other
 elements, whose number the borrows can not change, back in one slice. -/
