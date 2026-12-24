@@ -97,6 +97,14 @@ structure core.cmp.PartialOrd (Self : Type _) (Rhs : Type _) where
   gt : Self → Rhs → Result Bool := core.cmp.PartialOrd.gt_body partial_cmp
   ge : Self → Rhs → Result Bool := core.cmp.PartialOrd.ge_body partial_cmp
 
+/-- `Ordering::is_lt` (<https://doc.rust-lang.org/std/cmp/enum.Ordering.html#method.is_lt>). -/
+@[expose, rust_fun "core::cmp::{core::cmp::Ordering}::is_lt"]
+def core.cmp.Ordering.is_lt (o : Ordering) : Result Bool := ok (o == .lt)
+
+/-- `Ordering::is_ge` (<https://doc.rust-lang.org/std/cmp/enum.Ordering.html#method.is_ge>). -/
+@[expose, rust_fun "core::cmp::{core::cmp::Ordering}::is_ge"]
+def core.cmp.Ordering.is_ge (o : Ordering) : Result Bool := ok (o != .lt)
+
 /- Default method -/
 @[expose] def core.cmp.PartialOrd.lt.default {Self Rhs : Type _}
   (partial_cmp : Self → Rhs → Result (Option Ordering))

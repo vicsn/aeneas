@@ -42,6 +42,32 @@ def core.num.Usize.trailing_zeros (x : Usize) : Result U32 :=
   let bits := UScalarTy.Usize.numBits
   UScalar.tryMk .U32 (((List.range bits).find? (fun i => x.val.testBit i)).getD bits)
 
+/-- `u64::trailing_zeros`
+(<https://doc.rust-lang.org/std/primitive.u64.html#method.trailing_zeros>): the position of the
+lowest set bit, or 64 if `x` is zero. -/
+@[expose, rust_fun "core::num::{u64}::trailing_zeros"]
+def core.num.U64.trailing_zeros (x : U64) : Result U32 :=
+  UScalar.tryMk .U32 (((List.range 64).find? (fun i => x.val.testBit i)).getD 64)
+
+/-- `u64::trailing_ones`
+(<https://doc.rust-lang.org/std/primitive.u64.html#method.trailing_ones>): the position of the
+lowest bit that is not set, or 64 if every bit is set. -/
+@[expose, rust_fun "core::num::{u64}::trailing_ones"]
+def core.num.U64.trailing_ones (x : U64) : Result U32 :=
+  UScalar.tryMk .U32 (((List.range 64).find? (fun i => !x.val.testBit i)).getD 64)
+
+/-- `u64::count_ones`
+(<https://doc.rust-lang.org/std/primitive.u64.html#method.count_ones>): the number of set bits. -/
+@[expose, rust_fun "core::num::{u64}::count_ones"]
+def core.num.U64.count_ones (x : U64) : Result U32 :=
+  UScalar.tryMk .U32 ((List.range 64).countP (fun i => x.val.testBit i))
+
+/-- `u64::ilog2` (<https://doc.rust-lang.org/std/primitive.u64.html#method.ilog2>): the base 2
+logarithm of `x`, rounded down. It panics if `x` is zero. -/
+@[expose, rust_fun "core::num::{u64}::ilog2"]
+def core.num.U64.ilog2 (x : U64) : Result U32 :=
+  if x.val = 0 then fail .panic else UScalar.tryMk .U32 x.val.log2
+
 /-- `impl BitXorAssign<&u8> for u8`: `x ^= &y`. -/
 @[expose, rust_fun "core::ops::bit::{core::ops::bit::BitXorAssign<u8, &'0 u8>}::bitxor_assign"]
 def U8.Insts.CoreOpsBitBitXorAssignShared0U8.bitxor_assign (x y : U8) : Result U8 :=
