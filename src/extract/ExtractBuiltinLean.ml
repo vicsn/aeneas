@@ -574,66 +574,70 @@ let lean_builtin_funs =
     (* file: "Aeneas/Std/Core/Cmp.lean", line: 23 *)
     mk_fun "core::cmp::Eq::assert_fields_are_eq"
       "core.cmp.Eq.assert_fields_are_eq.default";
-    (* file: "Aeneas/Std/Core/Cmp.lean", line: 201 *)
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 209 *)
     mk_fun "core::cmp::Ord::clamp" "core.cmp.Ord.clamp.trait_default";
-    (* file: "Aeneas/Std/Core/Cmp.lean", line: 182 *)
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 190 *)
     mk_fun "core::cmp::Ord::max" "core.cmp.Ord.max.trait_default";
-    (* file: "Aeneas/Std/Core/Cmp.lean", line: 191 *)
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 199 *)
     mk_fun "core::cmp::Ord::min" "core.cmp.Ord.min.trait_default";
     (* file: "Aeneas/Std/Core/Cmp.lean", line: 33 *)
     mk_fun "core::cmp::PartialEq::ne" "core.cmp.PartialEq.ne.trait_default";
-    (* file: "Aeneas/Std/Core/Cmp.lean", line: 142 *)
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 150 *)
     mk_fun "core::cmp::PartialOrd::ge" "core.cmp.PartialOrd.ge.trait_default";
-    (* file: "Aeneas/Std/Core/Cmp.lean", line: 130 *)
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 138 *)
     mk_fun "core::cmp::PartialOrd::gt" "core.cmp.PartialOrd.gt.trait_default";
-    (* file: "Aeneas/Std/Core/Cmp.lean", line: 118 *)
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 126 *)
     mk_fun "core::cmp::PartialOrd::le" "core.cmp.PartialOrd.le.trait_default";
-    (* file: "Aeneas/Std/Core/Cmp.lean", line: 106 *)
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 114 *)
     mk_fun "core::cmp::PartialOrd::lt" "core.cmp.PartialOrd.lt.trait_default";
-    (* file: "Aeneas/Std/Core/Cmp.lean", line: 233 *)
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 241 *)
     mk_fun "core::cmp::impls::{core::cmp::Ord<()>}::cmp"
       "core.cmp.impls.OrdUnit.cmp";
-    (* file: "Aeneas/Std/Core/Cmp.lean", line: 257 *)
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 265 *)
     mk_fun "core::cmp::impls::{core::cmp::PartialEq<&'a @A, &'b @B>}::eq"
       "core.cmp.impls.PartialEqShared.eq";
-    (* file: "Aeneas/Std/Core/Cmp.lean", line: 262 *)
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 270 *)
     mk_fun "core::cmp::impls::{core::cmp::PartialEq<&'a @A, &'b @B>}::ne"
       "core.cmp.impls.PartialEqShared.ne";
-    (* file: "Aeneas/Std/Core/Cmp.lean", line: 217 *)
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 225 *)
     mk_fun "core::cmp::impls::{core::cmp::PartialEq<(), ()>}::eq"
       "core.cmp.impls.PartialEqUnit.eq";
-    (* file: "Aeneas/Std/Core/Cmp.lean", line: 220 *)
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 228 *)
     mk_fun "core::cmp::impls::{core::cmp::PartialEq<(), ()>}::ne"
       "core.cmp.impls.PartialEqUnit.ne";
-    (* file: "Aeneas/Std/Core/Cmp.lean", line: 237 *)
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 245 *)
     mk_fun "core::cmp::impls::{core::cmp::PartialEq<bool, bool>}::eq"
       "core.cmp.impls.PartialEqBool.eq";
-    (* file: "Aeneas/Std/Core/Cmp.lean", line: 242 *)
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 250 *)
     mk_fun "core::cmp::impls::{core::cmp::PartialEq<bool, bool>}::ne"
       "core.cmp.impls.PartialEqBool.ne";
-    (* file: "Aeneas/Std/Core/Cmp.lean", line: 294 *)
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 302 *)
     mk_fun "core::cmp::impls::{core::cmp::PartialOrd<&'a @A, &'b @B>}::ge"
       "core.cmp.impls.PartialOrdShared.ge";
-    (* file: "Aeneas/Std/Core/Cmp.lean", line: 289 *)
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 297 *)
     mk_fun "core::cmp::impls::{core::cmp::PartialOrd<&'a @A, &'b @B>}::gt"
       "core.cmp.impls.PartialOrdShared.gt";
-    (* file: "Aeneas/Std/Core/Cmp.lean", line: 284 *)
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 292 *)
     mk_fun "core::cmp::impls::{core::cmp::PartialOrd<&'a @A, &'b @B>}::le"
       "core.cmp.impls.PartialOrdShared.le";
-    (* file: "Aeneas/Std/Core/Cmp.lean", line: 279 *)
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 287 *)
     mk_fun "core::cmp::impls::{core::cmp::PartialOrd<&'a @A, &'b @B>}::lt"
       "core.cmp.impls.PartialOrdShared.lt";
-    (* file: "Aeneas/Std/Core/Cmp.lean", line: 274 *)
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 282 *)
     mk_fun
       "core::cmp::impls::{core::cmp::PartialOrd<&'a @A, &'b @B>}::partial_cmp"
       "core.cmp.impls.PartialOrdShared.partial_cmp";
-    (* file: "Aeneas/Std/Core/Cmp.lean", line: 229 *)
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 237 *)
     mk_fun "core::cmp::impls::{core::cmp::PartialOrd<(), ()>}::partial_cmp"
       "core.cmp.impls.PartialOrdUnit.partial_cmp";
-    (* file: "Aeneas/Std/Core/Cmp.lean", line: 212 *)
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 220 *)
     mk_fun "core::cmp::max" "core.cmp.max";
-    (* file: "Aeneas/Std/Core/Cmp.lean", line: 207 *)
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 215 *)
     mk_fun "core::cmp::min" "core.cmp.min";
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 105 *)
+    mk_fun "core::cmp::{core::cmp::Ordering}::is_ge" "core.cmp.Ordering.is_ge";
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 101 *)
+    mk_fun "core::cmp::{core::cmp::Ordering}::is_lt" "core.cmp.Ordering.is_lt";
     (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 824 *)
     mk_fun
       "core::convert::num::ptr_try_from_impls::{core::convert::TryFrom<u32, \
@@ -1268,12 +1272,20 @@ let lean_builtin_funs =
     (* file: "Aeneas/Std/Scalar/CheckedOps/Shl.lean", line: 30 *)
     mk_fun "core::num::{u64}::checked_shl" "core.num.U64.checked_shl"
       ~can_fail:false;
+    (* file: "Aeneas/Std/Scalar/Round.lean", line: 61 *)
+    mk_fun "core::num::{u64}::count_ones" "core.num.U64.count_ones";
     (* file: "Aeneas/Std/Scalar/DivCeil.lean", line: 34 *)
     mk_fun "core::num::{u64}::div_ceil" "core.num.U64.div_ceil";
+    (* file: "Aeneas/Std/Scalar/Round.lean", line: 67 *)
+    mk_fun "core::num::{u64}::ilog2" "core.num.U64.ilog2";
     (* file: "Aeneas/Std/Scalar/CoreConvertNum.lean", line: 783 *)
     mk_fun "core::num::{u64}::is_multiple_of" "core.num.U64.is_multiple_of";
     (* file: "Aeneas/Std/Scalar/Pow.lean", line: 26 *)
     mk_fun "core::num::{u64}::is_power_of_two" "core.num.U64.is_power_of_two";
+    (* file: "Aeneas/Std/Scalar/Round.lean", line: 55 *)
+    mk_fun "core::num::{u64}::trailing_ones" "core.num.U64.trailing_ones";
+    (* file: "Aeneas/Std/Scalar/Round.lean", line: 48 *)
+    mk_fun "core::num::{u64}::trailing_zeros" "core.num.U64.trailing_zeros";
     (* file: "Aeneas/Std/Scalar/WrappingOps/Shl.lean", line: 39 *)
     mk_fun "core::num::{u64}::wrapping_shl" "core.num.U64.wrapping_shl"
       ~can_fail:false;
@@ -1398,7 +1410,7 @@ let lean_builtin_funs =
       "core::ops::bit::{core::ops::bit::BitOrAssign<usize, \
        usize>}::bitor_assign"
       "core.ops.bit.BitOrAssignUsize.bitor_assign";
-    (* file: "Aeneas/Std/Scalar/Round.lean", line: 46 *)
+    (* file: "Aeneas/Std/Scalar/Round.lean", line: 72 *)
     mk_fun
       "core::ops::bit::{core::ops::bit::BitXorAssign<u8, &'0 \
        u8>}::bitxor_assign"
@@ -2076,7 +2088,7 @@ let lean_builtin_trait_decls =
     mk_trait_decl "core::cmp::Eq" "core.cmp.Eq"
       ~parent_clauses:[ "partialEqInst" ]
       ~methods:[ ("assert_fields_are_eq", "assert_fields_are_eq") ];
-    (* file: "Aeneas/Std/Core/Cmp.lean", line: 165 *)
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 173 *)
     mk_trait_decl "core::cmp::Ord" "core.cmp.Ord"
       ~parent_clauses:[ "eqInst"; "partialOrdInst" ]
       ~methods:
@@ -2313,10 +2325,10 @@ let lean_builtin_trait_impls =
       ~keep_trait_clauses:(Some [ true; false ]);
     (* file: "Aeneas/Std/Core/Core.lean", line: 36 *)
     mk_trait_impl "core::clone::Clone<bool>" "core.clone.CloneBool";
-    (* file: "Aeneas/Std/Core/Cmp.lean", line: 267 *)
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 275 *)
     mk_trait_impl "core::cmp::PartialEq<&'a @A, &'b @B>"
       "core.cmp.PartialEqShared";
-    (* file: "Aeneas/Std/Core/Cmp.lean", line: 223 *)
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 231 *)
     mk_trait_impl "core::cmp::PartialEq<(), ()>" "core.cmp.PartialEqUnit";
     (* file: "Aeneas/Std/Alloc/Boxed.lean", line: 67 *)
     mk_trait_impl "core::cmp::PartialEq<Box<@T>, Box<@T>>"
@@ -2327,9 +2339,9 @@ let lean_builtin_trait_impls =
       "core::cmp::PartialEq<alloc::vec::Vec<@T>, alloc::vec::Vec<@U>>"
       "core.cmp.PartialEqVec"
       ~keep_params:(Some [ true; true; false; false ]);
-    (* file: "Aeneas/Std/Core/Cmp.lean", line: 245 *)
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 253 *)
     mk_trait_impl "core::cmp::PartialEq<bool, bool>" "core.cmp.PartialEqBool";
-    (* file: "Aeneas/Std/Core/Cmp.lean", line: 299 *)
+    (* file: "Aeneas/Std/Core/Cmp.lean", line: 307 *)
     mk_trait_impl "core::cmp::PartialOrd<&'a @A, &'b @B>"
       "core.cmp.PartialOrdShared";
     (* file: "Aeneas/Std/Alloc/Boxed.lean", line: 38 *)
