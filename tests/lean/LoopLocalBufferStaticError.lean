@@ -87,7 +87,7 @@ def count_loop
   RustM (core.result.Result Std.Usize Error)
   := do
   loop
-    (fun (t1, n1) => count_loop.body t1 n1)
+    (fun ((t1, n1) : ((Slice Std.U8) × Std.Usize)) => count_loop.body t1 n1)
     (t, n)
 
 /-- [loop_local_buffer_static_error::count]:
@@ -129,7 +129,8 @@ def count_tail_loop
   RustM (core.result.Result Std.Usize Error)
   := do
   loop
-    (fun (t1, n1) => count_tail_loop.body t1 n1)
+    (fun ((t1, n1) : ((Slice Std.U8) × Std.Usize)) => count_tail_loop.body t1
+      n1)
     (t, n)
 
 /-- [loop_local_buffer_static_error::count_tail]:
@@ -178,7 +179,7 @@ def check_loop
   RustM (core.result.Result Buffer Error)
   := do
   loop
-    (fun t1 => check_loop.body bytes t1)
+    (fun (t1 : Slice Std.U8) => check_loop.body bytes t1)
     t
 
 /-- [loop_local_buffer_static_error::check]:

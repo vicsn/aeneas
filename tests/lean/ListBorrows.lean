@@ -57,7 +57,7 @@ def cons
   RustM (List × (List → (Std.I32 × List)))
   := do
   let back :=
-    fun l =>
+    fun (l : List) =>
       let (i, l1) :=
         match l with
         | List.Cons (LCell.mk i1 l2) => (i1, l2)

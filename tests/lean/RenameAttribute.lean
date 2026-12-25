@@ -112,7 +112,8 @@ def No_borrows_sum_loop.body
 def No_borrows_sum_loop
   (max : Std.U32) (i : Std.U32) (s : Std.U32) : RustM Std.U32 := do
   loop
-    (fun (i1, s1) => No_borrows_sum_loop.body max i1 s1)
+    (fun ((i1, s1) : (Std.U32 × Std.U32)) => No_borrows_sum_loop.body max i1
+      s1)
     (i, s)
 
 /-- [rename_attribute::sum]:

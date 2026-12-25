@@ -41,7 +41,8 @@ def iter_array_loop
   RustM Unit
   := do
   loop
-    (fun (iter1, x1) => iter_array_loop.body iter1 x1)
+    (fun ((iter1, x1) : ((alloc.vec.into_iter.IntoIter Std.U32) × Std.I32)) =>
+      iter_array_loop.body iter1 x1)
     (iter, x)
 
 /-- [iterators_array::iter_array]:

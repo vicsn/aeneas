@@ -38,7 +38,8 @@ def iter_range_loop.body
 @[rust_loop]
 def iter_range_loop (iter : core.ops.range.Range Std.Usize) : RustM Unit := do
   loop
-    (fun iter1 => iter_range_loop.body iter1)
+    (fun (iter1 : core.ops.range.Range Std.Usize) => iter_range_loop.body
+      iter1)
     iter
 
 /-- [iterators::iter_range]:
@@ -70,7 +71,8 @@ def iter_range_step_by_loop
   RustM Unit
   := do
   loop
-    (fun iter1 => iter_range_step_by_loop.body iter1)
+    (fun (iter1 : core.iter.adapters.step_by.StepBy (core.ops.range.Range
+      Std.Usize)) => iter_range_step_by_loop.body iter1)
     iter
 
 /-- [iterators::iter_range_step_by]:
@@ -96,7 +98,7 @@ def slice_iter_mut_while_loop0_loop0.body
 @[rust_loop]
 def slice_iter_mut_while_loop0_loop0 (b : Bool) : RustM Unit := do
   loop
-    (fun () => slice_iter_mut_while_loop0_loop0.body b)
+    (fun (() : Unit) => slice_iter_mut_while_loop0_loop0.body b)
     ()
 
 /-- [iterators::slice_iter_mut_while]: loop body 0:
@@ -116,8 +118,10 @@ def slice_iter_mut_while_loop0.body
                       back im))
   | some _ =>
     slice_iter_mut_while_loop0_loop0 b
-    ok (cont (it1, fun im => let im1 := next_back im o
-                             back im1))
+    ok (cont (it1,
+      fun (im : core.slice.iter.IterMut Std.U16) =>
+        let im1 := next_back im o
+        back im1))
 
 /-- [iterators::slice_iter_mut_while]: loop 0:
     Source: 'tests/src/iterators.rs', lines 14:4-16:5 -/
@@ -129,7 +133,9 @@ def slice_iter_mut_while_loop0
   RustM (core.slice.iter.IterMut Std.U16)
   := do
   loop
-    (fun (it1, back1) => slice_iter_mut_while_loop0.body b it1 back1)
+    (fun ((it1, back1) : ((core.slice.iter.IterMut Std.U16) ×
+      (core.slice.iter.IterMut Std.U16 → core.slice.iter.IterMut Std.U16)))
+      => slice_iter_mut_while_loop0.body b it1 back1)
     (it, back)
 
 /-- [iterators::slice_iter_mut_while]:
@@ -137,7 +143,9 @@ def slice_iter_mut_while_loop0
 def slice_iter_mut_while
   (b : Bool) (s : Slice Std.U16) : RustM (Slice Std.U16) := do
   let (it, iter_mut_back) ← core.slice.Slice.iter_mut s
-  let back ← slice_iter_mut_while_loop0 it (fun im => im) b
+  let back ←
+    slice_iter_mut_while_loop0 it
+      (fun (im : core.slice.iter.IterMut Std.U16) => im) b
   ok (iter_mut_back back)
 
 /-- [iterators::slice_iter_while]: loop body 1:
@@ -154,7 +162,7 @@ def slice_iter_while_loop0_loop0.body
 @[rust_loop]
 def slice_iter_while_loop0_loop0 (b : Bool) : RustM Unit := do
   loop
-    (fun () => slice_iter_while_loop0_loop0.body b)
+    (fun (() : Unit) => slice_iter_while_loop0_loop0.body b)
     ()
 
 /-- [iterators::slice_iter_while]: loop body 0:
@@ -176,7 +184,8 @@ def slice_iter_while_loop0.body
 def slice_iter_while_loop0
   (it : core.slice.iter.Iter Std.U16) (b : Bool) : RustM Unit := do
   loop
-    (fun it1 => slice_iter_while_loop0.body b it1)
+    (fun (it1 : core.slice.iter.Iter Std.U16) => slice_iter_while_loop0.body b
+      it1)
     it
 
 /-- [iterators::slice_iter_while]:
@@ -199,7 +208,7 @@ def slice_iter_mut_while_early_return_loop0_loop0.body
 @[rust_loop]
 def slice_iter_mut_while_early_return_loop0_loop0 (b : Bool) : RustM Unit := do
   loop
-    (fun () => slice_iter_mut_while_early_return_loop0_loop0.body b)
+    (fun (() : Unit) => slice_iter_mut_while_early_return_loop0_loop0.body b)
     ()
 
 /-- [iterators::slice_iter_mut_while_early_return]: loop body 0:
@@ -222,8 +231,11 @@ def slice_iter_mut_while_early_return_loop0.body
     if b
     then ok (done (let im := next_back it1 o
                    back im))
-    else ok (cont (it1, fun im => let im1 := next_back im o
-                                  back im1))
+    else
+      ok (cont (it1,
+        fun (im : core.slice.iter.IterMut Std.U16) =>
+          let im1 := next_back im o
+          back im1))
 
 /-- [iterators::slice_iter_mut_while_early_return]: loop 0:
     Source: 'tests/src/iterators.rs', lines 28:4-35:1 -/
@@ -235,8 +247,9 @@ def slice_iter_mut_while_early_return_loop0
   RustM (core.slice.iter.IterMut Std.U16)
   := do
   loop
-    (fun (it1, back1) => slice_iter_mut_while_early_return_loop0.body b it1
-      back1)
+    (fun ((it1, back1) : ((core.slice.iter.IterMut Std.U16) ×
+      (core.slice.iter.IterMut Std.U16 → core.slice.iter.IterMut Std.U16)))
+      => slice_iter_mut_while_early_return_loop0.body b it1 back1)
     (it, back)
 
 /-- [iterators::slice_iter_mut_while_early_return]:
@@ -247,7 +260,9 @@ def slice_iter_mut_while_early_return
   := do
   let (s1, to_slice_mut_back) ← lift (Array.to_slice_mut s)
   let (it, iter_mut_back) ← core.slice.Slice.iter_mut s1
-  let back ← slice_iter_mut_while_early_return_loop0 it (fun im => im) b
+  let back ←
+    slice_iter_mut_while_early_return_loop0 it
+      (fun (im : core.slice.iter.IterMut Std.U16) => im) b
   let s2 := iter_mut_back back
   ok (to_slice_mut_back s2)
 
@@ -266,7 +281,8 @@ def slice_iter_mut_while_early_return_two_bools_loop0_loop0.body
 def slice_iter_mut_while_early_return_two_bools_loop0_loop0
   (b0 : Bool) : RustM Unit := do
   loop
-    (fun () => slice_iter_mut_while_early_return_two_bools_loop0_loop0.body b0)
+    (fun (() : Unit) =>
+      slice_iter_mut_while_early_return_two_bools_loop0_loop0.body b0)
     ()
 
 /-- [iterators::slice_iter_mut_while_early_return_two_bools]: loop body 0:
@@ -289,8 +305,11 @@ def slice_iter_mut_while_early_return_two_bools_loop0.body
     if b1
     then ok (done (let im := next_back it1 o
                    back im))
-    else ok (cont (it1, fun im => let im1 := next_back im o
-                                  back im1))
+    else
+      ok (cont (it1,
+        fun (im : core.slice.iter.IterMut Std.U16) =>
+          let im1 := next_back im o
+          back im1))
 
 /-- [iterators::slice_iter_mut_while_early_return_two_bools]: loop 0:
     Source: 'tests/src/iterators.rs', lines 39:4-46:1 -/
@@ -302,8 +321,10 @@ def slice_iter_mut_while_early_return_two_bools_loop0
   RustM (core.slice.iter.IterMut Std.U16)
   := do
   loop
-    (fun (it1, back1) => slice_iter_mut_while_early_return_two_bools_loop0.body
-      b0 b1 it1 back1)
+    (fun ((it1, back1) : ((core.slice.iter.IterMut Std.U16) ×
+      (core.slice.iter.IterMut Std.U16 → core.slice.iter.IterMut Std.U16)))
+      => slice_iter_mut_while_early_return_two_bools_loop0.body b0 b1 it1
+      back1)
     (it, back)
 
 /-- [iterators::slice_iter_mut_while_early_return_two_bools]:
@@ -315,7 +336,8 @@ def slice_iter_mut_while_early_return_two_bools
   let (s1, to_slice_mut_back) ← lift (Array.to_slice_mut s)
   let (it, iter_mut_back) ← core.slice.Slice.iter_mut s1
   let back ←
-    slice_iter_mut_while_early_return_two_bools_loop0 it (fun im => im) b0 b1
+    slice_iter_mut_while_early_return_two_bools_loop0 it
+      (fun (im : core.slice.iter.IterMut Std.U16) => im) b0 b1
   let s2 := iter_mut_back back
   ok (to_slice_mut_back s2)
 
@@ -337,7 +359,8 @@ def slice_chunks_exact_iter_loop0_loop0.body
 def slice_chunks_exact_iter_loop0_loop0
   (iter : core.slice.iter.Iter Std.U128) : RustM Unit := do
   loop
-    (fun iter1 => slice_chunks_exact_iter_loop0_loop0.body iter1)
+    (fun (iter1 : core.slice.iter.Iter Std.U128) =>
+      slice_chunks_exact_iter_loop0_loop0.body iter1)
     iter
 
 /-- [iterators::slice_chunks_exact_iter]: loop body 0:
@@ -366,7 +389,8 @@ def slice_chunks_exact_iter_loop0
   RustM Unit
   := do
   loop
-    (fun iter1 => slice_chunks_exact_iter_loop0.body key iter1)
+    (fun (iter1 : core.slice.iter.ChunksExact Std.U8) =>
+      slice_chunks_exact_iter_loop0.body key iter1)
     iter
 
 /-- [iterators::slice_chunks_exact_iter]:
@@ -399,7 +423,8 @@ def key_iter_slice_iter_loop0_loop0.body
 def key_iter_slice_iter_loop0_loop0
   (iter : core.slice.iter.Iter Std.U128) : RustM Unit := do
   loop
-    (fun iter1 => key_iter_slice_iter_loop0_loop0.body iter1)
+    (fun (iter1 : core.slice.iter.Iter Std.U128) =>
+      key_iter_slice_iter_loop0_loop0.body iter1)
     iter
 
 /-- [iterators::key_iter_slice_iter]: loop body 0:
@@ -424,7 +449,8 @@ def key_iter_slice_iter_loop0.body
 def key_iter_slice_iter_loop0
   (iter : core.slice.iter.Iter Std.U8) (key : Key) : RustM Unit := do
   loop
-    (fun (iter1, key1) => key_iter_slice_iter_loop0.body iter1 key1)
+    (fun ((iter1, key1) : ((core.slice.iter.Iter Std.U8) × Key)) =>
+      key_iter_slice_iter_loop0.body iter1 key1)
     (iter, key)
 
 /-- [iterators::key_iter_slice_iter]:
@@ -448,8 +474,8 @@ def copy_arrays_loop.body
   | none => ok (done dst)
   | some i =>
     let i1 ← Array.index_usize src i
-    let a ← Array.update dst i i1
-    ok (cont (iter1, a))
+    let dst1 ← Array.update dst i i1
+    ok (cont (iter1, dst1))
 
 /-- [iterators::copy_arrays]: loop 0:
     Source: 'tests/src/iterators.rs', lines 63:4-65:5 -/
@@ -500,7 +526,8 @@ def zip_iter_loop
   RustM Unit
   := do
   loop
-    (fun iter1 => zip_iter_loop.body iter1)
+    (fun (iter1 : core.iter.adapters.zip.Zip (core.slice.iter.Iter Std.U8)
+      (core.slice.iter.Iter Std.U8)) => zip_iter_loop.body iter1)
     iter
 
 /-- [iterators::zip_iter]:

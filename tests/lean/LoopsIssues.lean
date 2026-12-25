@@ -55,7 +55,7 @@ def loop_access_array_loop.body
 def loop_access_array_loop
   (k : Std.Usize) (start : Std.Usize) : RustM Unit := do
   loop
-    (fun start1 => loop_access_array_loop.body k start1)
+    (fun (start1 : Std.Usize) => loop_access_array_loop.body k start1)
     start
 
 /-- [loops_issues::loop_access_array]:
@@ -77,7 +77,7 @@ def loop_array_len_loop.body (b : Bool) : RustM (ControlFlow Unit Unit) := do
 @[rust_loop]
 def loop_array_len_loop (b : Bool) : RustM Unit := do
   loop
-    (fun () => loop_array_len_loop.body b)
+    (fun (() : Unit) => loop_array_len_loop.body b)
     ()
 
 /-- [loops_issues::loop_array_len]:
@@ -132,7 +132,7 @@ def read_global_loop_loop.body (b : Bool) : RustM (ControlFlow Unit Unit) := do
 @[rust_loop]
 def read_global_loop_loop (b : Bool) : RustM Unit := do
   loop
-    (fun () => read_global_loop_loop.body b)
+    (fun (() : Unit) => read_global_loop_loop.body b)
     ()
 
 /-- [loops_issues::read_global_loop]:
@@ -159,7 +159,7 @@ def mut_loop_len_loop.body
 def mut_loop_len_loop
   (b : Bool) (buf : Array Std.U8 4#usize) : RustM Unit := do
   loop
-    (fun () => mut_loop_len_loop.body b buf)
+    (fun (() : Unit) => mut_loop_len_loop.body b buf)
     ()
 
 /-- [loops_issues::mut_loop_len]:
@@ -229,7 +229,8 @@ def loop_consume_u32_loop.body
 def loop_consume_u32_loop
   (iter : core.ops.range.Range Std.I32) (x : Std.U32) : RustM Unit := do
   loop
-    (fun iter1 => loop_consume_u32_loop.body x iter1)
+    (fun (iter1 : core.ops.range.Range Std.I32) => loop_consume_u32_loop.body x
+      iter1)
     iter
 
 /-- [loops_issues::loop_consume_u32]:

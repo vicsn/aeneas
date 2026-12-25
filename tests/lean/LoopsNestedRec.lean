@@ -93,9 +93,9 @@ def update_array_loop0_loop0
   := do
   if j < 4#usize
   then
-    let a ← Array.update out j 1#u8
+    let out1 ← Array.update out j 1#u8
     let j1 ← j + 1#usize
-    update_array_loop0_loop0 a j1
+    update_array_loop0_loop0 out1 j1
   else ok out
 partial_fixpoint
 
@@ -261,9 +261,9 @@ def generate_matrix_inner_loop
     let (i, index_mut_back) ← Array.index_mut_usize a_transpose j
     let (state1, i1) ← sample_ntt state i
     let j1 ← j + 1#usize
-    let a := index_mut_back i1
-    let k := atranspose_mut_back a
-    generate_matrix_inner_loop k state1 j1
+    let a_transpose1 := index_mut_back i1
+    let key1 := atranspose_mut_back a_transpose1
+    generate_matrix_inner_loop key1 state1 j1
   else ok (key, state)
 partial_fixpoint
 
@@ -298,9 +298,9 @@ def generate_matrix_loop0_loop0
     let (i4, index_mut_back) ← Array.index_mut_usize a_transpose i3
     let (state_work3, i5) ← sample_ntt state_work2 i4
     let j1 ← j + 1#u8
-    let a := index_mut_back i5
-    let k := atranspose_mut_back a
-    generate_matrix_loop0_loop0 k state_base state_work3 coordinates1 i j1
+    let a_transpose1 := index_mut_back i5
+    let key1 := atranspose_mut_back a_transpose1
+    generate_matrix_loop0_loop0 key1 state_base state_work3 coordinates1 i j1
   else ok (key, state_work, coordinates)
 partial_fixpoint
 

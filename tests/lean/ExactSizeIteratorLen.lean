@@ -43,6 +43,7 @@ def len_and_first.closure (I : Type _) (Clause0_Item : Type _)
 
 /-- [exact_size_iterator_len::len_and_first::{impl core::ops::function::FnOnce<(Clause0_Item,), (usize, Clause0_Item)> for exact_size_iterator_len::len_and_first::{closure}<'_0, I, Clause0_Item, Clause0_IntoIter>}::call_once]:
     Source: 'tests/src/exact-size-iterator-len.rs', lines 11:18-11:28 -/
+@[trait_default]
 def
   len_and_first.closure.Insts.CoreOpsFunctionFnOnceTupleClause0_ItemPairUsizeClause0_Item.call_once
   {I : Type _} {Clause0_Item : Type _} {Clause0_IntoIter : Type _}
@@ -58,7 +59,7 @@ def
 
 /-- Trait implementation: [exact_size_iterator_len::len_and_first::{impl core::ops::function::FnOnce<(Clause0_Item,), (usize, Clause0_Item)> for exact_size_iterator_len::len_and_first::{closure}<'_0, I, Clause0_Item, Clause0_IntoIter>}]
     Source: 'tests/src/exact-size-iterator-len.rs', lines 11:18-11:28 -/
-@[reducible]
+@[reducible, trait_default]
 def
   len_and_first.closure.Insts.CoreOpsFunctionFnOnceTupleClause0_ItemPairUsizeClause0_Item
   {I : Type _} {Clause0_Item : Type _} {Clause0_IntoIter : Type _}

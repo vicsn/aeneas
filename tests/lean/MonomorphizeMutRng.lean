@@ -40,7 +40,7 @@ def CryptoRngMut0R.Blanket.next
   RustM (Std.U64 × R × (R → R))
   := do
   let (i, self1) ← CryptoRngInst.next self
-  ok (i, self1, fun self2 => self2)
+  ok (i, self1, fun (self2 : R) => self2)
 
 /-- Trait implementation: [monomorphize_mut_rng::{impl monomorphize_mut_rng::CryptoRng::<&_ mut _><'_0> for R}]
     Source: 'tests/src/monomorphize-mut-rng.rs', lines 11:0-15:1 -/
@@ -114,7 +114,7 @@ def Doubler := Std.U64
 def Mut0Doubler.Insts.Monomorphize_mut_rngCryptoRng.next
   (self : Doubler) : RustM (Std.U64 × Doubler × (Doubler → Doubler)) := do
   let i ← lift (core.num.U64.wrapping_mul self 2#u64)
-  ok (i, i, fun self1 => self1)
+  ok (i, i, fun (self1 : Doubler) => self1)
 
 /-- Trait implementation: [monomorphize_mut_rng::{impl monomorphize_mut_rng::CryptoRng::<&_ mut _><'_0> for monomorphize_mut_rng::Doubler}]
     Source: 'tests/src/monomorphize-mut-rng.rs', lines 41:0-46:1 -/

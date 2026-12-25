@@ -49,7 +49,8 @@ def first_nonzero_loop
   RustM Std.Usize
   := do
   loop
-    (fun iter1 => first_nonzero_loop.body xs idx iter1)
+    (fun (iter1 : core.ops.range.Range Std.Usize) => first_nonzero_loop.body xs
+      idx iter1)
     iter
 
 /-- [issue_1206_loop_break::first_nonzero]:

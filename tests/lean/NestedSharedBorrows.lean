@@ -85,9 +85,7 @@ def S.method_try
     Source: 'tests/src/nested-shared-borrows.rs', lines 57:0-66:1
     Visibility: public -/
 def shared_reborrow_same_tuple : RustM Unit := do
-  massert (2#i32 = 2#i32)
-  massert (1#i32 = 1#i32)
-  massert (1#i32 = 1#i32)
+  ok ()
 
 /- Unit test for [nested_shared_borrows::shared_reborrow_same_tuple] -/
 #guard (shared_reborrow_same_tuple).reducesTo ()
@@ -106,8 +104,7 @@ def shared_reborrow_same_box : RustM Unit := do
     Source: 'tests/src/nested-shared-borrows.rs', lines 80:0-91:1
     Visibility: public -/
 def shared_reborrow_inside_mut_borrow : RustM Unit := do
-  massert (2#i32 = 2#i32)
-  massert (1#i32 = 1#i32)
+  ok ()
 
 /- Unit test for [nested_shared_borrows::shared_reborrow_inside_mut_borrow] -/
 #guard (shared_reborrow_inside_mut_borrow).reducesTo ()

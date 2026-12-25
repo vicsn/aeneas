@@ -111,7 +111,7 @@ def loop_global_loop.body
 def loop_global_loop
   (n : Std.Usize) (s : Std.U32) (i : Std.Usize) : RustM Std.U32 := do
   loop
-    (fun (s1, i1) => loop_global_loop.body n s1 i1)
+    (fun ((s1, i1) : (Std.U32 × Std.Usize)) => loop_global_loop.body n s1 i1)
     (s, i)
 
 /-- [static::loop_global]:
@@ -124,7 +124,7 @@ def loop_global (n : Std.Usize) : RustM Std.U32 := do
     Source: 'tests/src/static.rs', lines 89:0-91:1 -/
 def pair
   (x : Std.U32) : RustM ((Std.U32 × Std.U32) × (Std.U32 → Std.U32)) := do
-  ok ((x, GLOBAL), fun x1 => x1)
+  ok ((x, GLOBAL), fun (x1 : Std.U32) => x1)
 
 /-- [static::use_pair]:
     Source: 'tests/src/static.rs', lines 93:0-97:1 -/
@@ -143,7 +143,7 @@ def incr_static_mut (x : Std.U32) : RustM Std.U32 := do
     Source: 'tests/src/static.rs', lines 103:0-105:1 -/
 def ret_static_mut
   (x : Std.U32) : RustM (Std.U32 × (Std.U32 → Std.U32)) := do
-  ok (x, fun x1 => x1)
+  ok (x, fun (x1 : Std.U32) => x1)
 
 /-- [static::StaticRef]
     Source: 'tests/src/static.rs', lines 107:0-109:1 -/
@@ -176,7 +176,8 @@ def loop_take_static_loop.body
 def loop_take_static_loop
   (n : Std.U32) (s : Std.U32) (i : Std.U32) : RustM Std.U32 := do
   loop
-    (fun (s1, i1) => loop_take_static_loop.body n s1 i1)
+    (fun ((s1, i1) : (Std.U32 × Std.U32)) => loop_take_static_loop.body n s1
+      i1)
     (s, i)
 
 /-- [static::loop_take_static]:
@@ -223,7 +224,7 @@ def loop_glob_loop.body
 def loop_glob_loop
   (n : Std.U32) (r : Std.U32) (i : Std.U32) : RustM Std.U32 := do
   loop
-    (fun (r1, i1) => loop_glob_loop.body n r1 i1)
+    (fun ((r1, i1) : (Std.U32 × Std.U32)) => loop_glob_loop.body n r1 i1)
     (r, i)
 
 /-- [static::loop_glob]:
@@ -250,7 +251,7 @@ def loop_choose_loop.body
 def loop_choose_loop
   (n : Std.U32) (r : Std.U32) (i : Std.U32) : RustM Std.U32 := do
   loop
-    (fun (r1, i1) => loop_choose_loop.body n r1 i1)
+    (fun ((r1, i1) : (Std.U32 × Std.U32)) => loop_choose_loop.body n r1 i1)
     (r, i)
 
 /-- [static::loop_choose]:
@@ -285,7 +286,8 @@ def loop_choose_call_loop.body
 def loop_choose_call_loop
   (n : Std.U32) (r : Std.U32) (i : Std.U32) : RustM Std.U32 := do
   loop
-    (fun (r1, i1) => loop_choose_call_loop.body n r1 i1)
+    (fun ((r1, i1) : (Std.U32 × Std.U32)) => loop_choose_call_loop.body n r1
+      i1)
     (r, i)
 
 /-- [static::loop_choose_call]:
@@ -306,8 +308,8 @@ def loop_static_mut_loop.body
     let (r1, ret_static_mut_back) ← ret_static_mut r
     let r2 ← r1 + 1#u32
     let i1 ← i + 1#u32
-    ok (cont (fun i2 => let i3 := ret_static_mut_back i2
-                        back i3, r2, i1))
+    ok (cont (fun (i2 : Std.U32) => let i3 := ret_static_mut_back i2
+                                    back i3, r2, i1))
   else ok (done (back r))
 
 /-- [static::loop_static_mut]: loop 0:
@@ -318,14 +320,15 @@ def loop_static_mut_loop
   RustM Std.U32
   := do
   loop
-    (fun (back1, r1, i1) => loop_static_mut_loop.body n back1 r1 i1)
+    (fun ((back1, r1, i1) : ((Std.U32 → Std.U32) × Std.U32 × Std.U32)) =>
+      loop_static_mut_loop.body n back1 r1 i1)
     (back, r, i)
 
 /-- [static::loop_static_mut]:
     Source: 'tests/src/static.rs', lines 180:0-188:1 -/
 @[reducible]
 def loop_static_mut (x : Std.U32) (n : Std.U32) : RustM Std.U32 := do
-  loop_static_mut_loop (fun i => i) n x 0#u32
+  loop_static_mut_loop (fun (i : Std.U32) => i) n x 0#u32
 
 /-- [static::outlives]:
     Source: 'tests/src/static.rs', lines 191:0-193:1 -/
@@ -351,7 +354,7 @@ def call_outlives2 (x : Std.U32) : RustM (Std.U32 × Std.U32) := do
 /-- [static::outlives_mut]:
     Source: 'tests/src/static.rs', lines 208:0-210:1 -/
 def outlives_mut (x : Std.U32) : RustM (Std.U32 × (Std.U32 → Std.U32)) := do
-  ok (x, fun x1 => x1)
+  ok (x, fun (x1 : Std.U32) => x1)
 
 /-- [static::incr_outlives_mut]:
     Source: 'tests/src/static.rs', lines 212:0-214:1 -/
@@ -407,7 +410,7 @@ def incr_hidden_static_mut (s : StaticMut) : RustM StaticMut := do
     Source: 'tests/src/static.rs', lines 250:0-252:1 -/
 def get_hidden_static_mut
   (s : StaticMut) : RustM (Std.U32 × (Std.U32 → StaticMut)) := do
-  let back := fun i => ({ x := i } : StaticMut)
+  let back := fun (i : Std.U32) => ({ x := i } : StaticMut)
   ok (s.x, back)
 
 /-- [static::Mixed]
@@ -426,7 +429,7 @@ def use_mixed (m : Mixed) : RustM Mixed := do
     Source: 'tests/src/static.rs', lines 263:0-265:1 -/
 def get_mixed
   (m : Mixed) : RustM ((Std.U32 × Std.U32) × (Std.U32 → Mixed)) := do
-  let back := fun i => { m with x := i }
+  let back := fun (i : Std.U32) => { m with x := i }
   ok ((m.x, m.y), back)
 
 /-- [static::call_mixed]:
@@ -452,7 +455,7 @@ def call_get_hidden_static_mut (x : Std.U32) : RustM Std.U32 := do
     Source: 'tests/src/static.rs', lines 279:0-281:1 -/
 def id_hidden_static_mut
   (s : StaticMut) : RustM (StaticMut × (StaticMut → StaticMut)) := do
-  ok (s, fun sm => sm)
+  ok (s, fun (sm : StaticMut) => sm)
 
 /-- [static::loop_hidden_static_mut]: loop body 0:
     Source: 'tests/src/static.rs', lines 286:4-290:5 -/
@@ -466,8 +469,9 @@ def loop_hidden_static_mut_loop.body
     let (sm, id_hidden_static_mut_back) ← id_hidden_static_mut { x := i }
     let i2 ← sm.x + 1#u32
     let i3 ← i1 + 1#u32
-    ok (cont (fun i4 => back (id_hidden_static_mut_back { x := i4 }).x, i2,
-      i3))
+    ok (cont
+      (fun (i4 : Std.U32) => back (id_hidden_static_mut_back { x := i4 }).x,
+      i2, i3))
   else ok (done (back i))
 
 /-- [static::loop_hidden_static_mut]: loop 0:
@@ -478,14 +482,15 @@ def loop_hidden_static_mut_loop
   RustM Std.U32
   := do
   loop
-    (fun (back1, i2, i3) => loop_hidden_static_mut_loop.body n back1 i2 i3)
+    (fun ((back1, i2, i3) : ((Std.U32 → Std.U32) × Std.U32 × Std.U32)) =>
+      loop_hidden_static_mut_loop.body n back1 i2 i3)
     (back, i, i1)
 
 /-- [static::loop_hidden_static_mut]:
     Source: 'tests/src/static.rs', lines 283:0-291:1 -/
 def loop_hidden_static_mut
   (s : StaticMut) (n : Std.U32) : RustM StaticMut := do
-  let back ← loop_hidden_static_mut_loop (fun i => i) n s.x 0#u32
+  let back ← loop_hidden_static_mut_loop (fun (i : Std.U32) => i) n s.x 0#u32
   ok { x := back }
 
 /-- [static::loop_hidden_static_mut1]: loop body 0:
@@ -500,7 +505,8 @@ def loop_hidden_static_mut1_loop.body
     let (r1, get_hidden_static_mut_back) ← get_hidden_static_mut { x := r }
     let r2 ← r1 + 1#u32
     let i1 ← i + 1#u32
-    ok (cont (fun i2 => back (get_hidden_static_mut_back i2).x, r2, i1))
+    ok (cont (fun (i2 : Std.U32) => back (get_hidden_static_mut_back i2).x, r2,
+      i1))
   else ok (done (back r))
 
 /-- [static::loop_hidden_static_mut1]: loop 0:
@@ -511,14 +517,15 @@ def loop_hidden_static_mut1_loop
   RustM Std.U32
   := do
   loop
-    (fun (back1, r1, i1) => loop_hidden_static_mut1_loop.body n back1 r1 i1)
+    (fun ((back1, r1, i1) : ((Std.U32 → Std.U32) × Std.U32 × Std.U32)) =>
+      loop_hidden_static_mut1_loop.body n back1 r1 i1)
     (back, r, i)
 
 /-- [static::loop_hidden_static_mut1]:
     Source: 'tests/src/static.rs', lines 293:0-301:1 -/
 @[reducible]
 def loop_hidden_static_mut1 (x : Std.U32) (n : Std.U32) : RustM Std.U32 := do
-  loop_hidden_static_mut1_loop (fun i => i) n x 0#u32
+  loop_hidden_static_mut1_loop (fun (i : Std.U32) => i) n x 0#u32
 
 /-- [static::branch_hidden_static_mut]:
     Source: 'tests/src/static.rs', lines 303:0-306:1 -/
@@ -528,8 +535,9 @@ def branch_hidden_static_mut (s : StaticMut) (b : Bool) : RustM StaticMut := do
     then
       do
       let (s1, id_hidden_static_mut_back) ← id_hidden_static_mut s
-      ok (s1.x, fun i1 => (id_hidden_static_mut_back { x := i1 }).x)
-    else ok (s.x, fun i1 => i1)
+      ok (s1.x,
+        fun (i1 : Std.U32) => (id_hidden_static_mut_back { x := i1 }).x)
+    else ok (s.x, fun (i1 : Std.U32) => i1)
   let i1 ← i + 1#u32
   let i2 := back i1
   ok { x := i2 }
@@ -556,7 +564,8 @@ def loop_hidden_static_ref_loop
   RustM Std.U32
   := do
   loop
-    (fun (i2, i3, acc1) => loop_hidden_static_ref_loop.body n i2 i3 acc1)
+    (fun ((i2, i3, acc1) : (Std.U32 × Std.U32 × Std.U32)) =>
+      loop_hidden_static_ref_loop.body n i2 i3 acc1)
     (i, i1, acc)
 
 /-- [static::loop_hidden_static_ref]:
@@ -700,7 +709,8 @@ def loop_opt_static_loop
   RustM Std.U32
   := do
   loop
-    (fun (i1, acc1) => loop_opt_static_loop.body o n i1 acc1)
+    (fun ((i1, acc1) : (Std.U32 × Std.U32)) => loop_opt_static_loop.body o n
+      i1 acc1)
     (i, acc)
 
 /-- [static::loop_opt_static]:
@@ -788,7 +798,8 @@ def loop_copy_static_ref_loop
   RustM Std.U32
   := do
   loop
-    (fun (i2, acc1) => loop_copy_static_ref_loop.body i n i2 acc1)
+    (fun ((i2, acc1) : (Std.U32 × Std.U32)) => loop_copy_static_ref_loop.body
+      i n i2 acc1)
     (i1, acc)
 
 /-- [static::loop_copy_static_ref]:
@@ -834,8 +845,8 @@ def branch_opt_static_mut
   := do
   let (q, back) ←
     if b
-    then ok (o, fun o1 => (o1, p))
-    else ok (p, fun o1 => (o, o1))
+    then ok (o, fun (o1 : Option Std.U32) => (o1, p))
+    else ok (p, fun (o1 : Option Std.U32) => (o, o1))
   match q with
   | none => ok (back none)
   | some x => let x1 ← x + 1#u32
@@ -861,7 +872,8 @@ def copy_in_loop_static_loop
   RustM (Option Std.U32)
   := do
   loop
-    (fun (i1, r1) => copy_in_loop_static_loop.body o n i1 r1)
+    (fun ((i1, r1) : (Std.U32 × (Option Std.U32))) =>
+      copy_in_loop_static_loop.body o n i1 r1)
     (i, r)
 
 /-- [static::copy_in_loop_static]:
@@ -963,7 +975,7 @@ def static_error_with_mut_region
   RustM ((core.result.Result Std.U8 WithStaticRef) × (core.result.Result
     Std.U8 WithStaticRef → core.result.Result Std.U8 WithStaticRef))
   := do
-  ok (r, fun r1 => r1)
+  ok (r, fun (r1 : core.result.Result Std.U8 WithStaticRef) => r1)
 
 /-- [static::static_error_shared_ret]:
     Source: 'tests/src/static.rs', lines 574:0-580:1
@@ -1041,7 +1053,8 @@ def static_error_loop_question_mark_loop
   RustM (core.result.Result Std.U32 StaticError)
   := do
   loop
-    (fun (i1, s1) => static_error_loop_question_mark_loop.body v n i1 s1)
+    (fun ((i1, s1) : (Std.Usize × Std.U32)) =>
+      static_error_loop_question_mark_loop.body v n i1 s1)
     (i, s)
 
 /-- [static::static_error_loop_question_mark]:
@@ -1079,7 +1092,8 @@ def static_error_loop_call_loop
   RustM (core.result.Result Std.U8 WithStaticRef)
   := do
   loop
-    (fun (r1, i1) => static_error_loop_call_loop.body n r1 i1)
+    (fun ((r1, i1) : ((core.result.Result Std.U8 WithStaticRef) × Std.U32)) =>
+      static_error_loop_call_loop.body n r1 i1)
     (r, i)
 
 /-- [static::static_error_loop_call]:
@@ -1106,7 +1120,7 @@ def ctx_with_static_ref_get_v
   (c : CtxWithStaticRef) :
   RustM (Std.U32 × (Std.U32 → CtxWithStaticRef))
   := do
-  let back := fun i => { c with v := i }
+  let back := fun (i : Std.U32) => { c with v := i }
   ok (c.v, back)
 
 /-- [static::swap_with_static_ref]:
@@ -1141,7 +1155,7 @@ def mut_ref_wrapper_get_v
   (c : MutRefWrapper CtxWithStaticRef) :
   RustM (Std.U32 × (Std.U32 → MutRefWrapper CtxWithStaticRef))
   := do
-  let back := fun i => { c with v := i }
+  let back := fun (i : Std.U32) => { c with v := i }
   ok (c.v, back)
 
 /-- [static::shorten_static_str]:
@@ -1166,7 +1180,7 @@ def write_static_ref
   RustM (Std.U32 × (Std.U32 → (Str × Std.U32)))
   := do
   let (_, i) := x
-  let back := fun i1 => (s, i1)
+  let back := fun (i1 : Std.U32) => (s, i1)
   ok (i, back)
 
 end static

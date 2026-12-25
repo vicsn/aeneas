@@ -48,7 +48,8 @@ def fill_loop
   RustM (Slice T)
   := do
   loop
-    (fun (iter1, s1) => fill_loop.body corecloneCloneInst value iter1 s1)
+    (fun ((iter1, s1) : ((core.ops.range.Range Std.Usize) × (Slice T))) =>
+      fill_loop.body corecloneCloneInst value iter1 s1)
     (iter, s)
 
 /-- [drop::fill]:

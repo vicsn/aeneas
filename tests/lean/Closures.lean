@@ -27,6 +27,7 @@ def call_fn_no_state.closure := Unit
 
 /-- [closures::call_fn_no_state::{impl core::ops::function::Fn<(u32,), u32> for closures::call_fn_no_state::{closure}}::call]:
     Source: 'tests/src/closures.rs', lines 4:15-4:40 -/
+@[trait_default]
 def call_fn_no_state.closure.Insts.CoreOpsFunctionFnTupleU32U32.call
   (c : call_fn_no_state.closure) (tupled_args : Std.U32) : RustM Std.U32 := do
   tupled_args + 1#u32
@@ -43,6 +44,7 @@ def call_fn_shared.closure := Slice Std.U8
 
 /-- [closures::call_fn_shared::{impl core::ops::function::Fn<(usize,), u8> for closures::call_fn_shared::{closure}<'_0>}::call]:
     Source: 'tests/src/closures.rs', lines 9:15-9:40 -/
+@[trait_default]
 def call_fn_shared.closure.Insts.CoreOpsFunctionFnTupleUsizeU8.call
   (c : call_fn_shared.closure) (tupled_args : Std.Usize) : RustM Std.U8 := do
   Slice.index_usize c tupled_args
@@ -68,12 +70,14 @@ def call_closure1.closure := Unit
 
 /-- [closures::call_closure1::{impl core::ops::function::Fn<(), u32> for closures::call_closure1::{closure}}::call]:
     Source: 'tests/src/closures.rs', lines 35:17-35:21 -/
+@[trait_default]
 def call_closure1.closure.Insts.CoreOpsFunctionFnTupleU32.call
   (c : call_closure1.closure) (_ : Unit) : RustM Std.U32 := do
   ok 0#u32
 
 /-- [closures::call_closure1::{impl core::ops::function::FnMut<(), u32> for closures::call_closure1::{closure}}::call_mut]:
     Source: 'tests/src/closures.rs', lines 35:17-35:21 -/
+@[trait_default]
 def call_closure1.closure.Insts.CoreOpsFunctionFnMutTupleU32.call_mut
   (state : call_closure1.closure) (_ : Unit) :
   RustM (Std.U32 × call_closure1.closure)
@@ -83,6 +87,7 @@ def call_closure1.closure.Insts.CoreOpsFunctionFnMutTupleU32.call_mut
 
 /-- [closures::call_closure1::{impl core::ops::function::FnOnce<(), u32> for closures::call_closure1::{closure}}::call_once]:
     Source: 'tests/src/closures.rs', lines 35:17-35:21 -/
+@[trait_default]
 def call_closure1.closure.Insts.CoreOpsFunctionFnOnceTupleU32.call_once
   (c : call_closure1.closure) (_ : Unit) : RustM Std.U32 := do
   let (i, _) ←
@@ -91,7 +96,7 @@ def call_closure1.closure.Insts.CoreOpsFunctionFnOnceTupleU32.call_once
 
 /-- Trait implementation: [closures::call_closure1::{impl core::ops::function::FnOnce<(), u32> for closures::call_closure1::{closure}}]
     Source: 'tests/src/closures.rs', lines 35:17-35:21 -/
-@[reducible]
+@[reducible, trait_default]
 def call_closure1.closure.Insts.CoreOpsFunctionFnOnceTupleU32 :
   core.ops.function.FnOnce call_closure1.closure Unit Std.U32 := {
   call_once :=
@@ -100,7 +105,7 @@ def call_closure1.closure.Insts.CoreOpsFunctionFnOnceTupleU32 :
 
 /-- Trait implementation: [closures::call_closure1::{impl core::ops::function::FnMut<(), u32> for closures::call_closure1::{closure}}]
     Source: 'tests/src/closures.rs', lines 35:17-35:21 -/
-@[reducible]
+@[reducible, trait_default]
 def call_closure1.closure.Insts.CoreOpsFunctionFnMutTupleU32 :
   core.ops.function.FnMut call_closure1.closure Unit Std.U32 := {
   FnOnceInst := call_closure1.closure.Insts.CoreOpsFunctionFnOnceTupleU32
@@ -109,7 +114,7 @@ def call_closure1.closure.Insts.CoreOpsFunctionFnMutTupleU32 :
 
 /-- Trait implementation: [closures::call_closure1::{impl core::ops::function::Fn<(), u32> for closures::call_closure1::{closure}}]
     Source: 'tests/src/closures.rs', lines 35:17-35:21 -/
-@[reducible]
+@[reducible, trait_default]
 def call_closure1.closure.Insts.CoreOpsFunctionFnTupleU32 :
   core.ops.function.Fn call_closure1.closure Unit Std.U32 := {
   FnMutInst := call_closure1.closure.Insts.CoreOpsFunctionFnMutTupleU32
@@ -128,12 +133,14 @@ def call_closure2.closure_1 := Unit
 
 /-- [closures::call_closure2::{impl core::ops::function::Fn<(), u32> for closures::call_closure2::{closure#1}}::call]:
     Source: 'tests/src/closures.rs', lines 40:17-40:21 -/
+@[trait_default]
 def call_closure2.closure_1.Insts.CoreOpsFunctionFnTupleU32.call
   (c : call_closure2.closure_1) (_ : Unit) : RustM Std.U32 := do
   ok 0#u32
 
 /-- [closures::call_closure2::{impl core::ops::function::FnMut<(), u32> for closures::call_closure2::{closure#1}}::call_mut]:
     Source: 'tests/src/closures.rs', lines 40:17-40:21 -/
+@[trait_default]
 def call_closure2.closure_1.Insts.CoreOpsFunctionFnMutTupleU32.call_mut
   (state : call_closure2.closure_1) (_ : Unit) :
   RustM (Std.U32 × call_closure2.closure_1)
@@ -144,6 +151,7 @@ def call_closure2.closure_1.Insts.CoreOpsFunctionFnMutTupleU32.call_mut
 
 /-- [closures::call_closure2::{impl core::ops::function::FnOnce<(), u32> for closures::call_closure2::{closure#1}}::call_once]:
     Source: 'tests/src/closures.rs', lines 40:17-40:21 -/
+@[trait_default]
 def call_closure2.closure_1.Insts.CoreOpsFunctionFnOnceTupleU32.call_once
   (c : call_closure2.closure_1) (_ : Unit) : RustM Std.U32 := do
   let (i, _) ←
@@ -152,7 +160,7 @@ def call_closure2.closure_1.Insts.CoreOpsFunctionFnOnceTupleU32.call_once
 
 /-- Trait implementation: [closures::call_closure2::{impl core::ops::function::FnOnce<(), u32> for closures::call_closure2::{closure#1}}]
     Source: 'tests/src/closures.rs', lines 40:17-40:21 -/
-@[reducible]
+@[reducible, trait_default]
 def call_closure2.closure_1.Insts.CoreOpsFunctionFnOnceTupleU32 :
   core.ops.function.FnOnce call_closure2.closure_1 Unit Std.U32 := {
   call_once :=
@@ -161,7 +169,7 @@ def call_closure2.closure_1.Insts.CoreOpsFunctionFnOnceTupleU32 :
 
 /-- Trait implementation: [closures::call_closure2::{impl core::ops::function::FnMut<(), u32> for closures::call_closure2::{closure#1}}]
     Source: 'tests/src/closures.rs', lines 40:17-40:21 -/
-@[reducible]
+@[reducible, trait_default]
 def call_closure2.closure_1.Insts.CoreOpsFunctionFnMutTupleU32 :
   core.ops.function.FnMut call_closure2.closure_1 Unit Std.U32 := {
   FnOnceInst := call_closure2.closure_1.Insts.CoreOpsFunctionFnOnceTupleU32
@@ -171,7 +179,7 @@ def call_closure2.closure_1.Insts.CoreOpsFunctionFnMutTupleU32 :
 
 /-- Trait implementation: [closures::call_closure2::{impl core::ops::function::Fn<(), u32> for closures::call_closure2::{closure#1}}]
     Source: 'tests/src/closures.rs', lines 40:17-40:21 -/
-@[reducible]
+@[reducible, trait_default]
 def call_closure2.closure_1.Insts.CoreOpsFunctionFnTupleU32 :
   core.ops.function.Fn call_closure2.closure_1 Unit Std.U32 := {
   FnMutInst := call_closure2.closure_1.Insts.CoreOpsFunctionFnMutTupleU32
@@ -185,12 +193,14 @@ def call_closure2.closure := Unit
 
 /-- [closures::call_closure2::{impl core::ops::function::Fn<(), u32> for closures::call_closure2::{closure}}::call]:
     Source: 'tests/src/closures.rs', lines 39:17-39:21 -/
+@[trait_default]
 def call_closure2.closure.Insts.CoreOpsFunctionFnTupleU32.call
   (c : call_closure2.closure) (_ : Unit) : RustM Std.U32 := do
   ok 0#u32
 
 /-- [closures::call_closure2::{impl core::ops::function::FnMut<(), u32> for closures::call_closure2::{closure}}::call_mut]:
     Source: 'tests/src/closures.rs', lines 39:17-39:21 -/
+@[trait_default]
 def call_closure2.closure.Insts.CoreOpsFunctionFnMutTupleU32.call_mut
   (state : call_closure2.closure) (_ : Unit) :
   RustM (Std.U32 × call_closure2.closure)
@@ -200,6 +210,7 @@ def call_closure2.closure.Insts.CoreOpsFunctionFnMutTupleU32.call_mut
 
 /-- [closures::call_closure2::{impl core::ops::function::FnOnce<(), u32> for closures::call_closure2::{closure}}::call_once]:
     Source: 'tests/src/closures.rs', lines 39:17-39:21 -/
+@[trait_default]
 def call_closure2.closure.Insts.CoreOpsFunctionFnOnceTupleU32.call_once
   (c : call_closure2.closure) (_ : Unit) : RustM Std.U32 := do
   let (i, _) ←
@@ -208,7 +219,7 @@ def call_closure2.closure.Insts.CoreOpsFunctionFnOnceTupleU32.call_once
 
 /-- Trait implementation: [closures::call_closure2::{impl core::ops::function::FnOnce<(), u32> for closures::call_closure2::{closure}}]
     Source: 'tests/src/closures.rs', lines 39:17-39:21 -/
-@[reducible]
+@[reducible, trait_default]
 def call_closure2.closure.Insts.CoreOpsFunctionFnOnceTupleU32 :
   core.ops.function.FnOnce call_closure2.closure Unit Std.U32 := {
   call_once :=
@@ -217,7 +228,7 @@ def call_closure2.closure.Insts.CoreOpsFunctionFnOnceTupleU32 :
 
 /-- Trait implementation: [closures::call_closure2::{impl core::ops::function::FnMut<(), u32> for closures::call_closure2::{closure}}]
     Source: 'tests/src/closures.rs', lines 39:17-39:21 -/
-@[reducible]
+@[reducible, trait_default]
 def call_closure2.closure.Insts.CoreOpsFunctionFnMutTupleU32 :
   core.ops.function.FnMut call_closure2.closure Unit Std.U32 := {
   FnOnceInst := call_closure2.closure.Insts.CoreOpsFunctionFnOnceTupleU32
@@ -226,7 +237,7 @@ def call_closure2.closure.Insts.CoreOpsFunctionFnMutTupleU32 :
 
 /-- Trait implementation: [closures::call_closure2::{impl core::ops::function::Fn<(), u32> for closures::call_closure2::{closure}}]
     Source: 'tests/src/closures.rs', lines 39:17-39:21 -/
-@[reducible]
+@[reducible, trait_default]
 def call_closure2.closure.Insts.CoreOpsFunctionFnTupleU32 :
   core.ops.function.Fn call_closure2.closure Unit Std.U32 := {
   FnMutInst := call_closure2.closure.Insts.CoreOpsFunctionFnMutTupleU32
@@ -247,12 +258,14 @@ def call_closure_read_mut.closure := Std.U32
 
 /-- [closures::call_closure_read_mut::{impl core::ops::function::Fn<(), u32> for closures::call_closure_read_mut::{closure}<'_0>}::call]:
     Source: 'tests/src/closures.rs', lines 47:17-47:22 -/
+@[trait_default]
 def call_closure_read_mut.closure.Insts.CoreOpsFunctionFnTupleU32.call
   (c : call_closure_read_mut.closure) (_ : Unit) : RustM Std.U32 := do
   ok c
 
 /-- [closures::call_closure_read_mut::{impl core::ops::function::FnMut<(), u32> for closures::call_closure_read_mut::{closure}<'_0>}::call_mut]:
     Source: 'tests/src/closures.rs', lines 47:17-47:22 -/
+@[trait_default]
 def call_closure_read_mut.closure.Insts.CoreOpsFunctionFnMutTupleU32.call_mut
   (state : call_closure_read_mut.closure) (_ : Unit) :
   RustM (Std.U32 × call_closure_read_mut.closure)
@@ -263,6 +276,7 @@ def call_closure_read_mut.closure.Insts.CoreOpsFunctionFnMutTupleU32.call_mut
 
 /-- [closures::call_closure_read_mut::{impl core::ops::function::FnOnce<(), u32> for closures::call_closure_read_mut::{closure}<'_0>}::call_once]:
     Source: 'tests/src/closures.rs', lines 47:17-47:22 -/
+@[trait_default]
 def call_closure_read_mut.closure.Insts.CoreOpsFunctionFnOnceTupleU32.call_once
   (c : call_closure_read_mut.closure) (_ : Unit) : RustM Std.U32 := do
   let (i, _) ←
@@ -272,7 +286,7 @@ def call_closure_read_mut.closure.Insts.CoreOpsFunctionFnOnceTupleU32.call_once
 
 /-- Trait implementation: [closures::call_closure_read_mut::{impl core::ops::function::FnOnce<(), u32> for closures::call_closure_read_mut::{closure}<'_0>}]
     Source: 'tests/src/closures.rs', lines 47:17-47:22 -/
-@[reducible]
+@[reducible, trait_default]
 def call_closure_read_mut.closure.Insts.CoreOpsFunctionFnOnceTupleU32 :
   core.ops.function.FnOnce call_closure_read_mut.closure Unit Std.U32 := {
   call_once :=
@@ -281,7 +295,7 @@ def call_closure_read_mut.closure.Insts.CoreOpsFunctionFnOnceTupleU32 :
 
 /-- Trait implementation: [closures::call_closure_read_mut::{impl core::ops::function::FnMut<(), u32> for closures::call_closure_read_mut::{closure}<'_0>}]
     Source: 'tests/src/closures.rs', lines 47:17-47:22 -/
-@[reducible]
+@[reducible, trait_default]
 def call_closure_read_mut.closure.Insts.CoreOpsFunctionFnMutTupleU32 :
   core.ops.function.FnMut call_closure_read_mut.closure Unit Std.U32 := {
   FnOnceInst :=
@@ -292,7 +306,7 @@ def call_closure_read_mut.closure.Insts.CoreOpsFunctionFnMutTupleU32 :
 
 /-- Trait implementation: [closures::call_closure_read_mut::{impl core::ops::function::Fn<(), u32> for closures::call_closure_read_mut::{closure}<'_0>}]
     Source: 'tests/src/closures.rs', lines 47:17-47:22 -/
-@[reducible]
+@[reducible, trait_default]
 def call_closure_read_mut.closure.Insts.CoreOpsFunctionFnTupleU32 :
   core.ops.function.Fn call_closure_read_mut.closure Unit Std.U32 := {
   FnMutInst := call_closure_read_mut.closure.Insts.CoreOpsFunctionFnMutTupleU32

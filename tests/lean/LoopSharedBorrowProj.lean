@@ -23,16 +23,6 @@ noncomputable section
 
 namespace loop_shared_borrow_proj
 
-/-- [alloc::vec::{impl core::iter::traits::collect::IntoIterator<&'a T, core::slice::iter::Iter<'a, T>> for &'a alloc::vec::Vec<T>}::into_iter]:
-    Source: '/rustc/library/alloc/src/vec/mod.rs', lines 4088:4-4088:40
-    Name pattern: [alloc::vec::{core::iter::traits::collect::IntoIterator<&'a alloc::vec::Vec<@T>, &'a @T, core::slice::iter::Iter<'a, @T>>}::into_iter]
-    Visibility: public -/
-@[rust_fun
-  "alloc::vec::{core::iter::traits::collect::IntoIterator<&'a alloc::vec::Vec<@T>, &'a @T, core::slice::iter::Iter<'a, @T>>}::into_iter"]
-axiom SharedAVec.Insts.CoreIterTraitsCollectIntoIteratorSharedATIter.into_iter
-  {T : Type _} (A : Type _) :
-  alloc.vec.Vec T → RustM (core.slice.iter.Iter T)
-
 /-- [loop_shared_borrow_proj::Cap]
     Source: 'tests/src/loop-shared-borrow-proj.rs', lines 7:0-9:1
     Visibility: public -/
@@ -76,7 +66,7 @@ def carve_loop.body
 def carve_loop
   (iter : core.slice.iter.Iter Std.U32) (x : Std.U32) : RustM Bool := do
   loop
-    (fun iter1 => carve_loop.body x iter1)
+    (fun (iter1 : core.slice.iter.Iter Std.U32) => carve_loop.body x iter1)
     iter
 
 /-- [loop_shared_borrow_proj::carve]:
@@ -87,7 +77,7 @@ def carve (cap_ref : Cap) (x : Std.U32) : RustM Bool := do
   let c ← Guard.get parent
   let iter ←
     SharedAVec.Insts.CoreIterTraitsCollectIntoIteratorSharedATIter.into_iter
-      alloc.alloc.Global c.children
+      c.children
   carve_loop iter x
 
 end loop_shared_borrow_proj

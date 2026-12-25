@@ -52,7 +52,8 @@ def Table.sum_loop
   RustM Std.U32
   := do
   loop
-    (fun (sum1, i1) => Table.sum_loop.body self len sum1 i1)
+    (fun ((sum1, i1) : (Std.U32 × Std.Usize)) => Table.sum_loop.body self len
+      sum1 i1)
     (sum, i)
 
 /-- [loop_nested_shared_borrows::{loop_nested_shared_borrows::Table<'_0>}::sum]:
@@ -117,7 +118,8 @@ def StaticTable.sum_copy_loop
   RustM Std.U32
   := do
   loop
-    (fun (sum1, i1) => StaticTable.sum_copy_loop.body len a sum1 i1)
+    (fun ((sum1, i1) : (Std.U32 × Std.Usize)) =>
+      StaticTable.sum_copy_loop.body len a sum1 i1)
     (sum, i)
 
 /-- [loop_nested_shared_borrows::{loop_nested_shared_borrows::StaticTable}::sum_copy]:

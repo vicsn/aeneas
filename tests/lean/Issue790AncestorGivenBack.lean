@@ -39,14 +39,15 @@ def pick_opt
   let (o, get_mut_back) ←
     core.slice.Slice.get_mut (core.slice.index.SliceIndexUsizeSlice Std.U32) s
       0#usize
-  let back := fun o1 => let s1 := get_mut_back o1
-                        deref_mut_back s1
+  let back :=
+    fun (o1 : Option Std.U32) => let s1 := get_mut_back o1
+                                 deref_mut_back s1
   ok (o, back)
 
 /-- [issue_790_ancestor_given_back::id]:
     Source: 'tests/src/issue-790-ancestor-given-back.rs', lines 19:0-21:1 -/
 def id (x : Std.U32) : RustM (Std.U32 × (Std.U32 → Std.U32)) := do
-  ok (x, fun x1 => x1)
+  ok (x, fun (x1 : Std.U32) => x1)
 
 /-- [issue_790_ancestor_given_back::C]
     Source: 'tests/src/issue-790-ancestor-given-back.rs', lines 23:0-27:1
@@ -62,9 +63,9 @@ structure C where
 def C.head_mut
   (self : C) : RustM (Std.U32 × (Std.U32 → C) × (C → C)) := do
   let (i, pick_back) ← pick self.e
-  let back := fun i1 => let v := pick_back i1
-                        { self with e := v }
-  let back'a := fun self1 => { self with o := self1.o }
+  let back := fun (i1 : Std.U32) => let v := pick_back i1
+                                    { self with e := v }
+  let back'a := fun (self1 : C) => { self with o := self1.o }
   ok (i, back, back'a)
 
 /-- [issue_790_ancestor_given_back::{issue_790_ancestor_given_back::C<'a>}::o_mut]:
@@ -72,9 +73,9 @@ def C.head_mut
     Visibility: public -/
 def C.o_mut (self : C) : RustM (Std.U32 × (Std.U32 → C) × (C → C)) := do
   let (i, id_back) ← id self.o
-  let back := fun i1 => let i2 := id_back i1
-                        { self with o := i2 }
-  let back'a := fun self1 => { self with o := self1.o }
+  let back := fun (i1 : Std.U32) => let i2 := id_back i1
+                                    { self with o := i2 }
+  let back'a := fun (self1 : C) => { self with o := self1.o }
   ok (i, back, back'a)
 
 /-- [issue_790_ancestor_given_back::{issue_790_ancestor_given_back::C<'a>}::f_mut]:
@@ -84,9 +85,10 @@ def C.f_mut (self : C) : RustM (Std.U32 × (Std.U32 → C) × (C → C)) := do
   let i ← self.o + 1#u32
   let (r, id_back) ← id self.f
   let i1 ← i + 2#u32
-  let back := fun i2 => let i3 := id_back i2
-                        { self with f := i3, o := i1 }
-  let back'a := fun self1 => { self with o := self1.o }
+  let back :=
+    fun (i2 : Std.U32) => let i3 := id_back i2
+                          { self with f := i3, o := i1 }
+  let back'a := fun (self1 : C) => { self with o := self1.o }
   ok (r, back, back'a)
 
 /-- [issue_790_ancestor_given_back::{issue_790_ancestor_given_back::C<'a>}::select_mut]:
@@ -99,17 +101,18 @@ def C.select_mut
     then
       do
       let (r1, id_back) ← id self.f
-      ok (r1, fun i => let i1 := id_back i
-                       (i1, self.o))
+      ok (r1, fun (i : Std.U32) => let i1 := id_back i
+                                   (i1, self.o))
     else
       do
       let (r1, id_back) ← id self.o
-      ok (r1, fun i => let i1 := id_back i
-                       (self.f, i1))
+      ok (r1, fun (i : Std.U32) => let i1 := id_back i
+                                   (self.f, i1))
   let r1 ← r + 1#u32
-  let back1 := fun i => let (i1, i2) := back i
-                        { self with f := i1, o := i2 }
-  let back'a := fun self1 => { self with o := self1.o }
+  let back1 :=
+    fun (i : Std.U32) => let (i1, i2) := back i
+                         { self with f := i1, o := i2 }
+  let back'a := fun (self1 : C) => { self with o := self1.o }
   ok (r1, back1, back'a)
 
 /-- [issue_790_ancestor_given_back::{issue_790_ancestor_given_back::C<'a>}::head_opt_mut]:
@@ -122,20 +125,22 @@ def C.head_opt_mut
   let (o, pick_opt_back) ← pick_opt self.e
   match o with
   | none =>
-    let back := fun o1 => let v := pick_opt_back none
-                          { self with e := v }
-    let back'a := fun self1 => { self with o := self1.o }
+    let back :=
+      fun (o1 : Option Std.U32) =>
+        let v := pick_opt_back none
+        { self with e := v }
+    let back'a := fun (self1 : C) => { self with o := self1.o }
     ok (none, back, back'a)
   | some r =>
     let r1 ← r + 1#u32
     let back :=
-      fun o1 =>
+      fun (o1 : Option Std.U32) =>
         let i := match o1 with
                  | some i1 => i1
                  | _ => r1
         let v := pick_opt_back (some i)
         { self with e := v }
-    let back'a := fun self1 => { self with o := self1.o }
+    let back'a := fun (self1 : C) => { self with o := self1.o }
     ok (some r1, back, back'a)
 
 /-- [issue_790_ancestor_given_back::S]
@@ -154,9 +159,11 @@ def S.split_mut
   := do
   let ((s, s1), split_at_mut_back) ←
     core.slice.Slice.split_at_mut self.o 1#usize
-  let back := fun p => let s2 := split_at_mut_back p
-                       ({ o := s2 } : S)
-  ok ((s, s1), back, fun self1 => self1)
+  let back :=
+    fun (p : ((Slice Std.U32) × (Slice Std.U32))) =>
+      let s2 := split_at_mut_back p
+      ({ o := s2 } : S)
+  ok ((s, s1), back, fun (self1 : S) => self1)
 
 /-- [issue_790_ancestor_given_back::deref_mut]:
     Source: 'tests/src/issue-790-ancestor-given-back.rs', lines 78:0-80:1
@@ -166,6 +173,6 @@ def deref_mut
   RustM (Std.U32 × (Std.U32 → Std.U32) × (Std.U32 → Std.U32))
   := do
   let (i, id_back) ← id x
-  ok (i, id_back, fun x1 => x1)
+  ok (i, id_back, fun (x1 : Std.U32) => x1)
 
 end issue_790_ancestor_given_back

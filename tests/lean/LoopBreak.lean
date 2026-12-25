@@ -41,10 +41,10 @@ def Cursor.next
     let i2 ←
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
         self.values self.pos
-    let back'a := fun self1 => { self with values := self1.values }
+    let back'a := fun (self1 : Cursor) => { self with values := self1.values }
     ok (some i2, { self with pos := i1 }, back'a)
   else
-    let back'a := fun self1 => { self with values := self1.values }
+    let back'a := fun (self1 : Cursor) => { self with values := self1.values }
     ok (none, self, back'a)
 
 /-- [loop_break::{loop_break::Cursor<'a>}::finish]:
@@ -52,7 +52,7 @@ def Cursor.next
     Visibility: public -/
 def Cursor.finish (self : Cursor) : RustM (Cursor × (Cursor → Cursor)) := do
   let v ← alloc.vec.Vec.push self.values 0#u32
-  let back'a := fun self1 => { self with values := self1.values }
+  let back'a := fun (self1 : Cursor) => { self with values := self1.values }
   ok ({ self with values := v }, back'a)
 
 /-- [loop_break::loop_match_break]: loop body 0:
@@ -77,7 +77,8 @@ def loop_match_break_loop.body
 def loop_match_break_loop
   (it : core.slice.iter.Iter Std.U32) (sum : Std.U32) : RustM Std.U32 := do
   loop
-    (fun (it1, sum1) => loop_match_break_loop.body it1 sum1)
+    (fun ((it1, sum1) : ((core.slice.iter.Iter Std.U32) × Std.U32)) =>
+      loop_match_break_loop.body it1 sum1)
     (it, sum)
 
 /-- [loop_break::loop_match_break]:
@@ -100,10 +101,11 @@ def loop_match_break_cursor_loop.body
   match o with
   | none =>
     ok (done (cursor1, sum,
-      fun c => back { cursor with values := (next_back c).values }))
+      fun (c : Cursor) => back { cursor with values := (next_back c).values }))
   | some v =>
     let sum1 ← lift (core.num.U32.wrapping_add sum v)
-    ok (cont (fun c => back { cursor with values := (next_back c).values },
+    ok (cont
+      (fun (c : Cursor) => back { cursor with values := (next_back c).values },
       cursor1, sum1))
 
 /-- [loop_break::loop_match_break_cursor]: loop 0:
@@ -115,8 +117,9 @@ def loop_match_break_cursor_loop
   RustM (Cursor × Std.U32 × (Cursor → alloc.vec.Vec Std.U32))
   := do
   loop
-    (fun (back1, cursor1, sum1) => loop_match_break_cursor_loop.body back1
-      cursor1 sum1)
+    (fun ((back1, cursor1, sum1) : ((Cursor → alloc.vec.Vec Std.U32) ×
+      Cursor × Std.U32)) => loop_match_break_cursor_loop.body back1 cursor1
+      sum1)
     (back, cursor, sum)
 
 /-- [loop_break::loop_match_break_cursor]:
@@ -127,8 +130,9 @@ def loop_match_break_cursor
   RustM (Std.U32 × (alloc.vec.Vec Std.U32))
   := do
   let (cursor, sum, back) ←
-    loop_match_break_cursor_loop (fun c => let ⟨ v, _ ⟩ := c
-                                           v) { values, pos := 0#usize } 0#u32
+    loop_match_break_cursor_loop (fun (c : Cursor) => let ⟨ v, _ ⟩ := c
+                                                      v)
+      { values, pos := 0#usize } 0#u32
   let (cursor1, finish_back) ← Cursor.finish cursor
   let values1 := back { cursor with values := (finish_back cursor1).values }
   ok (sum, values1)
@@ -158,7 +162,7 @@ def while_break_loop.body
 def while_break_loop
   (s : Slice Std.U32) (max : Std.U32) (i : Std.Usize) : RustM Std.Usize := do
   loop
-    (fun i1 => while_break_loop.body s max i1)
+    (fun (i1 : Std.Usize) => while_break_loop.body s max i1)
     i
 
 /-- [loop_break::while_break]:
@@ -197,7 +201,8 @@ def while_break_continuation_loop
   RustM Std.U32
   := do
   loop
-    (fun (i1, sum1) => while_break_continuation_loop.body s max i1 sum1)
+    (fun ((i1, sum1) : (Std.Usize × Std.U32)) =>
+      while_break_continuation_loop.body s max i1 sum1)
     (i, sum)
 
 /-- [loop_break::while_break_continuation]:
@@ -233,7 +238,7 @@ def loop_break_value_loop.body
 def loop_break_value_loop
   (s : Slice Std.U32) (i : Std.Usize) : RustM (Option Std.Usize) := do
   loop
-    (fun i1 => loop_break_value_loop.body s i1)
+    (fun (i1 : Std.Usize) => loop_break_value_loop.body s i1)
     i
 
 /-- [loop_break::loop_break_value]:
@@ -258,11 +263,12 @@ def while_is_some_loop.body
   let b := core.option.Option.is_some o
   if b
   then
-    ok (cont (fun c => back { cursor with values := (next_back c).values },
+    ok (cont
+      (fun (c : Cursor) => back { cursor with values := (next_back c).values },
       cursor1))
   else
     ok (done (cursor1,
-      fun c => back { cursor with values := (next_back c).values }))
+      fun (c : Cursor) => back { cursor with values := (next_back c).values }))
 
 /-- [loop_break::while_is_some]: loop 0:
     Source: 'tests/src/loop-break.rs', lines 99:4-99:36
@@ -273,7 +279,8 @@ def while_is_some_loop
   RustM (Cursor × (Cursor → alloc.vec.Vec Std.U32))
   := do
   loop
-    (fun (back1, cursor1) => while_is_some_loop.body back1 cursor1)
+    (fun ((back1, cursor1) : ((Cursor → alloc.vec.Vec Std.U32) × Cursor)) =>
+      while_is_some_loop.body back1 cursor1)
     (back, cursor)
 
 /-- [loop_break::while_is_some]:
@@ -282,8 +289,8 @@ def while_is_some_loop
 def while_is_some
   (values : alloc.vec.Vec Std.U32) : RustM (alloc.vec.Vec Std.U32) := do
   let (cursor, back) ←
-    while_is_some_loop (fun c => let ⟨ v, _ ⟩ := c
-                                 v) { values, pos := 0#usize }
+    while_is_some_loop (fun (c : Cursor) => let ⟨ v, _ ⟩ := c
+                                            v) { values, pos := 0#usize }
   let (cursor1, finish_back) ← Cursor.finish cursor
   ok (back { cursor with values := (finish_back cursor1).values })
 
@@ -300,10 +307,11 @@ def while_let_some_loop.body
   match o with
   | none =>
     ok (done (cursor1, sum,
-      fun c => back { cursor with values := (next_back c).values }))
+      fun (c : Cursor) => back { cursor with values := (next_back c).values }))
   | some v =>
     let sum1 ← lift (core.num.U32.wrapping_add sum v)
-    ok (cont (fun c => back { cursor with values := (next_back c).values },
+    ok (cont
+      (fun (c : Cursor) => back { cursor with values := (next_back c).values },
       cursor1, sum1))
 
 /-- [loop_break::while_let_some]: loop 0:
@@ -315,7 +323,8 @@ def while_let_some_loop
   RustM (Cursor × Std.U32 × (Cursor → alloc.vec.Vec Std.U32))
   := do
   loop
-    (fun (back1, cursor1, sum1) => while_let_some_loop.body back1 cursor1 sum1)
+    (fun ((back1, cursor1, sum1) : ((Cursor → alloc.vec.Vec Std.U32) ×
+      Cursor × Std.U32)) => while_let_some_loop.body back1 cursor1 sum1)
     (back, cursor, sum)
 
 /-- [loop_break::while_let_some]:
@@ -326,8 +335,9 @@ def while_let_some
   RustM (Std.U32 × (alloc.vec.Vec Std.U32))
   := do
   let (cursor, sum, back) ←
-    while_let_some_loop (fun c => let ⟨ v, _ ⟩ := c
-                                  v) { values, pos := 0#usize } 0#u32
+    while_let_some_loop (fun (c : Cursor) => let ⟨ v, _ ⟩ := c
+                                             v) { values, pos := 0#usize }
+      0#u32
   let (cursor1, finish_back) ← Cursor.finish cursor
   let values1 := back { cursor with values := (finish_back cursor1).values }
   ok (sum, values1)

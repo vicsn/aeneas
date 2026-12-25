@@ -71,7 +71,8 @@ def sum_hashes_loop
   RustM Std.U32
   := do
   loop
-    (fun (acc1, i1) => sum_hashes_loop.body ext v acc1 i1)
+    (fun ((acc1, i1) : (Std.U32 × Std.Usize)) => sum_hashes_loop.body ext v
+      acc1 i1)
     (acc, i)
 
 /-- [abstract_externals::sum_hashes]:
@@ -112,7 +113,8 @@ def absorb_all_loop
   RustM Std.U32
   := do
   loop
-    (fun (state1, i1) => absorb_all_loop.body ext v state1 i1)
+    (fun ((state1, i1) : (Std.U32 × Std.Usize)) => absorb_all_loop.body ext v
+      state1 i1)
     (state, i)
 
 /-- [abstract_externals::absorb_all]:
@@ -292,7 +294,7 @@ def hash_all_loop
   RustM Hasher
   := do
   loop
-    (fun (h1, i1) => hash_all_loop.body ext v h1 i1)
+    (fun ((h1, i1) : (Hasher × Std.Usize)) => hash_all_loop.body ext v h1 i1)
     (h, i)
 
 /-- [abstract_externals::hash_all]:

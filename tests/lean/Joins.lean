@@ -84,8 +84,8 @@ def call_choose
   (b : Bool) (x : Std.U32) (y : Std.U32) : RustM (Std.U32 × Std.U32) := do
   let (z, back) ←
     if b
-    then ok (x, fun i => (i, y))
-    else ok (y, fun i => (x, i))
+    then ok (x, fun (i : Std.U32) => (i, y))
+    else ok (y, fun (i : Std.U32) => (x, i))
   let z1 ← z + 1#u32
   ok (back z1)
 

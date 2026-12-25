@@ -36,7 +36,7 @@ def S_loop.body (i : Std.U32) : RustM (ControlFlow Std.U32 Std.U32) := do
 @[rust_loop]
 def S_loop (i : Std.U32) : RustM Std.U32 := do
   loop
-    (fun i1 => S_loop.body i1)
+    (fun (i1 : Std.U32) => S_loop.body i1)
     i
 
 /-- [issue_1140_global_loop::S]
@@ -64,7 +64,7 @@ def C_loop.body
 @[rust_loop]
 def C_loop (sum : Std.U32) (i : Std.U32) : RustM Std.U32 := do
   loop
-    (fun (sum1, i1) => C_loop.body sum1 i1)
+    (fun ((sum1, i1) : (Std.U32 × Std.U32)) => C_loop.body sum1 i1)
     (sum, i)
 
 /-- [issue_1140_global_loop::C]

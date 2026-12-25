@@ -18,20 +18,7 @@ set_option maxHeartbeats 1000000
 /- You can set the `maxRecDepth` value with the `-max-recdepth` CLI option -/
 set_option maxRecDepth 2048
 
-/- You can remove the following line by using the CLI option `-all-computable`: -/
-noncomputable section
-
 namespace vec_iter
-
-/-- [alloc::vec::{impl core::iter::traits::collect::IntoIterator<&'a T, core::slice::iter::Iter<'a, T>> for &'a alloc::vec::Vec<T>}::into_iter]:
-    Source: '/rustc/library/alloc/src/vec/mod.rs', lines 4088:4-4088:40
-    Name pattern: [alloc::vec::{core::iter::traits::collect::IntoIterator<&'a alloc::vec::Vec<@T>, &'a @T, core::slice::iter::Iter<'a, @T>>}::into_iter]
-    Visibility: public -/
-@[rust_fun
-  "alloc::vec::{core::iter::traits::collect::IntoIterator<&'a alloc::vec::Vec<@T>, &'a @T, core::slice::iter::Iter<'a, @T>>}::into_iter"]
-axiom SharedAVec.Insts.CoreIterTraitsCollectIntoIteratorSharedATIter.into_iter
-  {T : Type _} (A : Type _) :
-  alloc.vec.Vec T → RustM (core.slice.iter.Iter T)
 
 /-- [vec_iter::sum_by_value]: loop body 0:
     Source: 'tests/src/vec-iter.rs', lines 6:4-8:5
@@ -58,7 +45,8 @@ def sum_by_value_loop
   RustM Std.U32
   := do
   loop
-    (fun (iter1, acc1) => sum_by_value_loop.body iter1 acc1)
+    (fun ((iter1, acc1) : ((alloc.vec.into_iter.IntoIter Std.U32) × Std.U32))
+      => sum_by_value_loop.body iter1 acc1)
     (iter, acc)
 
 /-- [vec_iter::sum_by_value]:
@@ -90,7 +78,8 @@ def sum_by_ref_loop.body
 def sum_by_ref_loop
   (iter : core.slice.iter.Iter Std.U32) (acc : Std.U32) : RustM Std.U32 := do
   loop
-    (fun (iter1, acc1) => sum_by_ref_loop.body iter1 acc1)
+    (fun ((iter1, acc1) : ((core.slice.iter.Iter Std.U32) × Std.U32)) =>
+      sum_by_ref_loop.body iter1 acc1)
     (iter, acc)
 
 /-- [vec_iter::sum_by_ref]:
@@ -98,8 +87,7 @@ def sum_by_ref_loop
     Visibility: public -/
 def sum_by_ref (v : alloc.vec.Vec Std.U32) : RustM Std.U32 := do
   let iter ←
-    SharedAVec.Insts.CoreIterTraitsCollectIntoIteratorSharedATIter.into_iter
-      alloc.alloc.Global v
+    SharedAVec.Insts.CoreIterTraitsCollectIntoIteratorSharedATIter.into_iter v
   sum_by_ref_loop iter 0#u32
 
 /-- [vec_iter::sum_step_by]: loop body 0:
@@ -131,7 +119,9 @@ def sum_step_by_loop
   RustM Std.U32
   := do
   loop
-    (fun (iter1, acc1) => sum_step_by_loop.body iter1 acc1)
+    (fun ((iter1, acc1) : ((core.iter.adapters.step_by.StepBy
+      (core.slice.iter.Iter Std.U32)) × Std.U32)) => sum_step_by_loop.body
+      iter1 acc1)
     (iter, acc)
 
 /-- [vec_iter::sum_step_by]:
@@ -177,7 +167,9 @@ def sum_enumerate_loop
   RustM Std.U32
   := do
   loop
-    (fun (iter1, acc1) => sum_enumerate_loop.body iter1 acc1)
+    (fun ((iter1, acc1) : ((core.iter.adapters.enumerate.Enumerate
+      (core.slice.iter.Iter Std.U32)) × Std.U32)) => sum_enumerate_loop.body
+      iter1 acc1)
     (iter, acc)
 
 /-- [vec_iter::sum_enumerate]:
@@ -220,7 +212,8 @@ def sum_take_loop
   RustM Std.U32
   := do
   loop
-    (fun (iter1, acc1) => sum_take_loop.body iter1 acc1)
+    (fun ((iter1, acc1) : ((core.iter.adapters.take.Take (core.slice.iter.Iter
+      Std.U32)) × Std.U32)) => sum_take_loop.body iter1 acc1)
     (iter, acc)
 
 /-- [vec_iter::sum_take]:
@@ -263,7 +256,9 @@ def sum_into_step_by_loop
   RustM Std.U32
   := do
   loop
-    (fun (iter1, acc1) => sum_into_step_by_loop.body iter1 acc1)
+    (fun ((iter1, acc1) : ((core.iter.adapters.step_by.StepBy
+      (alloc.vec.into_iter.IntoIter Std.U32)) × Std.U32)) =>
+      sum_into_step_by_loop.body iter1 acc1)
     (iter, acc)
 
 /-- [vec_iter::sum_into_step_by]:
@@ -308,7 +303,9 @@ def sum_into_enumerate_loop
   RustM Std.U32
   := do
   loop
-    (fun (iter1, acc1) => sum_into_enumerate_loop.body iter1 acc1)
+    (fun ((iter1, acc1) : ((core.iter.adapters.enumerate.Enumerate
+      (alloc.vec.into_iter.IntoIter Std.U32)) × Std.U32)) =>
+      sum_into_enumerate_loop.body iter1 acc1)
     (iter, acc)
 
 /-- [vec_iter::sum_into_enumerate]:
@@ -350,7 +347,9 @@ def sum_into_take_loop
   RustM Std.U32
   := do
   loop
-    (fun (iter1, acc1) => sum_into_take_loop.body iter1 acc1)
+    (fun ((iter1, acc1) : ((core.iter.adapters.take.Take
+      (alloc.vec.into_iter.IntoIter Std.U32)) × Std.U32)) =>
+      sum_into_take_loop.body iter1 acc1)
     (iter, acc)
 
 /-- [vec_iter::sum_into_take]:
@@ -383,7 +382,8 @@ def for_over_vec_of_slices_loop.body
 def for_over_vec_of_slices_loop
   (iter : alloc.vec.into_iter.IntoIter (Slice Bool)) : RustM Unit := do
   loop
-    (fun iter1 => for_over_vec_of_slices_loop.body iter1)
+    (fun (iter1 : alloc.vec.into_iter.IntoIter (Slice Bool)) =>
+      for_over_vec_of_slices_loop.body iter1)
     iter
 
 /-- [vec_iter::for_over_vec_of_slices]:

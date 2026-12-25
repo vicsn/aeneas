@@ -23,10 +23,9 @@ namespace join_duplicate
 /-- [join_duplicate::join_nested_shared]:
     Source: 'tests/src/join-duplicate.rs', lines 3:0-10:1 -/
 def join_nested_shared (b : Bool) : RustM Unit := do
-  massert ((¬ b) || (1#i32 > 0#i32))
   if b
   then ok ()
-  else massert (2#i32 > 0#i32)
+  else ok ()
 
 /-- [join_duplicate::join_nested_shared_in_loop]: loop body 0:
     Source: 'tests/src/join-duplicate.rs', lines 26:4-28:5 -/
@@ -44,7 +43,7 @@ def join_nested_shared_in_loop_loop0.body
 def join_nested_shared_in_loop_loop0
   (n : Std.U32) (i : Std.U32) : RustM Unit := do
   loop
-    (fun i1 => join_nested_shared_in_loop_loop0.body n i1)
+    (fun (i1 : Std.U32) => join_nested_shared_in_loop_loop0.body n i1)
     i
 
 /-- [join_duplicate::join_nested_shared_in_loop]: loop body 1:
@@ -63,7 +62,7 @@ def join_nested_shared_in_loop_loop1.body
 def join_nested_shared_in_loop_loop1
   (n : Std.U32) (i : Std.U32) : RustM Unit := do
   loop
-    (fun i1 => join_nested_shared_in_loop_loop1.body n i1)
+    (fun (i1 : Std.U32) => join_nested_shared_in_loop_loop1.body n i1)
     i
 
 /-- [join_duplicate::join_nested_shared_in_loop]:

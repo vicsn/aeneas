@@ -104,7 +104,8 @@ def vec_sum_loop
   RustM Std.U32
   := do
   loop
-    (fun (iter1, s1) => vec_sum_loop.body iter1 s1)
+    (fun ((iter1, s1) : ((alloc.vec.into_iter.IntoIter Std.U32) × Std.U32)) =>
+      vec_sum_loop.body iter1 s1)
     (iter, s)
 
 /-- [core_models_lib::vec_sum]:
@@ -160,7 +161,8 @@ def one_loop_unused_loop
   RustM Std.U8
   := do
   loop
-    (fun (iter1, acc1) => one_loop_unused_loop.body xs iter1 acc1)
+    (fun ((iter1, acc1) : ((core.ops.range.Range Std.Usize) × Std.U8)) =>
+      one_loop_unused_loop.body xs iter1 acc1)
     (iter, acc)
 
 /-- [core_models_lib::one_loop_unused]:

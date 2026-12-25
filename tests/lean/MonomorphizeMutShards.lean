@@ -43,7 +43,7 @@ def ShardsRefMut.new
     core.slice.index.Slice.index_mut
       (core.slice.index.SliceIndexRangeToUsizeSlice (Array Std.U8 4#usize))
       data { «end» := chunk_count }
-  let back := fun srm => index_mut_back srm.data
+  let back := fun (srm : ShardsRefMut) => index_mut_back srm.data
   ok ({ shard_count, shard_chunk_count, data := s }, back)
 
 /-- [monomorphize_mut_shards::{monomorphize_mut_shards::ShardsRefMut<'a>}::len]:
@@ -60,8 +60,8 @@ def ShardsRefMut.reborrow
   RustM (ShardsRefMut × (ShardsRefMut → ShardsRefMut) × (ShardsRefMut →
     ShardsRefMut))
   := do
-  let back := fun srm => { self with data := srm.data }
-  let back'a := fun self1 => { self with data := self1.data }
+  let back := fun (srm : ShardsRefMut) => { self with data := srm.data }
+  let back'a := fun (self1 : ShardsRefMut) => { self with data := self1.data }
   ok (self, back, back'a)
 
 /-- [monomorphize_mut_shards::{monomorphize_mut_shards::ShardsRefMut<'a>}::dist2_mut]:
@@ -100,7 +100,7 @@ def ShardsRefMut.dist2_mut
       let s5 := split_at_mut_back (a1, b1)
       let s6 := index_mut_back s5
       { self with data := s6 }
-  let back'a := fun self1 => { self with data := self1.data }
+  let back'a := fun (self1 : ShardsRefMut) => { self with data := self1.data }
   ok ((s1, s2), back, back'a)
 
 /-- [monomorphize_mut_shards::{monomorphize_mut_shards::ShardsRefMut<'a>}::dist4_mut]:
@@ -158,7 +158,7 @@ def ShardsRefMut.dist4_mut
       let s9 := split_at_mut_back (ab1, cd1)
       let s10 := index_mut_back s9
       { self with data := s10 }
-  let back'a := fun self1 => { self with data := self1.data }
+  let back'a := fun (self1 : ShardsRefMut) => { self with data := self1.data }
   ok ((s1, s2, s3, s4), back, back'a)
 
 /-- [monomorphize_mut_shards::{monomorphize_mut_shards::ShardsRefMut<'a>}::split_at_mut]:
@@ -176,13 +176,13 @@ def ShardsRefMut.split_at_mut
   let i1 ← self.shard_count - mid
   let (srm1, new_back1) ← ShardsRefMut.new i1 self.shard_chunk_count b
   let back :=
-    fun p =>
+    fun (p : (ShardsRefMut × ShardsRefMut)) =>
       let (⟨ _, _, s ⟩, ⟨ _, _, s1 ⟩) := p
       let a1 := new_back { srm with data := s }
       let b1 := new_back1 { srm1 with data := s1 }
       let s2 := split_at_mut_back (a1, b1)
       { self with data := s2 }
-  let back'a := fun self1 => { self with data := self1.data }
+  let back'a := fun (self1 : ShardsRefMut) => { self with data := self1.data }
   ok ((srm, srm1), back, back'a)
 
 /-- [monomorphize_mut_shards::{monomorphize_mut_shards::ShardsRefMut<'a>}::flat2_mut]:
@@ -223,7 +223,8 @@ def ShardsRefMut.flat2_mut
         let tail1 := index_mut_back1 s3
         let s4 := split_at_mut_back (head1, tail1)
         { self with data := s4 }
-    let back'a := fun self1 => { self with data := self1.data }
+    let back'a :=
+      fun (self1 : ShardsRefMut) => { self with data := self1.data }
     ok ((s, s1), back, back'a)
   else
     let ((head, tail), split_at_mut_back) ←
@@ -244,7 +245,8 @@ def ShardsRefMut.flat2_mut
         let tail1 := index_mut_back s2
         let s4 := split_at_mut_back (head1, tail1)
         { self with data := s4 }
-    let back'a := fun self1 => { self with data := self1.data }
+    let back'a :=
+      fun (self1 : ShardsRefMut) => { self with data := self1.data }
     ok ((s, s1), back, back'a)
 
 /-- [monomorphize_mut_shards::xor_shard]: loop body 1:
@@ -267,8 +269,8 @@ def xor_shard_loop0_loop0.body
     let (a2, index_mut_back) ← Slice.index_mut_usize xs i
     let a3 ← Array.update a2 j i3
     let j1 ← j + 1#usize
-    let s := index_mut_back a3
-    ok (cont (s, j1))
+    let xs1 := index_mut_back a3
+    ok (cont (xs1, j1))
   else ok (done xs)
 
 /-- [monomorphize_mut_shards::xor_shard]: loop 1:
@@ -338,7 +340,9 @@ def xor_range
     ShardsRefMut.flat2_mut data x y count
   let xs1 ← xor_shard xs ys
   let data1 := flat2_mut_back (xs1, ys)
-  let back := fun data2 => { data with data := (flat2_mut_back1 data2).data }
+  let back :=
+    fun (data2 : ShardsRefMut) =>
+      { data with data := (flat2_mut_back1 data2).data }
   ok (data1, back)
 
 /-- Trait declaration: [monomorphize_mut_shards::ShardXor]
@@ -430,7 +434,7 @@ def ShardsRefMut.Insts.Monomorphize_mut_shardsShardXor.xor_within
   := do
   let (self1, xor_range_back) ← xor_range self x y count
   let back :=
-    fun self2 =>
+    fun (self2 : ShardsRefMut) =>
       {
         self
           with
@@ -490,7 +494,7 @@ def fft_two_layersScalarShards
     ButterfliesScalarShardsInst.fft_butterfly s1 i2 i4 log_m
   let (s3, xor_back) ← ButterfliesScalarShardsInst.xor s2 pos i2
   let back :=
-    fun s4 =>
+    fun (s4 : ScalarShards) =>
       {
         s
           with
@@ -556,7 +560,7 @@ def fft_two_layersScalarQuad
     ButterfliesScalarQuadInst.fft_butterfly s1 i2 i4 log_m
   let (s3, xor_back) ← ButterfliesScalarQuadInst.xor s2 pos i2
   let back :=
-    fun s4 =>
+    fun (s4 : ScalarQuad) =>
       {
         fft_butterfly_back
           {
@@ -598,7 +602,8 @@ def fft_loop0_loop0
   RustM S
   := do
   loop
-    (fun (s1, r1) => fft_loop0_loop0.body QuadsInst pos size dist s1 r1)
+    (fun ((s1, r1) : (S × Std.Usize)) => fft_loop0_loop0.body QuadsInst pos
+      size dist s1 r1)
     (s, r)
 
 /-- [monomorphize_mut_shards::fft]: loop body 0:
@@ -627,7 +632,8 @@ def fft_loop0
   RustM S
   := do
   loop
-    (fun (s1, dist1) => fft_loop0.body QuadsInst pos size s1 dist1)
+    (fun ((s1, dist1) : (S × Std.Usize)) => fft_loop0.body QuadsInst pos size
+      s1 dist1)
     (s, dist)
 
 /-- [monomorphize_mut_shards::fft]:
@@ -756,7 +762,7 @@ def fftScalarShards
       s.shards.shard_count s.shards.shard_chunk_count s.shards.data s.mul16 pos
       size dist
   let back1 :=
-    fun s2 =>
+    fun (s2 : ScalarShards) =>
       let s3 := back s2.shards.data
       { s with shards := { s.shards with data := s3 } }
   ok
@@ -794,7 +800,7 @@ def ScalarShards.Insts.Monomorphize_mut_shardsShardXor.xor_within
     ShardsRefMut.Insts.Monomorphize_mut_shardsShardXor.xor_within self.shards x
       y count
   let back :=
-    fun self1 =>
+    fun (self1 : ScalarShards) =>
       {
         self
           with
@@ -839,7 +845,7 @@ def ScalarShards.Insts.Monomorphize_mut_shardsButterflies.fft_butterfly
   let (x2, y2) ← butterfly a x1 y1
   let srm := dist2_mut_back (x2, y2)
   let back :=
-    fun self1 =>
+    fun (self1 : ScalarShards) =>
       {
         self
           with
@@ -859,7 +865,7 @@ def ScalarShards.Insts.Monomorphize_mut_shardsButterflies.xor
     ShardsRefMut.Insts.Monomorphize_mut_shardsShardXor.xor_within self.shards x
       y 1#usize
   let back :=
-    fun self1 =>
+    fun (self1 : ScalarShards) =>
       {
         self
           with
@@ -897,12 +903,14 @@ def ScalarQuad.pair
     | 1 =>
       let back := fun p => let (s, s1) := p
                            { self with s0 := s, s1 }
-      let back1 := fun self1 => { self1 with mul16 := self.mul16 }
+      let back1 :=
+        fun (self1 : ScalarQuad) => { self1 with mul16 := self.mul16 }
       ok ((self.s0, self.s1), back, back1)
     | 2 =>
       let back := fun p => let (s, s1) := p
                            { self with s0 := s, s2 := s1 }
-      let back1 := fun self1 => { self1 with mul16 := self.mul16 }
+      let back1 :=
+        fun (self1 : ScalarQuad) => { self1 with mul16 := self.mul16 }
       ok ((self.s0, self.s2), back, back1)
     | _ => fail panic
   | 1 =>
@@ -910,7 +918,8 @@ def ScalarQuad.pair
     | 3 =>
       let back := fun p => let (s, s1) := p
                            { self with s1 := s, s3 := s1 }
-      let back1 := fun self1 => { self1 with mul16 := self.mul16 }
+      let back1 :=
+        fun (self1 : ScalarQuad) => { self1 with mul16 := self.mul16 }
       ok ((self.s1, self.s3), back, back1)
     | _ => fail panic
   | 2 =>
@@ -918,7 +927,8 @@ def ScalarQuad.pair
     | 3 =>
       let back := fun p => let (s, s1) := p
                            { self with s2 := s, s3 := s1 }
-      let back1 := fun self1 => { self1 with mul16 := self.mul16 }
+      let back1 :=
+        fun (self1 : ScalarQuad) => { self1 with mul16 := self.mul16 }
       ok ((self.s2, self.s3), back, back1)
     | _ => fail panic
   | _ => fail panic
@@ -935,7 +945,8 @@ def ScalarQuad.Insts.Monomorphize_mut_shardsButterflies.fft_butterfly
   let ((x1, y1), pair_back, pair_back1) ← ScalarQuad.pair self x y
   let (x2, y2) ← butterfly lut x1 y1
   let self1 := pair_back (x2, y2)
-  let back := fun self2 => { pair_back1 self2 with mul16 := self.mul16 }
+  let back :=
+    fun (self2 : ScalarQuad) => { pair_back1 self2 with mul16 := self.mul16 }
   ok (self1, back)
 
 /-- [monomorphize_mut_shards::{impl monomorphize_mut_shards::Butterflies::<monomorphize_mut_shards::ScalarQuad<_>><'_0>}::xor]:
@@ -948,7 +959,8 @@ def ScalarQuad.Insts.Monomorphize_mut_shardsButterflies.xor
   let ((x1, y1), pair_back, pair_back1) ← ScalarQuad.pair self x y
   let x2 ← xor_shard x1 y1
   let self1 := pair_back (x2, y1)
-  let back := fun self2 => { pair_back1 self2 with mul16 := self.mul16 }
+  let back :=
+    fun (self2 : ScalarQuad) => { pair_back1 self2 with mul16 := self.mul16 }
   ok (self1, back)
 
 /-- Trait implementation: [monomorphize_mut_shards::{impl monomorphize_mut_shards::Butterflies::<monomorphize_mut_shards::ScalarQuad<_>><'_0>}]
@@ -979,7 +991,7 @@ def ScalarShards.Insts.Monomorphize_mut_shardsQuads.fft_quad
     dist4_mut_back ((fft_two_layers_back sq).s0, (fft_two_layers_back sq).s1,
       (fft_two_layers_back sq).s2, (fft_two_layers_back sq).s3)
   let back :=
-    fun self1 =>
+    fun (self1 : ScalarShards) =>
       {
         self
           with
@@ -1029,7 +1041,9 @@ def Scalar.Insts.Monomorphize_mut_shardsEngine.fft
     fftScalarShards ScalarShards.Insts.Monomorphize_mut_shardsQuads
       { shards := srm, mul16 := self.mul16 } pos size
   let data1 := reborrow_back { srm with data := (fft_back ss).shards.data }
-  let back := fun data2 => { data with data := (reborrow_back1 data2).data }
+  let back :=
+    fun (data2 : ShardsRefMut) =>
+      { data with data := (reborrow_back1 data2).data }
   ok (data1, back)
 
 /-- Trait implementation: [monomorphize_mut_shards::{impl monomorphize_mut_shards::Engine for monomorphize_mut_shards::Scalar}]

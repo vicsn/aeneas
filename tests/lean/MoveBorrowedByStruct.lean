@@ -34,7 +34,7 @@ def Cursor.new
   (values : alloc.vec.Vec Std.U32) :
   RustM (Cursor × (Cursor → alloc.vec.Vec Std.U32))
   := do
-  let back := fun c => c.values
+  let back := fun (c : Cursor) => c.values
   ok ({ values, pos := 0#usize }, back)
 
 /-- [move_borrowed_by_struct::{move_borrowed_by_struct::Cursor<'a>}::next]:
@@ -51,10 +51,10 @@ def Cursor.next
     let i2 ←
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U32)
         self.values self.pos
-    let back'a := fun self1 => { self with values := self1.values }
+    let back'a := fun (self1 : Cursor) => { self with values := self1.values }
     ok (some i2, { self with pos := i1 }, back'a)
   else
-    let back'a := fun self1 => { self with values := self1.values }
+    let back'a := fun (self1 : Cursor) => { self with values := self1.values }
     ok (none, self, back'a)
 
 /-- [move_borrowed_by_struct::{move_borrowed_by_struct::Cursor<'a>}::finish]:
@@ -62,7 +62,7 @@ def Cursor.next
     Visibility: public -/
 def Cursor.finish (self : Cursor) : RustM (Cursor × (Cursor → Cursor)) := do
   let v ← alloc.vec.Vec.push self.values 0#u32
-  let back'a := fun self1 => { self with values := self1.values }
+  let back'a := fun (self1 : Cursor) => { self with values := self1.values }
   ok ({ self with values := v }, back'a)
 
 /-- [move_borrowed_by_struct::{move_borrowed_by_struct::Cursor<'a>}::pos]:
@@ -70,7 +70,7 @@ def Cursor.finish (self : Cursor) : RustM (Cursor × (Cursor → Cursor)) := do
     Visibility: public -/
 def Cursor.impl.pos
   (self : Cursor) : RustM (Std.Usize × Cursor × (Cursor → Cursor)) := do
-  let back'a := fun self1 => { self with values := self1.values }
+  let back'a := fun (self1 : Cursor) => { self with values := self1.values }
   ok (self.pos, self, back'a)
 
 /-- [move_borrowed_by_struct::finish]:
@@ -130,15 +130,17 @@ def walk_loop.body
     let (o, cursor1, next_back) ← Cursor.next cursor
     match o with
     | none =>
-      ok (cont (fun c => back { cursor with values := (next_back c).values },
-        cursor1, steps))
+      ok (cont
+        (fun (c : Cursor) => back
+           { cursor with values := (next_back c).values }, cursor1, steps))
     | some _ =>
       let stepped1 ← stepped + 1#usize
-      ok (cont (fun c => back { cursor with values := (next_back c).values },
-        cursor1, stepped1))
+      ok (cont
+        (fun (c : Cursor) => back
+           { cursor with values := (next_back c).values }, cursor1, stepped1))
   else
     ok (done (cursor.values, cursor.pos,
-      fun v => back { cursor with values := v }))
+      fun (v : alloc.vec.Vec Std.U32) => back { cursor with values := v }))
 
 /-- [move_borrowed_by_struct::walk]: loop 0:
     Source: 'tests/src/move-borrowed-by-struct.rs', lines 60:4-65:5
@@ -151,8 +153,8 @@ def walk_loop
     alloc.vec.Vec Std.U32))
   := do
   loop
-    (fun (back1, cursor1, stepped1) => walk_loop.body steps back1 cursor1
-      stepped1)
+    (fun ((back1, cursor1, stepped1) : ((Cursor → alloc.vec.Vec Std.U32) ×
+      Cursor × Std.Usize)) => walk_loop.body steps back1 cursor1 stepped1)
     (back, cursor, stepped)
 
 /-- [move_borrowed_by_struct::walk]:
@@ -164,8 +166,8 @@ def walk
   := do
   let (cursor, new_back) ← Cursor.new values
   let (v, i, back) ←
-    walk_loop (fun c => let ⟨ v1, _ ⟩ := c
-                        v1) steps cursor 0#usize
+    walk_loop (fun (c : Cursor) => let ⟨ v1, _ ⟩ := c
+                                   v1) steps cursor 0#usize
   let (cursor1, finish_back) ← Cursor.finish { values := v, pos := i }
   let (pos, cursor2, pos_back) ← Cursor.impl.pos cursor1
   let v1 :=

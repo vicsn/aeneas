@@ -33,7 +33,7 @@ def Wrapper.id
   {T : Type _} (self : Wrapper T) :
   RustM ((Wrapper T) × (Wrapper T → Wrapper T))
   := do
-  ok (self, fun self1 => self1)
+  ok (self, fun (self1 : Wrapper T) => self1)
 
 /-- [opaque_mut_region::WrapperRaw]
     Source: 'tests/src/opaque-mut-region.rs', lines 15:0-19:1
@@ -46,6 +46,6 @@ def WrapperRaw.id
   {T : Type _} (self : WrapperRaw T) :
   RustM ((WrapperRaw T) × (WrapperRaw T → WrapperRaw T))
   := do
-  ok (self, fun self1 => self1)
+  ok (self, fun (self1 : WrapperRaw T) => self1)
 
 end opaque_mut_region

@@ -132,7 +132,7 @@ Check (test_neg1)%return.
     Source: 'tests/src/no_nested_borrows.rs', lines 101:0-110:1
     Visibility: public *)
 Definition refs_test1 : result unit :=
-  massert (1%i32 s= 1%i32).
+  Ok tt.
 
 (** Unit test for [no_nested_borrows::refs_test1] *)
 Check (refs_test1)%return.
@@ -141,11 +141,7 @@ Check (refs_test1)%return.
     Source: 'tests/src/no_nested_borrows.rs', lines 113:0-125:1
     Visibility: public *)
 Definition refs_test2 : result unit :=
-  _ <- massert (2%i32 s= 2%i32);
-  _ <- massert (0%i32 s= 0%i32);
-  _ <- massert (2%i32 s= 2%i32);
-  massert (2%i32 s= 2%i32)
-.
+  Ok tt.
 
 (** Unit test for [no_nested_borrows::refs_test2] *)
 Check (refs_test2)%return.

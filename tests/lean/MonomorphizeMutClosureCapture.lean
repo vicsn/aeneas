@@ -72,6 +72,7 @@ def Secret.expose
 /-- [monomorphize_mut_closure_capture::{monomorphize_mut_closure_capture::Secret<T>}::expose::<_, _, _, monomorphize_mut_closure_capture::commit_secret::{closure}<_>>]:
     Source: 'tests/src/monomorphize-mut-closure-capture.rs', lines 12:4-14:5
     Visibility: public -/
+@[trait_default]
 def Secret.exposeT0T1commit_secretclosure
   {T0 : Type _} {T1 : Type _} (coreopsfunctionFnOnceclosureTupleShared0T0T1Inst
   : core.ops.function.FnOncecommit_secretclosureT0T1 T0 T1) (self : Secret T0)
@@ -85,6 +86,7 @@ def Secret.exposeT0T1commit_secretclosure
 /-- [monomorphize_mut_closure_capture::{monomorphize_mut_closure_capture::Secret<T>}::expose::<_, _, _, monomorphize_mut_closure_capture::commit_secret_value::{closure}<_>>]:
     Source: 'tests/src/monomorphize-mut-closure-capture.rs', lines 12:4-14:5
     Visibility: public -/
+@[trait_default]
 def Secret.exposeT0T1commit_secret_valueclosure
   {T0 : Type _} {T1 : Type _} (coreopsfunctionFnOnceclosureTupleShared0T0T1Inst
   : core.ops.function.FnOncecommit_secret_valueclosureT0T1 T0 T1)
@@ -105,6 +107,7 @@ def Transcript.commit
 
 /-- [monomorphize_mut_closure_capture::commit_secret::{impl core::ops::function::FnOnce::<monomorphize_mut_closure_capture::commit_secret::{closure}<_>, _, _><'_0, ()> for (&'_1 u32,)}::call_once]:
     Source: 'tests/src/monomorphize-mut-closure-capture.rs', lines 29:13-29:28 -/
+@[trait_default]
 def
   commit_secret.closure.Insts.CoreOpsFunctionFnOnceTupleShared1U32Tuple.call_once
   (c : commit_secret.closure) (tupled_args : Std.U32) :
@@ -115,7 +118,7 @@ def
 
 /-- Trait implementation: [monomorphize_mut_closure_capture::commit_secret::{impl core::ops::function::FnOnce::<monomorphize_mut_closure_capture::commit_secret::{closure}<_>, _, _><'_0, ()> for (&'_1 u32,)}]
     Source: 'tests/src/monomorphize-mut-closure-capture.rs', lines 29:13-29:28 -/
-@[reducible]
+@[reducible, trait_default]
 def commit_secret.closure.Insts.CoreOpsFunctionFnOnceTupleShared1U32Tuple :
   core.ops.function.FnOncecommit_secretclosureT0T1 Std.U32 Unit := {
   call_once :=
@@ -134,6 +137,7 @@ def commit_secret
 
 /-- [monomorphize_mut_closure_capture::commit_secret_value::{impl core::ops::function::FnOnce::<monomorphize_mut_closure_capture::commit_secret_value::{closure}<_>, _, _><'_0, u32> for (&'_1 u32,)}::call_once]:
     Source: 'tests/src/monomorphize-mut-closure-capture.rs', lines 34:13-37:5 -/
+@[trait_default]
 def
   commit_secret_value.closure.Insts.CoreOpsFunctionFnOnceTupleShared1U32U32.call_once
   (c : commit_secret_value.closure) (tupled_args : Std.U32) :
@@ -144,7 +148,7 @@ def
 
 /-- Trait implementation: [monomorphize_mut_closure_capture::commit_secret_value::{impl core::ops::function::FnOnce::<monomorphize_mut_closure_capture::commit_secret_value::{closure}<_>, _, _><'_0, u32> for (&'_1 u32,)}]
     Source: 'tests/src/monomorphize-mut-closure-capture.rs', lines 34:13-37:5 -/
-@[reducible]
+@[reducible, trait_default]
 def commit_secret_value.closure.Insts.CoreOpsFunctionFnOnceTupleShared1U32U32 :
   core.ops.function.FnOncecommit_secret_valueclosureT0T1 Std.U32 Std.U32 := {
   call_once :=

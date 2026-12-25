@@ -40,7 +40,8 @@ def iter_loop.body
 def iter_loop
   (iter1 : core.ops.range.Range Std.Usize) (x : Std.I32) : RustM Unit := do
   loop
-    (fun (iter2, x1) => iter_loop.body iter2 x1)
+    (fun ((iter2, x1) : ((core.ops.range.Range Std.Usize) × Std.I32)) =>
+      iter_loop.body iter2 x1)
     (iter1, x)
 
 /-- [iterators_scalar::iter]:

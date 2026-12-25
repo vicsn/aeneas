@@ -18,20 +18,7 @@ set_option maxHeartbeats 1000000
 /- You can set the `maxRecDepth` value with the `-max-recdepth` CLI option -/
 set_option maxRecDepth 2048
 
-/- You can remove the following line by using the CLI option `-all-computable`: -/
-noncomputable section
-
 namespace issue_804_closure_return_ref
-
-/-- [core::array::from_fn]:
-    Source: '/rustc/library/core/src/array/mod.rs', lines 109:0-111:52
-    Name pattern: [core::array::from_fn]
-    Visibility: public -/
-@[rust_fun "core::array::from_fn"]
-axiom core.array.from_fn
-  {T : Type _} {F : Type _} (N : Std.Usize) (opsfunctionFnMutFTupleUsizeTInst :
-  core.ops.function.FnMut F Std.Usize T) :
-  F → RustM (Array T N)
 
 /-- [issue_804_closure_return_ref::each_ref::{closure}]
     Source: 'tests/src/issue-804-closure-return-ref.rs', lines 6:24-6:33 -/
@@ -40,6 +27,7 @@ def each_ref.closure := Array Std.U8 10#usize
 
 /-- [issue_804_closure_return_ref::each_ref::{impl core::ops::function::FnMut<(usize,), &'_0 u8> for issue_804_closure_return_ref::each_ref::{closure}<'_0, '_1>}::call_mut]:
     Source: 'tests/src/issue-804-closure-return-ref.rs', lines 6:24-6:33 -/
+@[trait_default]
 def each_ref.closure.Insts.CoreOpsFunctionFnMutTupleUsizeShared0U8.call_mut
   (c : each_ref.closure) (tupled_args : Std.Usize) :
   RustM (Std.U8 × each_ref.closure)
@@ -49,6 +37,7 @@ def each_ref.closure.Insts.CoreOpsFunctionFnMutTupleUsizeShared0U8.call_mut
 
 /-- [issue_804_closure_return_ref::each_ref::{impl core::ops::function::FnOnce<(usize,), &'_0 u8> for issue_804_closure_return_ref::each_ref::{closure}<'_0, '_1>}::call_once]:
     Source: 'tests/src/issue-804-closure-return-ref.rs', lines 6:24-6:33 -/
+@[trait_default]
 def each_ref.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeShared0U8.call_once
   (c : each_ref.closure) (i : Std.Usize) : RustM Std.U8 := do
   let (i1, _) ←
@@ -57,7 +46,7 @@ def each_ref.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeShared0U8.call_once
 
 /-- Trait implementation: [issue_804_closure_return_ref::each_ref::{impl core::ops::function::FnOnce<(usize,), &'_0 u8> for issue_804_closure_return_ref::each_ref::{closure}<'_0, '_1>}]
     Source: 'tests/src/issue-804-closure-return-ref.rs', lines 6:24-6:33 -/
-@[reducible]
+@[reducible, trait_default]
 def each_ref.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeShared0U8 :
   core.ops.function.FnOnce each_ref.closure Std.Usize Std.U8 := {
   call_once :=
@@ -66,7 +55,7 @@ def each_ref.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeShared0U8 :
 
 /-- Trait implementation: [issue_804_closure_return_ref::each_ref::{impl core::ops::function::FnMut<(usize,), &'_0 u8> for issue_804_closure_return_ref::each_ref::{closure}<'_0, '_1>}]
     Source: 'tests/src/issue-804-closure-return-ref.rs', lines 6:24-6:33 -/
-@[reducible]
+@[reducible, trait_default]
 def each_ref.closure.Insts.CoreOpsFunctionFnMutTupleUsizeShared0U8 :
   core.ops.function.FnMut each_ref.closure Std.Usize Std.U8 := {
   FnOnceInst := each_ref.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeShared0U8

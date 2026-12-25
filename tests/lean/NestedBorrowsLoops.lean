@@ -32,7 +32,7 @@ structure Pair where
     Visibility: public -/
 def store (p : Pair) (v : Std.U8) : RustM (Pair × (Pair → Pair)) := do
   let i ← v + p.lut
-  let back'a := fun p1 => { p with data := p1.data }
+  let back'a := fun (p1 : Pair) => { p with data := p1.data }
   ok ({ p with data := i }, back'a)
 
 /-- [nested_borrows_loops::store_all]: loop body 0:
@@ -49,7 +49,8 @@ def store_all_loop.body
   then
     let (p, store_back) ← store { lut := i, data := i1 } i2
     let i3 ← i2 + 1#u8
-    ok (cont (fun i4 => back (store_back { p with data := i4 }).data, 
+    ok (cont
+      (fun (i4 : Std.U8) => back (store_back { p with data := i4 }).data,
       p.lut, p.data, i3))
   else ok (done (i, i1, back))
 
@@ -63,16 +64,18 @@ def store_all_loop
   RustM (Std.U8 × Std.U8 × (Std.U8 → Std.U8))
   := do
   loop
-    (fun (back1, i3, i4, i5) => store_all_loop.body n back1 i3 i4 i5)
+    (fun ((back1, i3, i4, i5) : ((Std.U8 → Std.U8) × Std.U8 × Std.U8 ×
+      Std.U8)) => store_all_loop.body n back1 i3 i4 i5)
     (back, i, i1, i2)
 
 /-- [nested_borrows_loops::store_all]:
     Source: 'tests/src/nested-borrows-loops.rs', lines 15:0-21:1
     Visibility: public -/
 def store_all (p : Pair) (n : Std.U8) : RustM (Pair × (Pair → Pair)) := do
-  let (i, i1, back) ← store_all_loop (fun i2 => i2) p.lut p.data n 0#u8
-  let back'a := fun p1 => let i2 := back p1.data
-                          { p with data := i2 }
+  let (i, i1, back) ←
+    store_all_loop (fun (i2 : Std.U8) => i2) p.lut p.data n 0#u8
+  let back'a := fun (p1 : Pair) => let i2 := back p1.data
+                                   { p with data := i2 }
   ok ({ lut := i, data := i1 }, back'a)
 
 /-- [nested_borrows_loops::store_then_read]:
@@ -97,7 +100,7 @@ def set (t : Table) (i : Std.Usize) : RustM (Table × (Table → Table)) := do
   let i1 ← i % 4#usize
   let i2 ← Array.index_usize t.lut i1
   let s ← Slice.update t.data i i2
-  let back'a := fun t1 => { t with data := t1.data }
+  let back'a := fun (t1 : Table) => { t with data := t1.data }
   ok ({ t with data := s }, back'a)
 
 /-- [nested_borrows_loops::fill]: loop body 0:
@@ -115,8 +118,9 @@ def fill_loop.body
   then
     let (t, set_back) ← set { lut := a, data := s } i
     let i1 ← i + 1#usize
-    ok (cont (fun s1 => back (set_back { t with data := s1 }).data, t.lut,
-      t.data, i1))
+    ok (cont
+      (fun (s1 : Slice Std.U8) => back (set_back { t with data := s1 }).data,
+      t.lut, t.data, i1))
   else ok (done (a, s, back))
 
 /-- [nested_borrows_loops::fill]: loop 0:
@@ -137,9 +141,11 @@ def fill_loop
     Source: 'tests/src/nested-borrows-loops.rs', lines 41:0-47:1
     Visibility: public -/
 def fill (t : Table) (n : Std.Usize) : RustM (Table × (Table → Table)) := do
-  let (a, s, back) ← fill_loop (fun s1 => s1) t.lut t.data n 0#usize
-  let back'a := fun t1 => let s1 := back t1.data
-                          { t with data := s1 }
+  let (a, s, back) ←
+    fill_loop (fun (s1 : Slice Std.U8) => s1) t.lut t.data n 0#usize
+  let back'a :=
+    fun (t1 : Table) => let s1 := back t1.data
+                        { t with data := s1 }
   ok ({ lut := a, data := s }, back'a)
 
 /-- [nested_borrows_loops::fill_then_read]:

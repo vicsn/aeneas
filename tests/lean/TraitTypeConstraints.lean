@@ -50,7 +50,9 @@ def sum_copied_loop
   RustM Std.U32
   := do
   loop
-    (fun (iter1, s1) => sum_copied_loop.body iter1 s1)
+    (fun ((iter1, s1) : ((core.iter.adapters.copied.Copied
+      (core.slice.iter.Iter Std.U32)) × Std.U32)) => sum_copied_loop.body
+      iter1 s1)
     (iter, s)
 
 /-- [trait_type_constraints::sum_copied]:
@@ -90,7 +92,7 @@ def sum_refs_loop
   RustM Std.U32
   := do
   loop
-    (fun (iter1, s1) => sum_refs_loop.body
+    (fun ((iter1, s1) : (T1 × Std.U32)) => sum_refs_loop.body
       coreitertraitsiteratorIteratorT1SharedU32Inst iter1 s1)
     (iter, s)
 

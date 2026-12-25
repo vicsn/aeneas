@@ -63,8 +63,8 @@ axiom
 @[reducible, rust_trait_impl
   "core::iter::traits::iterator::Iterator<core::iter::adapters::filter::Filter<@I, @P>, @Clause0_Item>"]
 impl_def core.iter.adapters.filter.Filter.Insts.CoreIterTraitsIteratorIterator
-  {I : Type _} {P : Type _} {Clause0_Item : Type _} (traitsiteratorIteratorInst
-  : core.iter.traits.iterator.Iterator I Clause0_Item)
+  {I : Type} {P : Type} {Clause0_Item : Type} (traitsiteratorIteratorInst :
+  core.iter.traits.iterator.Iterator I Clause0_Item)
   (opsfunctionFnMutPTupleSharedClause0_ItemBoolInst : core.ops.function.FnMut P
   Clause0_Item Bool) : core.iter.traits.iterator.Iterator
   (core.iter.adapters.filter.Filter I P) Clause0_Item := {
@@ -105,8 +105,8 @@ axiom core.iter.sources.once.Once.Insts.CoreIterTraitsIteratorIterator.next
 @[reducible, rust_trait_impl
   "core::iter::traits::iterator::Iterator<core::iter::sources::once::Once<@T>, @T>"]
 impl_def core.iter.sources.once.Once.Insts.CoreIterTraitsIteratorIterator (T :
-  Type _) : core.iter.traits.iterator.Iterator (core.iter.sources.once.Once T)
-  T := {
+  Type) : core.iter.traits.iterator.Iterator (core.iter.sources.once.Once T) T
+  := {
   next := core.iter.sources.once.Once.Insts.CoreIterTraitsIteratorIterator.next
 }
 
@@ -131,10 +131,11 @@ Unit
 
 /-- [rpitit_default_closure::Family::nodes_to_pin::{impl core::ops::function::FnMut<((u64, u32),), u64> for rpitit_default_closure::Family::nodes_to_pin::{closure#1}<Self, Clause0_peaks_ty, Clause0_nodes_to_pin_ty>}::call_mut]:
     Source: 'tests/src/rpitit-default-closure.rs', lines 11:60-11:74 -/
+@[trait_default]
 def
   Family.nodes_to_pin.closure_1.Insts.CoreOpsFunctionFnMutTuplePairU64U32U64.call_mut
-  {Self : Type _} {Clause0_peaks_ty : Type _} {Clause0_nodes_to_pin_ty :
-  Type _}
+  (Self : Type _) (Clause0_peaks_ty : Type _) (Clause0_nodes_to_pin_ty :
+  Type _)
   (c : Family.nodes_to_pin.closure_1 Self Clause0_peaks_ty
   Clause0_nodes_to_pin_ty) (tupled_args : (Std.U64 × Std.U32)) :
   RustM (Std.U64 × (Family.nodes_to_pin.closure_1 Self Clause0_peaks_ty
@@ -145,33 +146,35 @@ def
 
 /-- [rpitit_default_closure::Family::nodes_to_pin::{impl core::ops::function::FnOnce<((u64, u32),), u64> for rpitit_default_closure::Family::nodes_to_pin::{closure#1}<Self, Clause0_peaks_ty, Clause0_nodes_to_pin_ty>}::call_once]:
     Source: 'tests/src/rpitit-default-closure.rs', lines 11:60-11:74 -/
+@[trait_default]
 def
   Family.nodes_to_pin.closure_1.Insts.CoreOpsFunctionFnOnceTuplePairU64U32U64.call_once
-  {Self : Type _} {Clause0_peaks_ty : Type _} {Clause0_nodes_to_pin_ty :
-  Type _}
+  (Self : Type _) (Clause0_peaks_ty : Type _) (Clause0_nodes_to_pin_ty :
+  Type _)
   (c : Family.nodes_to_pin.closure_1 Self Clause0_peaks_ty
   Clause0_nodes_to_pin_ty) (p : (Std.U64 × Std.U32)) :
   RustM Std.U64
   := do
   let (i, _) ←
     Family.nodes_to_pin.closure_1.Insts.CoreOpsFunctionFnMutTuplePairU64U32U64.call_mut
-      c p
+      Self Clause0_peaks_ty Clause0_nodes_to_pin_ty c p
   ok i
 
 /-- Trait implementation: [rpitit_default_closure::Family::nodes_to_pin::{impl core::ops::function::FnOnce<((u64, u32),), u64> for rpitit_default_closure::Family::nodes_to_pin::{closure#1}<Self, Clause0_peaks_ty, Clause0_nodes_to_pin_ty>}]
     Source: 'tests/src/rpitit-default-closure.rs', lines 11:60-11:74 -/
-@[reducible]
+@[reducible, trait_default]
 def Family.nodes_to_pin.closure_1.Insts.CoreOpsFunctionFnOnceTuplePairU64U32U64
   (Self : Type _) (Clause0_peaks_ty : Type _) (Clause0_nodes_to_pin_ty :
   Type _) : core.ops.function.FnOnce (Family.nodes_to_pin.closure_1 Self
   Clause0_peaks_ty Clause0_nodes_to_pin_ty) (Std.U64 × Std.U32) Std.U64 := {
   call_once :=
     Family.nodes_to_pin.closure_1.Insts.CoreOpsFunctionFnOnceTuplePairU64U32U64.call_once
+    Self Clause0_peaks_ty Clause0_nodes_to_pin_ty
 }
 
 /-- Trait implementation: [rpitit_default_closure::Family::nodes_to_pin::{impl core::ops::function::FnMut<((u64, u32),), u64> for rpitit_default_closure::Family::nodes_to_pin::{closure#1}<Self, Clause0_peaks_ty, Clause0_nodes_to_pin_ty>}]
     Source: 'tests/src/rpitit-default-closure.rs', lines 11:60-11:74 -/
-@[reducible]
+@[reducible, trait_default]
 def Family.nodes_to_pin.closure_1.Insts.CoreOpsFunctionFnMutTuplePairU64U32U64
   (Self : Type _) (Clause0_peaks_ty : Type _) (Clause0_nodes_to_pin_ty :
   Type _) : core.ops.function.FnMut (Family.nodes_to_pin.closure_1 Self
@@ -181,6 +184,7 @@ def Family.nodes_to_pin.closure_1.Insts.CoreOpsFunctionFnMutTuplePairU64U32U64
     Self Clause0_peaks_ty Clause0_nodes_to_pin_ty
   call_mut :=
     Family.nodes_to_pin.closure_1.Insts.CoreOpsFunctionFnMutTuplePairU64U32U64.call_mut
+    Self Clause0_peaks_ty Clause0_nodes_to_pin_ty
 }
 
 /-- [rpitit_default_closure::Family::nodes_to_pin::{closure}]
@@ -192,10 +196,11 @@ def Family.nodes_to_pin.closure (Self : Type _) (Clause0_peaks_ty : Type _)
 
 /-- [rpitit_default_closure::Family::nodes_to_pin::{impl core::ops::function::FnMut<(&'_0 (u64, u32),), bool> for rpitit_default_closure::Family::nodes_to_pin::{closure}<Self, Clause0_peaks_ty, Clause0_nodes_to_pin_ty>}::call_mut]:
     Source: 'tests/src/rpitit-default-closure.rs', lines 11:30-11:54 -/
+@[trait_default]
 def
   Family.nodes_to_pin.closure.Insts.CoreOpsFunctionFnMutTupleShared0PairU64U32Bool.call_mut
-  {Self : Type _} {Clause0_peaks_ty : Type _} {Clause0_nodes_to_pin_ty :
-  Type _}
+  (Self : Type _) (Clause0_peaks_ty : Type _) (Clause0_nodes_to_pin_ty :
+  Type _)
   (c : Family.nodes_to_pin.closure Self Clause0_peaks_ty
   Clause0_nodes_to_pin_ty) (tupled_args : (Std.U64 × Std.U32)) :
   RustM (Bool × (Family.nodes_to_pin.closure Self Clause0_peaks_ty
@@ -206,22 +211,23 @@ def
 
 /-- [rpitit_default_closure::Family::nodes_to_pin::{impl core::ops::function::FnOnce<(&'_0 (u64, u32),), bool> for rpitit_default_closure::Family::nodes_to_pin::{closure}<Self, Clause0_peaks_ty, Clause0_nodes_to_pin_ty>}::call_once]:
     Source: 'tests/src/rpitit-default-closure.rs', lines 11:30-11:54 -/
+@[trait_default]
 def
   Family.nodes_to_pin.closure.Insts.CoreOpsFunctionFnOnceTupleShared0PairU64U32Bool.call_once
-  {Self : Type _} {Clause0_peaks_ty : Type _} {Clause0_nodes_to_pin_ty :
-  Type _}
+  (Self : Type _) (Clause0_peaks_ty : Type _) (Clause0_nodes_to_pin_ty :
+  Type _)
   (c : Family.nodes_to_pin.closure Self Clause0_peaks_ty
   Clause0_nodes_to_pin_ty) (p : (Std.U64 × Std.U32)) :
   RustM Bool
   := do
   let (b, _) ←
     Family.nodes_to_pin.closure.Insts.CoreOpsFunctionFnMutTupleShared0PairU64U32Bool.call_mut
-      c p
+      Self Clause0_peaks_ty Clause0_nodes_to_pin_ty c p
   ok b
 
 /-- Trait implementation: [rpitit_default_closure::Family::nodes_to_pin::{impl core::ops::function::FnOnce<(&'_0 (u64, u32),), bool> for rpitit_default_closure::Family::nodes_to_pin::{closure}<Self, Clause0_peaks_ty, Clause0_nodes_to_pin_ty>}]
     Source: 'tests/src/rpitit-default-closure.rs', lines 11:30-11:54 -/
-@[reducible]
+@[reducible, trait_default]
 def
   Family.nodes_to_pin.closure.Insts.CoreOpsFunctionFnOnceTupleShared0PairU64U32Bool
   (Self : Type _) (Clause0_peaks_ty : Type _) (Clause0_nodes_to_pin_ty :
@@ -229,11 +235,12 @@ def
   Clause0_peaks_ty Clause0_nodes_to_pin_ty) (Std.U64 × Std.U32) Bool := {
   call_once :=
     Family.nodes_to_pin.closure.Insts.CoreOpsFunctionFnOnceTupleShared0PairU64U32Bool.call_once
+    Self Clause0_peaks_ty Clause0_nodes_to_pin_ty
 }
 
 /-- Trait implementation: [rpitit_default_closure::Family::nodes_to_pin::{impl core::ops::function::FnMut<(&'_0 (u64, u32),), bool> for rpitit_default_closure::Family::nodes_to_pin::{closure}<Self, Clause0_peaks_ty, Clause0_nodes_to_pin_ty>}]
     Source: 'tests/src/rpitit-default-closure.rs', lines 11:30-11:54 -/
-@[reducible]
+@[reducible, trait_default]
 def
   Family.nodes_to_pin.closure.Insts.CoreOpsFunctionFnMutTupleShared0PairU64U32Bool
   (Self : Type _) (Clause0_peaks_ty : Type _) (Clause0_nodes_to_pin_ty :
@@ -244,6 +251,7 @@ def
     Self Clause0_peaks_ty Clause0_nodes_to_pin_ty
   call_mut :=
     Family.nodes_to_pin.closure.Insts.CoreOpsFunctionFnMutTupleShared0PairU64U32Bool.call_mut
+    Self Clause0_peaks_ty Clause0_nodes_to_pin_ty
 }
 
 /-- [rpitit_default_closure::Family::nodes_to_pin]:
@@ -261,7 +269,8 @@ def Family.nodes_to_pin.default
   := do
   let t ← FamilyInst.peaks p
   let f ←
-    FamilyInst.coreitertraitsiteratorIteratorSelf_peaks_tyPairU64U32Inst.filter
+    core.iter.traits.iterator.Iterator.filter.default
+      FamilyInst.coreitertraitsiteratorIteratorSelf_peaks_tyPairU64U32Inst
       (Family.nodes_to_pin.closure.Insts.CoreOpsFunctionFnMutTupleShared0PairU64U32Bool
       Self Clause0_peaks_ty Clause0_nodes_to_pin_ty) t p
   core.iter.traits.iterator.Iterator.map.default

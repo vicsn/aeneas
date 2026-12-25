@@ -54,8 +54,9 @@ def ended_shared_loan_loop
   RustM (Std.Usize × (Slice Std.U64))
   := do
   loop
-    (fun (iter1, n1, remaining1) => ended_shared_loan_loop.body
-      coreitertraitsiteratorIteratorIU64Inst iter1 n1 remaining1)
+    (fun ((iter1, n1, remaining1) : (I × Std.Usize × (Slice Std.U64))) =>
+      ended_shared_loan_loop.body coreitertraitsiteratorIteratorIU64Inst iter1
+      n1 remaining1)
     (iter, n, remaining)
 
 /-- [loop_ended_values::ended_shared_loan]:
@@ -85,6 +86,7 @@ def loop_after_loop.closure := Std.U64
 
 /-- [loop_ended_values::loop_after_loop::{impl core::ops::function::FnMut<(&'_1 u64,), bool> for loop_ended_values::loop_after_loop::{closure}<'_0>}::call_mut]:
     Source: 'tests/src/loop-ended-values.rs', lines 32:76-32:92 -/
+@[trait_default]
 def
   loop_after_loop.closure.Insts.CoreOpsFunctionFnMutTupleShared1U64Bool.call_mut
   (c : loop_after_loop.closure) (tupled_args : Std.U64) :
@@ -94,6 +96,7 @@ def
 
 /-- [loop_ended_values::loop_after_loop::{impl core::ops::function::FnOnce<(&'_1 u64,), bool> for loop_ended_values::loop_after_loop::{closure}<'_0>}::call_once]:
     Source: 'tests/src/loop-ended-values.rs', lines 32:76-32:92 -/
+@[trait_default]
 def
   loop_after_loop.closure.Insts.CoreOpsFunctionFnOnceTupleShared1U64Bool.call_once
   (c : loop_after_loop.closure) (i : Std.U64) : RustM Bool := do
@@ -104,7 +107,7 @@ def
 
 /-- Trait implementation: [loop_ended_values::loop_after_loop::{impl core::ops::function::FnOnce<(&'_1 u64,), bool> for loop_ended_values::loop_after_loop::{closure}<'_0>}]
     Source: 'tests/src/loop-ended-values.rs', lines 32:76-32:92 -/
-@[reducible]
+@[reducible, trait_default]
 def loop_after_loop.closure.Insts.CoreOpsFunctionFnOnceTupleShared1U64Bool :
   core.ops.function.FnOnce loop_after_loop.closure Std.U64 Bool := {
   call_once :=
@@ -113,7 +116,7 @@ def loop_after_loop.closure.Insts.CoreOpsFunctionFnOnceTupleShared1U64Bool :
 
 /-- Trait implementation: [loop_ended_values::loop_after_loop::{impl core::ops::function::FnMut<(&'_1 u64,), bool> for loop_ended_values::loop_after_loop::{closure}<'_0>}]
     Source: 'tests/src/loop-ended-values.rs', lines 32:76-32:92 -/
-@[reducible]
+@[reducible, trait_default]
 def loop_after_loop.closure.Insts.CoreOpsFunctionFnMutTupleShared1U64Bool :
   core.ops.function.FnMut loop_after_loop.closure Std.U64 Bool := {
   FnOnceInst :=
@@ -155,8 +158,9 @@ def loop_after_loop_loop0_loop0
   RustM Std.Usize
   := do
   loop
-    (fun (iter1, n1, remaining1) => loop_after_loop_loop0_loop0.body iter1 n1
-      remaining1)
+    (fun ((iter1, n1, remaining1) : ((core.slice.iter.Iter Std.U64) ×
+      Std.Usize × (Slice Std.U64))) => loop_after_loop_loop0_loop0.body iter1
+      n1 remaining1)
     (iter, n, remaining)
 
 /-- [loop_ended_values::loop_after_loop]: loop body 0:
@@ -192,8 +196,8 @@ def loop_after_loop_loop0
   RustM (Option Std.Usize)
   := do
   loop
-    (fun (iter1, previous1) => loop_after_loop_loop0.body locations peaks iter1
-      previous1)
+    (fun ((iter1, previous1) : ((core.slice.iter.Iter Std.U64) × Std.U64)) =>
+      loop_after_loop_loop0.body locations peaks iter1 previous1)
     (iter, previous)
 
 /-- [loop_ended_values::loop_after_loop]:

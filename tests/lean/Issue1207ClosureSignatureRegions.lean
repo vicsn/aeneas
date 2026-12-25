@@ -39,6 +39,7 @@ def make (x : Std.U8) : RustM make.closure := do
 
 /-- [issue_1207_closure_signature_regions::make::{impl core::ops::function::Fn<(), u8> for issue_1207_closure_signature_regions::make::{closure}<'_0>}::call]:
     Source: 'tests/src/issue-1207-closure-signature-regions.rs', lines 12:4-12:14 -/
+@[trait_default]
 def make.closure.Insts.CoreOpsFunctionFnTupleU8.call
   (c : make.closure) (_ : Unit) : RustM Std.U8 := do
   ok c
@@ -50,6 +51,7 @@ def iter_of.closure := Std.U8
 
 /-- [issue_1207_closure_signature_regions::iter_of::{impl core::ops::function::FnMut<(i32,), u8> for issue_1207_closure_signature_regions::iter_of::{closure}<'_0>}::call_mut]:
     Source: 'tests/src/issue-1207-closure-signature-regions.rs', lines 17:15-17:26 -/
+@[trait_default]
 def iter_of.closure.Insts.CoreOpsFunctionFnMutTupleI32U8.call_mut
   (c : iter_of.closure) (tupled_args : Std.I32) :
   RustM (Std.U8 × iter_of.closure)
@@ -58,6 +60,7 @@ def iter_of.closure.Insts.CoreOpsFunctionFnMutTupleI32U8.call_mut
 
 /-- [issue_1207_closure_signature_regions::iter_of::{impl core::ops::function::FnOnce<(i32,), u8> for issue_1207_closure_signature_regions::iter_of::{closure}<'_0>}::call_once]:
     Source: 'tests/src/issue-1207-closure-signature-regions.rs', lines 17:15-17:26 -/
+@[trait_default]
 def iter_of.closure.Insts.CoreOpsFunctionFnOnceTupleI32U8.call_once
   (c : iter_of.closure) (i : Std.I32) : RustM Std.U8 := do
   let (i1, _) ←
@@ -66,7 +69,7 @@ def iter_of.closure.Insts.CoreOpsFunctionFnOnceTupleI32U8.call_once
 
 /-- Trait implementation: [issue_1207_closure_signature_regions::iter_of::{impl core::ops::function::FnOnce<(i32,), u8> for issue_1207_closure_signature_regions::iter_of::{closure}<'_0>}]
     Source: 'tests/src/issue-1207-closure-signature-regions.rs', lines 17:15-17:26 -/
-@[reducible]
+@[reducible, trait_default]
 def iter_of.closure.Insts.CoreOpsFunctionFnOnceTupleI32U8 :
   core.ops.function.FnOnce iter_of.closure Std.I32 Std.U8 := {
   call_once := iter_of.closure.Insts.CoreOpsFunctionFnOnceTupleI32U8.call_once
@@ -74,7 +77,7 @@ def iter_of.closure.Insts.CoreOpsFunctionFnOnceTupleI32U8 :
 
 /-- Trait implementation: [issue_1207_closure_signature_regions::iter_of::{impl core::ops::function::FnMut<(i32,), u8> for issue_1207_closure_signature_regions::iter_of::{closure}<'_0>}]
     Source: 'tests/src/issue-1207-closure-signature-regions.rs', lines 17:15-17:26 -/
-@[reducible]
+@[reducible, trait_default]
 def iter_of.closure.Insts.CoreOpsFunctionFnMutTupleI32U8 :
   core.ops.function.FnMut iter_of.closure Std.I32 Std.U8 := {
   FnOnceInst := iter_of.closure.Insts.CoreOpsFunctionFnOnceTupleI32U8
@@ -120,6 +123,7 @@ def nested (x : Std.U8) : RustM (Holder nested.closure) := do
 
 /-- [issue_1207_closure_signature_regions::nested::{impl core::ops::function::Fn<(), u8> for issue_1207_closure_signature_regions::nested::{closure}<'_0>}::call]:
     Source: 'tests/src/issue-1207-closure-signature-regions.rs', lines 31:11-31:21 -/
+@[trait_default]
 def nested.closure.Insts.CoreOpsFunctionFnTupleU8.call
   (c : nested.closure) (_ : Unit) : RustM Std.U8 := do
   ok c

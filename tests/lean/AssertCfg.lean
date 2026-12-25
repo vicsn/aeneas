@@ -294,7 +294,8 @@ def assert_in_loop_loop
   RustM Unit
   := do
   loop
-    (fun iter1 => assert_in_loop_loop.body a iter1)
+    (fun (iter1 : core.ops.range.Range Std.Usize) => assert_in_loop_loop.body a
+      iter1)
     iter
 
 /-- [assert_cfg::assert_in_loop]:

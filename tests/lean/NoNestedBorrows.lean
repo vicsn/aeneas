@@ -133,7 +133,7 @@ def test_neg1 : RustM Unit := do
     Source: 'tests/src/no_nested_borrows.rs', lines 101:0-110:1
     Visibility: public -/
 def refs_test1 : RustM Unit := do
-  massert (1#i32 = 1#i32)
+  ok ()
 
 /- Unit test for [no_nested_borrows::refs_test1] -/
 #guard (refs_test1).reducesTo ()
@@ -142,10 +142,7 @@ def refs_test1 : RustM Unit := do
     Source: 'tests/src/no_nested_borrows.rs', lines 113:0-125:1
     Visibility: public -/
 def refs_test2 : RustM Unit := do
-  massert (2#i32 = 2#i32)
-  massert (0#i32 = 0#i32)
-  massert (2#i32 = 2#i32)
-  massert (2#i32 = 2#i32)
+  ok ()
 
 /- Unit test for [no_nested_borrows::refs_test2] -/
 #guard (refs_test2).reducesTo ()
@@ -235,9 +232,9 @@ def test_split_list : RustM Unit := do
 def choose
   {T : Type _} (b : Bool) (x : T) (y : T) : RustM (T × (T → (T × T))) := do
   if b
-  then let back := fun x1 => (x1, y)
+  then let back := fun (x1 : T) => (x1, y)
        ok (x, back)
-  else let back := fun y1 => (x, y1)
+  else let back := fun (y1 : T) => (x, y1)
        ok (y, back)
 
 /-- [no_nested_borrows::choose_test]:
@@ -317,13 +314,13 @@ def list_nth_mut
   match l with
   | List.Cons x tl =>
     if i = 0#u32
-    then let back := fun t => List.Cons t tl
+    then let back := fun (t : T) => List.Cons t tl
          ok (x, back)
     else
       let i1 ← i - 1#u32
       let (x1, list_nth_mut_back) ← list_nth_mut tl i1
-      let back := fun t => let tl1 := list_nth_mut_back t
-                           List.Cons x tl1
+      let back := fun (t : T) => let tl1 := list_nth_mut_back t
+                                 List.Cons x tl1
       ok (x1, back)
   | List.Nil => fail panic
 partial_fixpoint
@@ -385,7 +382,7 @@ def id_mut_pair1
   {T1 : Type _} {T2 : Type _} (x : T1) (y : T2) :
   RustM ((T1 × T2) × ((T1 × T2) → (T1 × T2)))
   := do
-  ok ((x, y), fun p => p)
+  ok ((x, y), fun (p : (T1 × T2)) => p)
 
 /-- [no_nested_borrows::id_mut_pair2]:
     Source: 'tests/src/no_nested_borrows.rs', lines 352:0-354:1
@@ -394,7 +391,7 @@ def id_mut_pair2
   {T1 : Type _} {T2 : Type _} (p : (T1 × T2)) :
   RustM ((T1 × T2) × ((T1 × T2) → (T1 × T2)))
   := do
-  ok (p, fun p1 => p1)
+  ok (p, fun (p1 : (T1 × T2)) => p1)
 
 /-- [no_nested_borrows::id_mut_pair3]:
     Source: 'tests/src/no_nested_borrows.rs', lines 356:0-358:1
@@ -403,7 +400,7 @@ def id_mut_pair3
   {T1 : Type _} {T2 : Type _} (x : T1) (y : T2) :
   RustM ((T1 × T2) × (T1 → T1) × (T2 → T2))
   := do
-  ok ((x, y), fun x1 => x1, fun y1 => y1)
+  ok ((x, y), fun (x1 : T1) => x1, fun (y1 : T2) => y1)
 
 /-- [no_nested_borrows::id_mut_pair4]:
     Source: 'tests/src/no_nested_borrows.rs', lines 360:0-362:1
@@ -412,7 +409,7 @@ def id_mut_pair4
   {T1 : Type _} {T2 : Type _} (p : (T1 × T2)) :
   RustM ((T1 × T2) × (T1 → T1) × (T2 → T2))
   := do
-  ok (p, fun p1 => p1, fun p1 => p1)
+  ok (p, fun (p1 : T1) => p1, fun (p1 : T2) => p1)
 
 /-- [no_nested_borrows::StructWithTuple]
     Source: 'tests/src/no_nested_borrows.rs', lines 367:0-369:1
@@ -616,7 +613,7 @@ def borrow_mut_tuple
   {T : Type _} {U : Type _} (x : (T × U)) :
   RustM ((T × U) × ((T × U) → (T × U)))
   := do
-  ok (x, fun x1 => x1)
+  ok (x, fun (x1 : (T × U)) => x1)
 
 /-- [no_nested_borrows::ExpandSimpliy::Wrapper]
     Source: 'tests/src/no_nested_borrows.rs', lines 541:4-541:32

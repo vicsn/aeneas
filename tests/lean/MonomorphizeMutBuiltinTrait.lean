@@ -73,9 +73,11 @@ def View.Insts.CoreOpsIndexIndexMutUsizeSliceU8.index_mut
     core.slice.index.Slice.index_mut
       (core.slice.index.SliceIndexRangeUsizeSlice Std.U8) self.data
       { start := i, «end» := i2 }
-  let back := fun s1 => let s2 := index_mut_back s1
-                        { self with data := s2 }
-  let back1 := fun self1 => { self with data := self1.data }
+  let back :=
+    fun (s1 : Slice Std.U8) =>
+      let s2 := index_mut_back s1
+      { self with data := s2 }
+  let back1 := fun (self1 : View) => { self with data := self1.data }
   ok (s, back, back1)
 
 /-- Trait implementation: [monomorphize_mut_builtin_trait::{impl core::ops::index::IndexMut::<monomorphize_mut_builtin_trait::View<_>, _, _><'_0, [u8]> for usize}]
@@ -105,7 +107,7 @@ def set
     View.Insts.CoreOpsIndexIndexMutUsizeSliceU8.index_mut v i
   let s1 ← Slice.update s 0#usize x
   let v1 := index_mut_back s1
-  let back := fun v2 => { v with data := (index_mut_back1 v2).data }
+  let back := fun (v2 : View) => { v with data := (index_mut_back1 v2).data }
   ok (v1, back)
 
 /-- [monomorphize_mut_builtin_trait::set_then_get]:

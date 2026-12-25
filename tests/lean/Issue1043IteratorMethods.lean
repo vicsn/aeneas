@@ -27,6 +27,7 @@ def indexed_squares.closure (I : Type _) := Unit
 
 /-- [issue_1043_iterator_methods::indexed_squares::{impl core::ops::function::FnMut<((usize, u32),), u32> for issue_1043_iterator_methods::indexed_squares::{closure}<I>}::call_mut]:
     Source: 'tests/src/issue-1043-iterator-methods.rs', lines 10:25-10:46 -/
+@[trait_default]
 def
   indexed_squares.closure.Insts.CoreOpsFunctionFnMutTuplePairUsizeU32U32.call_mut
   {I : Type _} (coreitertraitsiteratorIteratorIU32Inst :
@@ -41,6 +42,7 @@ def
 
 /-- [issue_1043_iterator_methods::indexed_squares::{impl core::ops::function::FnOnce<((usize, u32),), u32> for issue_1043_iterator_methods::indexed_squares::{closure}<I>}::call_once]:
     Source: 'tests/src/issue-1043-iterator-methods.rs', lines 10:25-10:46 -/
+@[trait_default]
 def
   indexed_squares.closure.Insts.CoreOpsFunctionFnOnceTuplePairUsizeU32U32.call_once
   {I : Type _} (coreitertraitsiteratorIteratorIU32Inst :
@@ -55,7 +57,7 @@ def
 
 /-- Trait implementation: [issue_1043_iterator_methods::indexed_squares::{impl core::ops::function::FnOnce<((usize, u32),), u32> for issue_1043_iterator_methods::indexed_squares::{closure}<I>}]
     Source: 'tests/src/issue-1043-iterator-methods.rs', lines 10:25-10:46 -/
-@[reducible]
+@[reducible, trait_default]
 def indexed_squares.closure.Insts.CoreOpsFunctionFnOnceTuplePairUsizeU32U32 {I
   : Type _} (coreitertraitsiteratorIteratorIU32Inst :
   core.iter.traits.iterator.Iterator I Std.U32) : core.ops.function.FnOnce
@@ -67,7 +69,7 @@ def indexed_squares.closure.Insts.CoreOpsFunctionFnOnceTuplePairUsizeU32U32 {I
 
 /-- Trait implementation: [issue_1043_iterator_methods::indexed_squares::{impl core::ops::function::FnMut<((usize, u32),), u32> for issue_1043_iterator_methods::indexed_squares::{closure}<I>}]
     Source: 'tests/src/issue-1043-iterator-methods.rs', lines 10:25-10:46 -/
-@[reducible]
+@[reducible, trait_default]
 def indexed_squares.closure.Insts.CoreOpsFunctionFnMutTuplePairUsizeU32U32 {I :
   Type _} (coreitertraitsiteratorIteratorIU32Inst :
   core.iter.traits.iterator.Iterator I Std.U32) : core.ops.function.FnMut

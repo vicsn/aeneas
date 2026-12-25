@@ -123,6 +123,7 @@ def ops.closure := Unit
 
 /-- [fn_item_higher_ranked::ops::{impl core::ops::function::FnMut<(&'_0 u32,), u32> for fn_item_higher_ranked::ops::{closure}<'_0>}::call_mut]:
     Source: 'tests/src/fn-item-higher-ranked.rs', lines 26:17-26:38 -/
+@[trait_default]
 def ops.closure.Insts.CoreOpsFunctionFnMutTupleShared0U32U32.call_mut
   (c : ops.closure) (tupled_args : Std.U32) :
   RustM (Std.U32 × ops.closure)
@@ -132,6 +133,7 @@ def ops.closure.Insts.CoreOpsFunctionFnMutTupleShared0U32U32.call_mut
 
 /-- [fn_item_higher_ranked::ops::{impl core::ops::function::FnOnce<(&'_0 u32,), u32> for fn_item_higher_ranked::ops::{closure}<'_0>}::call_once]:
     Source: 'tests/src/fn-item-higher-ranked.rs', lines 26:17-26:38 -/
+@[trait_default]
 def ops.closure.Insts.CoreOpsFunctionFnOnceTupleShared0U32U32.call_once
   (c : ops.closure) (i : Std.U32) : RustM Std.U32 := do
   let (i1, _) ←
@@ -140,7 +142,7 @@ def ops.closure.Insts.CoreOpsFunctionFnOnceTupleShared0U32U32.call_once
 
 /-- Trait implementation: [fn_item_higher_ranked::ops::{impl core::ops::function::FnOnce<(&'_0 u32,), u32> for fn_item_higher_ranked::ops::{closure}<'_0>}]
     Source: 'tests/src/fn-item-higher-ranked.rs', lines 26:17-26:38 -/
-@[reducible]
+@[reducible, trait_default]
 def ops.closure.Insts.CoreOpsFunctionFnOnceTupleShared0U32U32 :
   core.ops.function.FnOnce ops.closure Std.U32 Std.U32 := {
   call_once :=
@@ -149,7 +151,7 @@ def ops.closure.Insts.CoreOpsFunctionFnOnceTupleShared0U32U32 :
 
 /-- Trait implementation: [fn_item_higher_ranked::ops::{impl core::ops::function::FnMut<(&'_0 u32,), u32> for fn_item_higher_ranked::ops::{closure}<'_0>}]
     Source: 'tests/src/fn-item-higher-ranked.rs', lines 26:17-26:38 -/
-@[reducible]
+@[reducible, trait_default]
 def ops.closure.Insts.CoreOpsFunctionFnMutTupleShared0U32U32 :
   core.ops.function.FnMut ops.closure Std.U32 Std.U32 := {
   FnOnceInst := ops.closure.Insts.CoreOpsFunctionFnOnceTupleShared0U32U32
@@ -198,7 +200,8 @@ def sum_ops_loop
   RustM Std.U32
   := do
   loop
-    (fun (iter1, s1) => sum_ops_loop.body iter1 s1)
+    (fun ((iter1, s1) : ((core.iter.adapters.map.Map (core.slice.iter.Iter
+      Std.U32) ops.closure) × Std.U32)) => sum_ops_loop.body iter1 s1)
     (iter, s)
 
 /-- [fn_item_higher_ranked::sum_ops]:

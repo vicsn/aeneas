@@ -29,14 +29,6 @@ namespace excluded_trait_decl
 @[reducible]
 def S := Unit
 
-/-- [excluded_trait_decl::{impl excluded_trait_decl::Good for excluded_trait_decl::S}::get]:
-    Source: 'tests/src/excluded-trait-decl.rs', lines 16:4-18:5
-    Visibility: public -/
-def
-  «sorry /- Could not find: excluded_trait_decl::{impl excluded_trait_decl::Good for excluded_trait_decl::S}::get-/»
-  (self : S) : RustM Std.U32 := do
-  ok 0#u32
-
 /-- [excluded_trait_decl::call_s]:
     Source: 'tests/src/excluded-trait-decl.rs', lines 25:0-27:1
     Visibility: public -/

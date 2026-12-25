@@ -192,7 +192,8 @@ def test_range_u8_loop.body
 def test_range_u8_loop
   (iter : core.ops.range.Range Std.U8) (count : Std.U32) : RustM Std.U32 := do
   loop
-    (fun (iter1, count1) => test_range_u8_loop.body iter1 count1)
+    (fun ((iter1, count1) : ((core.ops.range.Range Std.U8) × Std.U32)) =>
+      test_range_u8_loop.body iter1 count1)
     (iter, count)
 
 /-- [iter_adapters::test_range_u8]:
@@ -227,7 +228,8 @@ def test_range_u16_loop.body
 def test_range_u16_loop
   (iter : core.ops.range.Range Std.U16) (count : Std.U32) : RustM Std.U32 := do
   loop
-    (fun (iter1, count1) => test_range_u16_loop.body iter1 count1)
+    (fun ((iter1, count1) : ((core.ops.range.Range Std.U16) × Std.U32)) =>
+      test_range_u16_loop.body iter1 count1)
     (iter, count)
 
 /-- [iter_adapters::test_range_u16]:
@@ -262,7 +264,8 @@ def test_range_u32_loop.body
 def test_range_u32_loop
   (iter : core.ops.range.Range Std.U32) (count : Std.U32) : RustM Std.U32 := do
   loop
-    (fun (iter1, count1) => test_range_u32_loop.body iter1 count1)
+    (fun ((iter1, count1) : ((core.ops.range.Range Std.U32) × Std.U32)) =>
+      test_range_u32_loop.body iter1 count1)
     (iter, count)
 
 /-- [iter_adapters::test_range_u32]:
@@ -297,7 +300,8 @@ def test_range_u64_loop.body
 def test_range_u64_loop
   (iter : core.ops.range.Range Std.U64) (count : Std.U64) : RustM Std.U64 := do
   loop
-    (fun (iter1, count1) => test_range_u64_loop.body iter1 count1)
+    (fun ((iter1, count1) : ((core.ops.range.Range Std.U64) × Std.U64)) =>
+      test_range_u64_loop.body iter1 count1)
     (iter, count)
 
 /-- [iter_adapters::test_range_u64]:
@@ -334,7 +338,8 @@ def test_range_usize_loop
   RustM Std.Usize
   := do
   loop
-    (fun (iter1, count1) => test_range_usize_loop.body iter1 count1)
+    (fun ((iter1, count1) : ((core.ops.range.Range Std.Usize) × Std.Usize)) =>
+      test_range_usize_loop.body iter1 count1)
     (iter, count)
 
 /-- [iter_adapters::test_range_usize]:
@@ -370,7 +375,8 @@ def test_range_empty_loop.body
 def test_range_empty_loop
   (iter : core.ops.range.Range Std.U8) (count : Std.U32) : RustM Std.U32 := do
   loop
-    (fun (iter1, count1) => test_range_empty_loop.body iter1 count1)
+    (fun ((iter1, count1) : ((core.ops.range.Range Std.U8) × Std.U32)) =>
+      test_range_empty_loop.body iter1 count1)
     (iter, count)
 
 /-- [iter_adapters::test_range_empty]:

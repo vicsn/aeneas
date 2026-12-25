@@ -72,7 +72,7 @@ def count_loop
   RustM (core.result.Result Std.Usize Error)
   := do
   loop
-    (fun (t1, n1) => count_loop.body t1 n1)
+    (fun ((t1, n1) : ((Slice Std.U8) × Std.Usize)) => count_loop.body t1 n1)
     (t, n)
 
 /-- [loop_return_const_ref::count]:
@@ -127,7 +127,8 @@ def count_strict_loop
   RustM (core.result.Result Std.Usize Error)
   := do
   loop
-    (fun (t1, n1, odd1) => count_strict_loop.body strict t1 n1 odd1)
+    (fun ((t1, n1, odd1) : ((Slice Std.U8) × Std.Usize × Bool)) =>
+      count_strict_loop.body strict t1 n1 odd1)
     (t, n, odd)
 
 /-- [loop_return_const_ref::count_strict]:
@@ -170,7 +171,7 @@ def first_zero_loop
   RustM (core.result.Result Std.Usize Str)
   := do
   loop
-    (fun i1 => first_zero_loop.body bytes i1)
+    (fun (i1 : Std.Usize) => first_zero_loop.body bytes i1)
     i
 
 /-- [loop_return_const_ref::first_zero]:

@@ -27,6 +27,7 @@ def second.closure := Unit
 
 /-- [closure_output_borrow::second::{impl core::ops::function::Fn<(&'_0 (u64, u32),), &'_1 u32> for closure_output_borrow::second::{closure}<'_0, '_1>}::call]:
     Source: 'tests/src/closure-output-borrow.rs', lines 4:12-4:36 -/
+@[trait_default]
 def second.closure.Insts.CoreOpsFunctionFnTupleShared0PairU64U32Shared1U32.call
   (c : second.closure) (tupled_args : (Std.U64 × Std.U32)) :
   RustM Std.U32
@@ -48,6 +49,7 @@ def captured.closure := (Std.U64 × Std.U32)
 
 /-- [closure_output_borrow::captured::{impl core::ops::function::Fn<(), &'_0 u64> for closure_output_borrow::captured::{closure}<'_0, '_1>}::call]:
     Source: 'tests/src/closure-output-borrow.rs', lines 9:12-9:19 -/
+@[trait_default]
 def captured.closure.Insts.CoreOpsFunctionFnTupleShared0U64.call
   (c : captured.closure) (_ : Unit) : RustM Std.U64 := do
   let (i, _) := c

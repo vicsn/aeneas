@@ -52,7 +52,7 @@ def sum_loop
   RustM Std.U32
   := do
   loop
-    (fun (it1, acc1) => sum_loop.body
+    (fun ((it1, acc1) : (Clause0_IntoIter × Std.U32)) => sum_loop.body
       coreitertraitscollectIntoIteratorIU32Clause0_IntoIterInst it1 acc1)
     (it, acc)
 
@@ -115,7 +115,8 @@ def rle_loop
   RustM ((alloc.vec.Vec Std.U8) × Std.U8 × Std.U8)
   := do
   loop
-    (fun (iter1, v1, count2, current1) => rle_loop.body
+    (fun ((iter1, v1, count2, current1) : (Clause0_IntoIter × (alloc.vec.Vec
+      Std.U8) × Std.U8 × Std.U8)) => rle_loop.body
       coreitertraitscollectIntoIteratorT0U8Clause0_IntoIterInst iter1 v1 count2
       current1)
     (iter, v, count1, current)
@@ -174,8 +175,8 @@ def count_loop
   RustM Std.U32
   := do
   loop
-    (fun (it1, n1) => count_loop.body coreitertraitscollectIntoIteratorInst it1
-      n1)
+    (fun ((it1, n1) : (Clause0_IntoIter × Std.U32)) => count_loop.body
+      coreitertraitscollectIntoIteratorInst it1 n1)
     (it, n)
 
 /-- [issue_1436_loop_generics::count]:
@@ -229,7 +230,8 @@ def loop_wrap_loop
   RustM Std.U32
   := do
   loop
-    (fun (acc1, i1) => loop_wrap_loop.body WrapInst w n acc1 i1)
+    (fun ((acc1, i1) : (Std.U32 × Std.U32)) => loop_wrap_loop.body WrapInst w
+      n acc1 i1)
     (acc, i)
 
 /-- [issue_1436_loop_generics::loop_wrap]:
@@ -275,7 +277,8 @@ def loop_const_generic_loop
   RustM Std.U32
   := do
   loop
-    (fun (acc1, i1) => loop_const_generic_loop.body HasNInst x n acc1 i1)
+    (fun ((acc1, i1) : (Std.U32 × Std.U32)) => loop_const_generic_loop.body
+      HasNInst x n acc1 i1)
     (acc, i)
 
 /-- [issue_1436_loop_generics::loop_const_generic]:
@@ -321,7 +324,8 @@ def loop_wrap2_loop
   RustM Std.U32
   := do
   loop
-    (fun (acc1, i1) => loop_wrap2_loop.body Wrap2Inst w n acc1 i1)
+    (fun ((acc1, i1) : (Std.U32 × Std.U32)) => loop_wrap2_loop.body Wrap2Inst
+      w n acc1 i1)
     (acc, i)
 
 /-- [issue_1436_loop_generics::loop_wrap2]:

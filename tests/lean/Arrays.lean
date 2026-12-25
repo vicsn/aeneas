@@ -482,7 +482,7 @@ def sum_loop.body
 def sum_loop
   (s : Slice Std.U32) (sum1 : Std.U32) (i : Std.Usize) : RustM Std.U32 := do
   loop
-    (fun (sum3, i1) => sum_loop.body s sum3 i1)
+    (fun ((sum3, i1) : (Std.U32 × Std.Usize)) => sum_loop.body s sum3 i1)
     (sum1, i)
 
 /-- [arrays::sum]:
@@ -520,7 +520,7 @@ def sum2_loop
   RustM Std.U32
   := do
   loop
-    (fun (sum3, i1) => sum2_loop.body s s2 sum3 i1)
+    (fun ((sum3, i1) : (Std.U32 × Std.Usize)) => sum2_loop.body s s2 sum3 i1)
     (sum1, i)
 
 /-- [arrays::sum2]:
@@ -608,9 +608,10 @@ def zero_slice_loop.body
   RustM (ControlFlow ((Slice Std.U8) × Std.Usize) (Slice Std.U8))
   := do
   if i < len
-  then let s ← Slice.update a i 0#u8
-       let i1 ← i + 1#usize
-       ok (cont (s, i1))
+  then
+    let a1 ← Slice.update a i 0#u8
+    let i1 ← i + 1#usize
+    ok (cont (a1, i1))
   else ok (done a)
 
 /-- [arrays::zero_slice]: loop 0:
@@ -622,7 +623,8 @@ def zero_slice_loop
   RustM (Slice Std.U8)
   := do
   loop
-    (fun (a1, i1) => zero_slice_loop.body len a1 i1)
+    (fun ((a1, i1) : ((Slice Std.U8) × Std.Usize)) => zero_slice_loop.body len
+      a1 i1)
     (a, i)
 
 /-- [arrays::zero_slice]:
@@ -649,7 +651,7 @@ def iter_mut_slice_loop.body
 @[rust_loop]
 def iter_mut_slice_loop (len : Std.Usize) (i : Std.Usize) : RustM Unit := do
   loop
-    (fun i1 => iter_mut_slice_loop.body len i1)
+    (fun (i1 : Std.Usize) => iter_mut_slice_loop.body len i1)
     i
 
 /-- [arrays::iter_mut_slice]:
@@ -684,7 +686,8 @@ def sum_mut_slice_loop.body
 def sum_mut_slice_loop
   (a : Slice Std.U32) (i : Std.Usize) (s : Std.U32) : RustM Std.U32 := do
   loop
-    (fun (i1, s1) => sum_mut_slice_loop.body a i1 s1)
+    (fun ((i1, s1) : (Std.Usize × Std.U32)) => sum_mut_slice_loop.body a i1
+      s1)
     (i, s)
 
 /-- [arrays::sum_mut_slice]:
@@ -707,12 +710,12 @@ def add_acc_loop.body
   if i < 256#usize
   then
     let a ← Array.index_usize paSrc i
-    let a1 ← Array.update paSrc i 0#u32
+    let paSrc1 ← Array.update paSrc i 0#u32
     let c ← Array.index_usize peDst i
     let c1 ← c + a
-    let a2 ← Array.update peDst i c1
+    let peDst1 ← Array.update peDst i c1
     let i1 ← i + 1#usize
-    ok (cont (a1, a2, i1))
+    ok (cont (paSrc1, peDst1, i1))
   else ok (done (paSrc, peDst))
 
 /-- [arrays::add_acc]: loop 0:

@@ -46,7 +46,8 @@ def sum_until_loop
   RustM Std.U32
   := do
   loop
-    (fun (iter1, n1) => sum_until_loop.body count iter1 n1)
+    (fun ((iter1, n1) : ((core.slice.iter.Iter Std.U32) × Std.U32)) =>
+      sum_until_loop.body count iter1 n1)
     (iter, n)
 
 /-- [issue_1604_break_slice_iter::sum_until]:
@@ -89,7 +90,8 @@ def total_len_until_loop
   RustM Std.Usize
   := do
   loop
-    (fun (iter1, t1) => total_len_until_loop.body max iter1 t1)
+    (fun ((iter1, t1) : ((core.slice.iter.Iter (alloc.vec.Vec Std.U8)) ×
+      Std.Usize)) => total_len_until_loop.body max iter1 t1)
     (iter, t)
 
 /-- [issue_1604_break_slice_iter::total_len_until]:
@@ -131,7 +133,8 @@ def first_zero_loop
   RustM (Std.Usize × Bool)
   := do
   loop
-    (fun (iter1, i1) => first_zero_loop.body iter1 i1)
+    (fun ((iter1, i1) : ((core.slice.iter.Iter Std.U8) × Std.Usize)) =>
+      first_zero_loop.body iter1 i1)
     (iter, i)
 
 /-- [issue_1604_break_slice_iter::first_zero]:

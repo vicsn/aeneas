@@ -52,8 +52,8 @@ def update_adjacent_loop.body
     let g1 ← Slice.index_usize into i3
     let (i4, i5) ← mul2 a.value g.value g1.value
     let into1 ← Slice.update into i ({ value := i4 } : GF16)
-    let s ← Slice.update into1 i3 ({ value := i5 } : GF16)
-    ok (cont (s, i1))
+    let into2 ← Slice.update into1 i3 ({ value := i5 } : GF16)
+    ok (cont (into2, i1))
   else ok (done into)
 
 /-- [issue_1044_opaque_tuple::update_adjacent]: loop 0:
@@ -63,7 +63,8 @@ def update_adjacent_loop.body
 def update_adjacent_loop
   (a : GF16) (into : Slice GF16) (i : Std.Usize) : RustM (Slice GF16) := do
   loop
-    (fun (into1, i1) => update_adjacent_loop.body a into1 i1)
+    (fun ((into1, i1) : ((Slice GF16) × Std.Usize)) =>
+      update_adjacent_loop.body a into1 i1)
     (into, i)
 
 /-- [issue_1044_opaque_tuple::update_adjacent]:

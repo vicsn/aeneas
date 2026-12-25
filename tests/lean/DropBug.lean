@@ -41,13 +41,6 @@ def Inner.Insts.CoreOpsDropDrop.drop (self : Inner) : RustM Inner := do
   let a := to_slice_mut_back s1
   ok { buf := a }
 
-/-- Trait implementation: [drop_bug::{impl core::ops::drop::Drop for drop_bug::Inner}]
-    Source: 'tests/src/drop_bug.rs', lines 30:0-34:1 -/
-@[reducible]
-def Inner.Insts.CoreOpsDropDrop : core.ops.drop.Drop Inner := {
-  drop := Inner.Insts.CoreOpsDropDrop.drop
-}
-
 /-- [drop_bug::{drop_bug::Inner}::init]:
     Source: 'tests/src/drop_bug.rs', lines 37:4-39:5 -/
 def Inner.init

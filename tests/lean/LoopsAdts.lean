@@ -64,17 +64,18 @@ def nth_mut_loop
     if i = 0#u32
     then
       ok (some x,
-        fun o => let t := match o with
-                          | some t1 => t1
-                          | _ => x
-                 List.Cons t tl)
+        fun (o : Option T) =>
+          let t := match o with
+                   | some t1 => t1
+                   | _ => x
+          List.Cons t tl)
     else
       let i1 ← i - 1#u32
       let (o, back) ← nth_mut_loop tl i1
-      let back1 := fun o1 => let l := back o1
-                             List.Cons x l
+      let back1 := fun (o1 : Option T) => let l := back o1
+                                          List.Cons x l
       ok (o, back1)
-  | List.Nil => ok (none, fun o => List.Nil)
+  | List.Nil => ok (none, fun (o : Option T) => List.Nil)
 partial_fixpoint
 
 /-- [loops_adts::nth_mut]:

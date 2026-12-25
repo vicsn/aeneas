@@ -104,7 +104,7 @@ def count_loop
   RustM (core.result.Result Std.Usize Error)
   := do
   loop
-    (fun (t1, n1) => count_loop.body t1 n1)
+    (fun ((t1, n1) : ((Slice Std.U8) × Std.Usize)) => count_loop.body t1 n1)
     (t, n)
 
 /-- [loop_slice_cursor::count]:
@@ -157,7 +157,8 @@ def count_two_ways_loop
   RustM (core.result.Result Std.Usize Error)
   := do
   loop
-    (fun (t1, n1) => count_two_ways_loop.body t1 n1)
+    (fun ((t1, n1) : ((Slice Std.U8) × Std.Usize)) => count_two_ways_loop.body
+      t1 n1)
     (t, n)
 
 /-- [loop_slice_cursor::count_two_ways]:
@@ -175,6 +176,7 @@ def walk.closure := Unit
 
 /-- [loop_slice_cursor::walk::{impl core::ops::function::Fn<(loop_slice_cursor::Error,), loop_slice_cursor::Error> for loop_slice_cursor::walk::{closure}}::call]:
     Source: 'tests/src/loop-slice-cursor.rs', lines 78:19-81:5 -/
+@[trait_default]
 def walk.closure.Insts.CoreOpsFunctionFnTupleErrorError.call
   (c : walk.closure) (tupled_args : Error) : RustM Error := do
   match tupled_args with
@@ -183,6 +185,7 @@ def walk.closure.Insts.CoreOpsFunctionFnTupleErrorError.call
 
 /-- [loop_slice_cursor::walk::{impl core::ops::function::FnMut<(loop_slice_cursor::Error,), loop_slice_cursor::Error> for loop_slice_cursor::walk::{closure}}::call_mut]:
     Source: 'tests/src/loop-slice-cursor.rs', lines 78:19-81:5 -/
+@[trait_default]
 def walk.closure.Insts.CoreOpsFunctionFnMutTupleErrorError.call_mut
   (state : walk.closure) (args : Error) : RustM (Error × walk.closure) := do
   let e ← walk.closure.Insts.CoreOpsFunctionFnTupleErrorError.call state args
@@ -190,6 +193,7 @@ def walk.closure.Insts.CoreOpsFunctionFnMutTupleErrorError.call_mut
 
 /-- [loop_slice_cursor::walk::{impl core::ops::function::FnOnce<(loop_slice_cursor::Error,), loop_slice_cursor::Error> for loop_slice_cursor::walk::{closure}}::call_once]:
     Source: 'tests/src/loop-slice-cursor.rs', lines 78:19-81:5 -/
+@[trait_default]
 def walk.closure.Insts.CoreOpsFunctionFnOnceTupleErrorError.call_once
   (c : walk.closure) (e : Error) : RustM Error := do
   let (e1, _) ←
@@ -198,7 +202,7 @@ def walk.closure.Insts.CoreOpsFunctionFnOnceTupleErrorError.call_once
 
 /-- Trait implementation: [loop_slice_cursor::walk::{impl core::ops::function::FnOnce<(loop_slice_cursor::Error,), loop_slice_cursor::Error> for loop_slice_cursor::walk::{closure}}]
     Source: 'tests/src/loop-slice-cursor.rs', lines 78:19-81:5 -/
-@[reducible]
+@[reducible, trait_default]
 def walk.closure.Insts.CoreOpsFunctionFnOnceTupleErrorError :
   core.ops.function.FnOnce walk.closure Error Error := {
   call_once :=
@@ -280,8 +284,8 @@ def walk_loop
   RustM (core.result.Result Bool Error)
   := do
   loop
-    (fun (items1, count2, unwrapped1) => walk_loop.body items1 count2
-      unwrapped1)
+    (fun ((items1, count2, unwrapped1) : ((Slice Std.U8) × Std.Usize × Bool))
+      => walk_loop.body items1 count2 unwrapped1)
     (items, count1, unwrapped)
 
 /-- [loop_slice_cursor::walk]:

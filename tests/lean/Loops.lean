@@ -37,7 +37,7 @@ def iter_loop.body
 @[rust_loop]
 def iter_loop (max : Std.U32) (i : Std.U32) : RustM Std.U32 := do
   loop
-    (fun i1 => iter_loop.body max i1)
+    (fun (i1 : Std.U32) => iter_loop.body max i1)
     i
 
 /-- [loops::iter]:
@@ -66,7 +66,7 @@ def sum_loop.body
 @[rust_loop]
 def sum_loop (max : Std.U32) (i : Std.U32) (s : Std.U32) : RustM Std.U32 := do
   loop
-    (fun (i1, s1) => sum_loop.body max i1 s1)
+    (fun ((i1, s1) : (Std.U32 × Std.U32)) => sum_loop.body max i1 s1)
     (i, s)
 
 /-- [loops::sum]:
@@ -97,7 +97,8 @@ def sum_with_mut_borrows_loop.body
 def sum_with_mut_borrows_loop
   (max : Std.U32) (i : Std.U32) (s : Std.U32) : RustM Std.U32 := do
   loop
-    (fun (i1, s1) => sum_with_mut_borrows_loop.body max i1 s1)
+    (fun ((i1, s1) : (Std.U32 × Std.U32)) => sum_with_mut_borrows_loop.body
+      max i1 s1)
     (i, s)
 
 /-- [loops::sum_with_mut_borrows]:
@@ -128,7 +129,8 @@ def sum_with_shared_borrows_loop.body
 def sum_with_shared_borrows_loop
   (max : Std.U32) (i : Std.U32) (s : Std.U32) : RustM Std.U32 := do
   loop
-    (fun (i1, s1) => sum_with_shared_borrows_loop.body max i1 s1)
+    (fun ((i1, s1) : (Std.U32 × Std.U32)) => sum_with_shared_borrows_loop.body
+      max i1 s1)
     (i, s)
 
 /-- [loops::sum_with_shared_borrows]:
@@ -163,7 +165,7 @@ def sum_array_loop
   RustM Std.U32
   := do
   loop
-    (fun (i1, s1) => sum_array_loop.body a i1 s1)
+    (fun ((i1, s1) : (Std.Usize × Std.U32)) => sum_array_loop.body a i1 s1)
     (i, s)
 
 /-- [loops::sum_array]:
@@ -202,7 +204,8 @@ def clear_loop
   RustM (alloc.vec.Vec Std.U32)
   := do
   loop
-    (fun (v1, i1) => clear_loop.body v1 i1)
+    (fun ((v1, i1) : ((alloc.vec.Vec Std.U32) × Std.Usize)) => clear_loop.body
+      v1 i1)
     (v, i)
 
 /-- [loops::clear]:
@@ -248,12 +251,12 @@ def list_nth_mut_loop
   match ls with
   | List.Cons x tl =>
     if i = 0#u32
-    then ok (x, fun t => List.Cons t tl)
+    then ok (x, fun (t : T) => List.Cons t tl)
     else
       let i1 ← i - 1#u32
       let (t, back) ← list_nth_mut_loop tl i1
-      let back1 := fun t1 => let l := back t1
-                             List.Cons x l
+      let back1 := fun (t1 : T) => let l := back t1
+                                   List.Cons x l
       ok (t, back1)
   | List.Nil => fail panic
 partial_fixpoint
@@ -299,11 +302,11 @@ def get_elem_mut_loop
   match ls with
   | List.Cons y tl =>
     if y = x
-    then ok (y, fun i => List.Cons i tl)
+    then ok (y, fun (i : Std.Usize) => List.Cons i tl)
     else
       let (i, back) ← get_elem_mut_loop x tl
-      let back1 := fun i1 => let l := back i1
-                             List.Cons y l
+      let back1 := fun (i1 : Std.Usize) => let l := back i1
+                                           List.Cons y l
       ok (i, back1)
   | List.Nil => fail panic
 partial_fixpoint
@@ -319,8 +322,8 @@ def get_elem_mut
     alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice (List
       Std.Usize)) slots 0#usize
   let (i, back) ← get_elem_mut_loop x ls
-  let back1 := fun i1 => let l := back i1
-                         index_mut_back l
+  let back1 := fun (i1 : Std.Usize) => let l := back i1
+                                       index_mut_back l
   ok (i, back1)
 
 /-- [loops::get_elem_shared]: loop 0:
@@ -353,7 +356,7 @@ def get_elem_shared
     Visibility: public -/
 def id_mut
   {T : Type _} (ls : List T) : RustM ((List T) × (List T → List T)) := do
-  ok (ls, fun ls1 => ls1)
+  ok (ls, fun (ls1 : List T) => ls1)
 
 /-- [loops::id_shared]:
     Source: 'tests/src/loops.rs', lines 158:0-160:1
@@ -370,12 +373,12 @@ def list_nth_mut_with_id_loop
   match ls with
   | List.Cons x tl =>
     if i = 0#u32
-    then ok (x, fun t => List.Cons t tl)
+    then ok (x, fun (t : T) => List.Cons t tl)
     else
       let i1 ← i - 1#u32
       let (t, back) ← list_nth_mut_with_id_loop i1 tl
-      let back1 := fun t1 => let l := back t1
-                             List.Cons x l
+      let back1 := fun (t1 : T) => let l := back t1
+                                   List.Cons x l
       ok (t, back1)
   | List.Nil => fail panic
 partial_fixpoint
@@ -387,8 +390,8 @@ def list_nth_mut_with_id
   {T : Type _} (ls : List T) (i : Std.U32) : RustM (T × (T → List T)) := do
   let (ls1, id_mut_back) ← id_mut ls
   let (t, back) ← list_nth_mut_with_id_loop i ls1
-  let back1 := fun t1 => let l := back t1
-                         id_mut_back l
+  let back1 := fun (t1 : T) => let l := back t1
+                               id_mut_back l
   ok (t, back1)
 
 /-- [loops::list_nth_shared_with_id]: loop 0:
@@ -427,14 +430,16 @@ def list_nth_mut_pair_loop
     match ls1 with
     | List.Cons x1 tl1 =>
       if i = 0#u32
-      then ok (x0, x1, fun t => List.Cons t tl0, fun t => List.Cons t tl1)
+      then
+        ok (x0, x1, fun (t : T) => List.Cons t tl0,
+          fun (t : T) => List.Cons t tl1)
       else
         let i1 ← i - 1#u32
         let (t, t1, back, back1) ← list_nth_mut_pair_loop tl0 tl1 i1
-        let back2 := fun t2 => let l := back t2
-                               List.Cons x0 l
-        let back3 := fun t2 => let l := back1 t2
-                               List.Cons x1 l
+        let back2 := fun (t2 : T) => let l := back t2
+                                     List.Cons x0 l
+        let back3 := fun (t2 : T) => let l := back1 t2
+                                     List.Cons x1 l
         ok (t, t1, back2, back3)
     | List.Nil => fail panic
   | List.Nil => fail panic
@@ -493,14 +498,16 @@ def list_nth_mut_pair_merge_loop
     match ls1 with
     | List.Cons x1 tl1 =>
       if i = 0#u32
-      then ok (x0, x1, fun t => List.Cons t tl0, fun t => List.Cons t tl1)
+      then
+        ok (x0, x1, fun (t : T) => List.Cons t tl0,
+          fun (t : T) => List.Cons t tl1)
       else
         let i1 ← i - 1#u32
         let (t, t1, back, back1) ← list_nth_mut_pair_merge_loop tl0 tl1 i1
-        let back2 := fun t2 => let l := back t2
-                               List.Cons x0 l
-        let back3 := fun t2 => let l := back1 t2
-                               List.Cons x1 l
+        let back2 := fun (t2 : T) => let l := back t2
+                                     List.Cons x0 l
+        let back3 := fun (t2 : T) => let l := back1 t2
+                                     List.Cons x1 l
         ok (t, t1, back2, back3)
     | List.Nil => fail panic
   | List.Nil => fail panic
@@ -515,7 +522,7 @@ def list_nth_mut_pair_merge
   := do
   let (t, t1, back, back1) ← list_nth_mut_pair_merge_loop ls0 ls1 i
   let back2 :=
-    fun p =>
+    fun (p : (T × T)) =>
       let (t2, t3) := p
       let ls01 := back t2
       let ls11 := back1 t3
@@ -565,12 +572,12 @@ def list_nth_mut_shared_pair_loop
     match ls1 with
     | List.Cons x1 tl1 =>
       if i = 0#u32
-      then ok (x0, x1, fun t => List.Cons t tl0)
+      then ok (x0, x1, fun (t : T) => List.Cons t tl0)
       else
         let i1 ← i - 1#u32
         let (t, t1, back) ← list_nth_mut_shared_pair_loop tl0 tl1 i1
-        let back1 := fun t2 => let l := back t2
-                               List.Cons x0 l
+        let back1 := fun (t2 : T) => let l := back t2
+                                     List.Cons x0 l
         ok (t, t1, back1)
     | List.Nil => fail panic
   | List.Nil => fail panic
@@ -599,12 +606,12 @@ def list_nth_mut_shared_pair_merge_loop
     match ls1 with
     | List.Cons x1 tl1 =>
       if i = 0#u32
-      then ok (x0, x1, fun t => List.Cons t tl0)
+      then ok (x0, x1, fun (t : T) => List.Cons t tl0)
       else
         let i1 ← i - 1#u32
         let (t, t1, back) ← list_nth_mut_shared_pair_merge_loop tl0 tl1 i1
-        let back1 := fun t2 => let l := back t2
-                               List.Cons x0 l
+        let back1 := fun (t2 : T) => let l := back t2
+                                     List.Cons x0 l
         ok (t, t1, back1)
     | List.Nil => fail panic
   | List.Nil => fail panic
@@ -633,12 +640,12 @@ def list_nth_shared_mut_pair_loop
     match ls1 with
     | List.Cons x1 tl1 =>
       if i = 0#u32
-      then ok (x0, x1, fun t => List.Cons t tl1)
+      then ok (x0, x1, fun (t : T) => List.Cons t tl1)
       else
         let i1 ← i - 1#u32
         let (t, t1, back) ← list_nth_shared_mut_pair_loop tl0 tl1 i1
-        let back1 := fun t2 => let l := back t2
-                               List.Cons x1 l
+        let back1 := fun (t2 : T) => let l := back t2
+                                     List.Cons x1 l
         ok (t, t1, back1)
     | List.Nil => fail panic
   | List.Nil => fail panic
@@ -667,12 +674,12 @@ def list_nth_shared_mut_pair_merge_loop
     match ls1 with
     | List.Cons x1 tl1 =>
       if i = 0#u32
-      then ok (x0, x1, fun t => List.Cons t tl1)
+      then ok (x0, x1, fun (t : T) => List.Cons t tl1)
       else
         let i1 ← i - 1#u32
         let (t, t1, back) ← list_nth_shared_mut_pair_merge_loop tl0 tl1 i1
-        let back1 := fun t2 => let l := back t2
-                               List.Cons x1 l
+        let back1 := fun (t2 : T) => let l := back t2
+                                     List.Cons x1 l
         ok (t, t1, back1)
     | List.Nil => fail panic
   | List.Nil => fail panic
@@ -705,7 +712,7 @@ def ignore_input_mut_borrow_loop.body
 @[rust_loop]
 def ignore_input_mut_borrow_loop (i : Std.U32) : RustM Unit := do
   loop
-    (fun i1 => ignore_input_mut_borrow_loop.body i1)
+    (fun (i1 : Std.U32) => ignore_input_mut_borrow_loop.body i1)
     i
 
 /-- [loops::ignore_input_mut_borrow]:
@@ -732,7 +739,7 @@ def incr_ignore_input_mut_borrow_loop.body
 @[rust_loop]
 def incr_ignore_input_mut_borrow_loop (i : Std.U32) : RustM Unit := do
   loop
-    (fun i1 => incr_ignore_input_mut_borrow_loop.body i1)
+    (fun (i1 : Std.U32) => incr_ignore_input_mut_borrow_loop.body i1)
     i
 
 /-- [loops::incr_ignore_input_mut_borrow]:
@@ -761,7 +768,7 @@ def ignore_input_shared_borrow_loop.body
 @[rust_loop]
 def ignore_input_shared_borrow_loop (i : Std.U32) : RustM Unit := do
   loop
-    (fun i1 => ignore_input_shared_borrow_loop.body i1)
+    (fun (i1 : Std.U32) => ignore_input_shared_borrow_loop.body i1)
     i
 
 /-- [loops::ignore_input_shared_borrow]:
@@ -791,7 +798,7 @@ def issue500_1_loop.body (a : Bool) : RustM (ControlFlow Bool Bool) := do
 @[rust_loop]
 def issue500_1_loop (a : Bool) : RustM Bool := do
   loop
-    (fun a1 => issue500_1_loop.body a1)
+    (fun (a1 : Bool) => issue500_1_loop.body a1)
     a
 
 /-- [loops::issue500_1]:
@@ -820,7 +827,7 @@ def issue500_2_loop.body : RustM (ControlFlow Unit Unit) := do
 @[rust_loop]
 def issue500_2_loop : RustM Unit := do
   loop
-    (fun () => issue500_2_loop.body)
+    (fun (() : Unit) => issue500_2_loop.body)
     ()
 
 /-- [loops::issue500_2]:
@@ -847,7 +854,7 @@ def issue500_3_loop.body : RustM (ControlFlow Unit Unit) := do
 @[rust_loop]
 def issue500_3_loop : RustM Unit := do
   loop
-    (fun () => issue500_3_loop.body)
+    (fun (() : Unit) => issue500_3_loop.body)
     ()
 
 /-- [loops::issue500_3]:
@@ -894,7 +901,8 @@ def issue270_loop.body
 def issue270_loop
   (t : List (List Std.U8)) (last : List Std.U8) : RustM (List Std.U8) := do
   loop
-    (fun (t1, last1) => issue270_loop.body t1 last1)
+    (fun ((t1, last1) : ((List (List Std.U8)) × (List Std.U8))) =>
+      issue270_loop.body t1 last1)
     (t, last)
 
 /-- [loops::issue270]:
@@ -921,9 +929,9 @@ def issue400_1_loop.body
     let (y1, back1) ←
       if cond
       then let (a, b) := back y
-           ok (a, fun i1 => (i1, b))
+           ok (a, fun (i1 : Std.I32) => (i1, b))
       else let (a, b) := back y
-           ok (b, fun i1 => (a, i1))
+           ok (b, fun (i1 : Std.I32) => (a, i1))
     let i1 ← i + 1#i32
     ok (cont (back1, y1, i1))
   else let (i1, i2) := back y
@@ -938,7 +946,8 @@ def issue400_1_loop
   RustM (Std.I32 × Std.I32)
   := do
   loop
-    (fun (back1, y1, i1) => issue400_1_loop.body cond back1 y1 i1)
+    (fun ((back1, y1, i1) : ((Std.I32 → (Std.I32 × Std.I32)) × Std.I32 ×
+      Std.I32)) => issue400_1_loop.body cond back1 y1 i1)
     (back, y, i)
 
 /-- [loops::issue400_1]:
@@ -946,7 +955,7 @@ def issue400_1_loop
 @[reducible]
 def issue400_1
   (a : Std.I32) (b : Std.I32) (cond : Bool) : RustM (Std.I32 × Std.I32) := do
-  issue400_1_loop (fun i => (i, b)) cond a 0#i32
+  issue400_1_loop (fun (i : Std.I32) => (i, b)) cond a 0#i32
 
 /-- [loops::issue400_2]: loop body 0:
     Source: 'tests/src/loops.rs', lines 455:4-464:5 -/
@@ -965,10 +974,12 @@ def issue400_2_loop.body
     let b ← Slice.index_usize conds i
     let (y1, z1, back1) ←
       if b
-      then let (a, b1, c) := back y z
-           ok (a, b1, fun i2 i3 => (i2, i3, c))
-      else let (a, b1, c) := back y z
-           ok (b1, c, fun i2 i3 => (a, i2, i3))
+      then
+        let (a, b1, c) := back y z
+        ok (a, b1, fun (i2 : Std.I32) (i3 : Std.I32) => (i2, i3, c))
+      else
+        let (a, b1, c) := back y z
+        ok (b1, c, fun (i2 : Std.I32) (i3 : Std.I32) => (a, i2, i3))
     let i2 ← i + 1#usize
     ok (cont (back1, y1, z1, i2))
   else ok (done (y, z, back))
@@ -983,7 +994,9 @@ def issue400_2_loop
     Std.I32)))
   := do
   loop
-    (fun (back1, y1, z1, i1) => issue400_2_loop.body conds back1 y1 z1 i1)
+    (fun ((back1, y1, z1, i1) : ((Std.I32 → Std.I32 → (Std.I32 × Std.I32
+      × Std.I32)) × Std.I32 × Std.I32 × Std.Usize)) => issue400_2_loop.body
+      conds back1 y1 z1 i1)
     (back, y, z, i)
 
 /-- [loops::issue400_2]:
@@ -993,7 +1006,8 @@ def issue400_2
   RustM (Std.I32 × Std.I32 × Std.I32)
   := do
   let (y, z, back) ←
-    issue400_2_loop (fun i i1 => (i, i1, c)) conds a b 0#usize
+    issue400_2_loop (fun (i : Std.I32) (i1 : Std.I32) => (i, i1, c)) conds a b
+      0#usize
   let y1 ← y + 3#i32
   let z1 ← z + 5#i32
   ok (back y1 z1)
@@ -1053,7 +1067,7 @@ def iter_local_mut_borrow_loop.body
 @[rust_loop]
 def iter_local_mut_borrow_loop (p : Std.I32) : RustM Unit := do
   loop
-    (fun p1 => iter_local_mut_borrow_loop.body p1)
+    (fun (p1 : Std.I32) => iter_local_mut_borrow_loop.body p1)
     p
 
 /-- [loops::iter_local_mut_borrow]:
@@ -1066,16 +1080,14 @@ def iter_local_mut_borrow : RustM Unit := do
     Source: 'tests/src/loops.rs', lines 497:4-503:5 -/
 @[rust_loop_body]
 def iter_local_shared_borrow_loop.body : RustM (ControlFlow Unit Unit) := do
-  if 0#i32 = 0#i32
-  then ok (done ())
-  else ok (cont ())
+  ok (done ())
 
 /-- [loops::iter_local_shared_borrow]: loop 0:
     Source: 'tests/src/loops.rs', lines 497:4-503:5 -/
 @[rust_loop]
 def iter_local_shared_borrow_loop : RustM Unit := do
   loop
-    (fun () => iter_local_shared_borrow_loop.body)
+    (fun (() : Unit) => iter_local_shared_borrow_loop.body)
     ()
 
 /-- [loops::iter_local_shared_borrow]:
@@ -1138,7 +1150,7 @@ def reborrow_const_loop.body : RustM (ControlFlow Unit Unit) := do
 @[rust_loop]
 def reborrow_const_loop : RustM Unit := do
   loop
-    (fun () => reborrow_const_loop.body)
+    (fun (() : Unit) => reborrow_const_loop.body)
     ()
 
 /-- [loops::reborrow_const]:
@@ -1160,7 +1172,7 @@ def decode_loop0_loop0.body
 @[rust_loop]
 def decode_loop0_loop0 (dst_coeff : Std.U8) : RustM Unit := do
   loop
-    (fun () => decode_loop0_loop0.body dst_coeff)
+    (fun (() : Unit) => decode_loop0_loop0.body dst_coeff)
     ()
 
 /-- [loops::decode]: loop body 0:
@@ -1177,9 +1189,10 @@ def decode_loop0.body
     if dst_coeff > 32#u8
     then let pe_dst1 := index_mut_back dst_coeff
          ok (done (true, pe_dst1))
-    else let i1 ← i + 1#usize
-         let s := index_mut_back 0#u8
-         ok (cont (s, i1))
+    else
+      let i1 ← i + 1#usize
+      let pe_dst1 := index_mut_back 0#u8
+      ok (cont (pe_dst1, i1))
   else ok (done (false, pe_dst))
 
 /-- [loops::decode]: loop 0:
@@ -1190,7 +1203,8 @@ def decode_loop0
   RustM (Bool × (Slice Std.U8))
   := do
   loop
-    (fun (pe_dst1, i1) => decode_loop0.body pe_dst1 i1)
+    (fun ((pe_dst1, i1) : ((Slice Std.U8) × Std.Usize)) => decode_loop0.body
+      pe_dst1 i1)
     (pe_dst, i)
 
 /-- [loops::decode]:
@@ -1229,7 +1243,7 @@ def as_radix_minimized_loop.body
 def as_radix_minimized_loop
   (scalar : Array Std.U64 4#usize) (i : Std.Usize) : RustM Unit := do
   loop
-    (fun i1 => as_radix_minimized_loop.body scalar i1)
+    (fun (i1 : Std.Usize) => as_radix_minimized_loop.body scalar i1)
     i
 
 /-- [loops::as_radix_minimized]:
@@ -1253,7 +1267,7 @@ def single_break_loop.body
 @[rust_loop]
 def single_break_loop (d : Slice Std.U8) : RustM Unit := do
   loop
-    (fun () => single_break_loop.body d)
+    (fun (() : Unit) => single_break_loop.body d)
     ()
 
 /-- [loops::single_break]:

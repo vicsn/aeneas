@@ -71,7 +71,8 @@ def the_loop_loop
   RustM (Std.U8 × (Array Std.U8 4#usize) × (Slice Std.U8) × Bool)
   := do
   loop
-    (fun (s1, next_in1) => the_loop_loop.body s1 next_in1)
+    (fun ((s1, next_in1) : (S × (Slice Std.U8))) => the_loop_loop.body s1
+      next_in1)
     (s, next_in)
 
 /-- [issue_789_loop_ctx_match::the_loop]:

@@ -86,7 +86,7 @@ def sum_to_loop.body
 @[rust_loop]
 def sum_to_loop (n : Std.U32) (s : Std.U32) (i : Std.U32) : RustM Std.U32 := do
   loop
-    (fun (s1, i1) => sum_to_loop.body n s1 i1)
+    (fun ((s1, i1) : (Std.U32 × Std.U32)) => sum_to_loop.body n s1 i1)
     (s, i)
 
 /-- [roundtrip_lib::sum_to]:

@@ -36,7 +36,7 @@ def inner_mut
   (x : Std.U32) :
   RustM (Std.U32 × (Std.U32 → Std.U32) × (Std.U32 → Std.U32))
   := do
-  ok (x, fun x1 => x1, fun x1 => x1)
+  ok (x, fun (x1 : Std.U32) => x1, fun (x1 : Std.U32) => x1)
 
 /-- [nested_borrows::call_inner_mut]:
     Source: 'tests/src/nested-borrows.rs', lines 18:0-26:1 -/
@@ -54,8 +54,8 @@ def inner_mut_swap
   RustM (Std.U32 × (Std.U32 → Std.U32) × (Std.U32 → (Std.U32 ×
     Std.U32)))
   := do
-  let back'b := fun ppx1 => (10#u32, ppx1)
-  ok (py, fun ppx1 => ppx1, back'b)
+  let back'b := fun (ppx1 : Std.U32) => (10#u32, ppx1)
+  ok (py, fun (ppx1 : Std.U32) => ppx1, back'b)
 
 /-- [nested_borrows::call_inner_mut_swap]:
     Source: 'tests/src/nested-borrows.rs', lines 34:0-45:1 -/
@@ -72,7 +72,7 @@ def call_inner_mut_swap : RustM Unit := do
     Source: 'tests/src/nested-borrows.rs', lines 47:0-49:1 -/
 def incr_inner (x : Std.U32) : RustM (Std.U32 × (Std.U32 → Std.U32)) := do
   let x1 ← x + 1#u32
-  ok (x1, fun x2 => x2)
+  ok (x1, fun (x2 : Std.U32) => x2)
 
 /-- [nested_borrows::IterMut]
     Source: 'tests/src/nested-borrows.rs', lines 51:0-53:1 -/
@@ -96,7 +96,7 @@ def IterMut.next
   := do
   let (o, o1, replace_option_mut_back) ← replace_option_mut self.v none
   let back'a :=
-    fun self1 o2 =>
+    fun (self1 : IterMut T) (o2 : Option T) =>
       let o3 :=
         match replace_option_mut_back self1.v o2 with
         | (o4, none) => o4
@@ -132,7 +132,7 @@ def iter_mut_loop_loop.body
   let (o, it1, next_back) ← IterMut.next it
   match o with
   | none => ok (done (back (next_back it1 none)))
-  | some _ => ok (cont (fun im => back (next_back im o), it1))
+  | some _ => ok (cont (fun (im : IterMut T) => back (next_back im o), it1))
 
 /-- [nested_borrows::iter_mut_loop]: loop 0:
     Source: 'tests/src/nested-borrows.rs', lines 86:4-86:36 -/
@@ -142,13 +142,14 @@ def iter_mut_loop_loop
   RustM (Option T)
   := do
   loop
-    (fun (back1, it1) => iter_mut_loop_loop.body back1 it1)
+    (fun ((back1, it1) : ((IterMut T → Option T) × (IterMut T))) =>
+      iter_mut_loop_loop.body back1 it1)
     (back, it)
 
 /-- [nested_borrows::iter_mut_loop]:
     Source: 'tests/src/nested-borrows.rs', lines 85:0-87:1 -/
 def iter_mut_loop {T : Type _} (it : IterMut T) : RustM (IterMut T) := do
-  let back ← iter_mut_loop_loop (fun im => im.v) it
+  let back ← iter_mut_loop_loop (fun (im : IterMut T) => im.v) it
   ok { v := back }
 
 /-- [nested_borrows::iter_mut_incr]: loop body 0:
@@ -164,7 +165,8 @@ def iter_mut_incr_loop.body
   | none => ok (done (back (next_back it1 none)))
   | some x =>
     let x1 ← x + 1#u32
-    ok (cont (fun im => back (next_back im (some x1)), it1))
+    ok (cont (fun (im : IterMut Std.U32) => back (next_back im (some x1)),
+      it1))
 
 /-- [nested_borrows::iter_mut_incr]: loop 0:
     Source: 'tests/src/nested-borrows.rs', lines 90:4-92:5 -/
@@ -174,14 +176,15 @@ def iter_mut_incr_loop
   RustM (Option Std.U32)
   := do
   loop
-    (fun (back1, it1) => iter_mut_incr_loop.body back1 it1)
+    (fun ((back1, it1) : ((IterMut Std.U32 → Option Std.U32) × (IterMut
+      Std.U32))) => iter_mut_incr_loop.body back1 it1)
     (back, it)
 
 /-- [nested_borrows::iter_mut_incr]:
     Source: 'tests/src/nested-borrows.rs', lines 89:0-93:1 -/
 def iter_mut_incr
   (T : Type _) (it : IterMut Std.U32) : RustM (IterMut Std.U32) := do
-  let back ← iter_mut_incr_loop (fun im => im.v) it
+  let back ← iter_mut_incr_loop (fun (im : IterMut Std.U32) => im.v) it
   ok { v := back }
 
 /-- [nested_borrows::List]
@@ -204,9 +207,10 @@ def List.iter_mut
   RustM ((ListIterMut T) × (ListIterMut T → List T))
   := do
   let back :=
-    fun lim => match lim with
-               | ListIterMut.mk (some l) => l
-               | _ => self
+    fun (lim : ListIterMut T) =>
+      match lim with
+      | ListIterMut.mk (some l) => l
+      | _ => self
   ok ({ current := (some self) }, back)
 
 /-- [nested_borrows::take_option_mut]:
@@ -228,7 +232,7 @@ def ListIterMut.next
   match o with
   | none =>
     let back'a :=
-      fun self1 o2 =>
+      fun (self1 : ListIterMut T) (o2 : Option T) =>
         let o3 := take_option_mut_back self1.current none
         ({ current := o3 } : ListIterMut T)
     ok (none, { current := o1 }, back'a)
@@ -236,13 +240,13 @@ def ListIterMut.next
     match l with
     | List.Nil =>
       let back'a :=
-        fun self1 o2 =>
+        fun (self1 : ListIterMut T) (o2 : Option T) =>
           let o3 := take_option_mut_back self1.current o
           ({ current := o3 } : ListIterMut T)
       ok (none, { current := o1 }, back'a)
     | List.Cons value next =>
       let back'a :=
-        fun self1 o2 =>
+        fun (self1 : ListIterMut T) (o2 : Option T) =>
           let l1 := match self1.current with
                     | some l2 => l2
                     | _ => next
@@ -267,7 +271,8 @@ def incr_list_loop.body
   | none => ok (done (back (next_back it1 none)))
   | some x =>
     let x1 ← x + 1#u32
-    ok (cont (fun lim => back (next_back lim (some x1)), it1))
+    ok (cont
+      (fun (lim : ListIterMut Std.U32) => back (next_back lim (some x1)), it1))
 
 /-- [nested_borrows::incr_list]: loop 0:
     Source: 'tests/src/nested-borrows.rs', lines 132:4-134:5 -/
@@ -278,14 +283,16 @@ def incr_list_loop
   RustM (Option (List Std.U32))
   := do
   loop
-    (fun (back1, it1) => incr_list_loop.body back1 it1)
+    (fun ((back1, it1) : ((ListIterMut Std.U32 → Option (List Std.U32)) ×
+      (ListIterMut Std.U32))) => incr_list_loop.body back1 it1)
     (back, it)
 
 /-- [nested_borrows::incr_list]:
     Source: 'tests/src/nested-borrows.rs', lines 130:0-135:1 -/
 def incr_list (l : List Std.U32) : RustM (List Std.U32) := do
   let (it, iter_mut_back) ← List.iter_mut l
-  let back ← incr_list_loop (fun lim => lim.current) it
+  let back ←
+    incr_list_loop (fun (lim : ListIterMut Std.U32) => lim.current) it
   ok (iter_mut_back { current := back })
 
 /-- [nested_borrows::next1]:
@@ -310,7 +317,7 @@ def iter_list_while_loop0_loop0.body
 @[rust_loop]
 def iter_list_while_loop0_loop0 (b : Bool) : RustM Unit := do
   loop
-    (fun () => iter_list_while_loop0_loop0.body b)
+    (fun (() : Unit) => iter_list_while_loop0_loop0.body b)
     ()
 
 /-- [nested_borrows::iter_list_while]: loop body 0:
@@ -323,13 +330,14 @@ def iter_list_while_loop0.body
   := do
   let (o, l1, next1_back) ← next1 l
   match o with
-  | none => ok (done (l1, fun l2 => let l3 := next1_back l2 none
-                                    back l3))
+  | none =>
+    ok (done (l1, fun (l2 : List T) => let l3 := next1_back l2 none
+                                       back l3))
   | some _ =>
     iter_list_while_loop0_loop0 b
-    let back1 := fun l2 => next1_back l2 o
-    ok (cont (l1, fun l2 => let l3 := back1 l2
-                            back l3))
+    let back1 := fun (l2 : List T) => next1_back l2 o
+    ok (cont (l1, fun (l2 : List T) => let l3 := back1 l2
+                                       back l3))
 
 /-- [nested_borrows::iter_list_while]: loop 0:
     Source: 'tests/src/nested-borrows.rs', lines 142:4-144:5 -/
@@ -339,7 +347,8 @@ def iter_list_while_loop0
   RustM ((List T) × (List T → List T))
   := do
   loop
-    (fun (l1, back1) => iter_list_while_loop0.body b l1 back1)
+    (fun ((l1, back1) : ((List T) × (List T → List T))) =>
+      iter_list_while_loop0.body b l1 back1)
     (l, back)
 
 /-- [nested_borrows::iter_list_while]:
@@ -349,7 +358,7 @@ def iter_list_while
   {T : Type _} (b : Bool) (l : List T) :
   RustM ((List T) × (List T → List T))
   := do
-  iter_list_while_loop0 l (fun l1 => l1) b
+  iter_list_while_loop0 l (fun (l1 : List T) => l1) b
 
 /-- [nested_borrows::BitReader]
     Source: 'tests/src/nested-borrows.rs', lines 148:0-151:1
@@ -390,7 +399,7 @@ def MutBorrow.store
   (self : MutBorrow) (v : Std.U32) :
   RustM (MutBorrow × (MutBorrow → MutBorrow))
   := do
-  ok ({ p := v }, fun self1 => self1)
+  ok ({ p := v }, fun (self1 : MutBorrow) => self1)
 
 /-- [nested_borrows::use_mut_borrow]: loop body 0:
     Source: 'tests/src/nested-borrows.rs', lines 176:4-179:5
@@ -404,7 +413,7 @@ def use_mut_borrow_loop.body
   then
     let (b, store_back) ← MutBorrow.store { p := i } 0#u32
     let i2 ← i1 + 1#usize
-    ok (cont (fun i3 => back (store_back { p := i3 }).p, b.p, i2))
+    ok (cont (fun (i3 : Std.U32) => back (store_back { p := i3 }).p, b.p, i2))
   else ok (done (back i))
 
 /-- [nested_borrows::use_mut_borrow]: loop 0:
@@ -416,14 +425,15 @@ def use_mut_borrow_loop
   RustM Std.U32
   := do
   loop
-    (fun (back1, i2, i3) => use_mut_borrow_loop.body n back1 i2 i3)
+    (fun ((back1, i2, i3) : ((Std.U32 → Std.U32) × Std.U32 × Std.Usize)) =>
+      use_mut_borrow_loop.body n back1 i2 i3)
     (back, i, i1)
 
 /-- [nested_borrows::use_mut_borrow]:
     Source: 'tests/src/nested-borrows.rs', lines 174:0-180:1
     Visibility: public -/
 def use_mut_borrow (b : MutBorrow) (n : Std.Usize) : RustM MutBorrow := do
-  let back ← use_mut_borrow_loop (fun i => i) b.p n 0#usize
+  let back ← use_mut_borrow_loop (fun (i : Std.U32) => i) b.p n 0#usize
   ok { p := back }
 
 end nested_borrows

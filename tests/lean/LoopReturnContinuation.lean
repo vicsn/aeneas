@@ -80,7 +80,8 @@ def check_padding_loop
   RustM (core.result.Result Std.Usize Error)
   := do
   loop
-    (fun (iter1, d1) => check_padding_loop.body n iter1 d1)
+    (fun ((iter1, d1) : ((core.slice.iter.Iter (alloc.vec.Vec Std.U8)) ×
+      Std.Usize)) => check_padding_loop.body n iter1 d1)
     (iter, d)
 
 /-- [loop_return_continuation::check_padding]:
@@ -138,7 +139,8 @@ def sum_in_branch_loop.body
 def sum_in_branch_loop
   (iter : core.slice.iter.Iter Std.U32) (s : Std.U32) : RustM Std.U32 := do
   loop
-    (fun (iter1, s1) => sum_in_branch_loop.body iter1 s1)
+    (fun ((iter1, s1) : ((core.slice.iter.Iter Std.U32) × Std.U32)) =>
+      sum_in_branch_loop.body iter1 s1)
     (iter, s)
 
 /-- [loop_return_continuation::sum_in_branch]:
@@ -150,9 +152,7 @@ def sum_in_branch (v : Slice Std.U32) (b : Bool) : RustM Std.U32 := do
     let iter ←
       SharedSlice.Insts.CoreIterTraitsCollectIntoIteratorSharedIter.into_iter v
     sum_in_branch_loop iter 0#u32
-  else if 0#u32 > 100#u32
-       then ok 100#u32
-       else ok 0#u32
+  else ok 0#u32
 
 /-- [loop_return_continuation::find_in_option]: loop body 0:
     Source: 'tests/src/loop-return-continuation.rs', lines 1:0-79:1
@@ -188,7 +188,7 @@ def find_in_option_loop
   RustM (Option Std.Usize)
   := do
   loop
-    (fun i1 => find_in_option_loop.body v x i1)
+    (fun (i1 : Std.Usize) => find_in_option_loop.body v x i1)
     i
 
 /-- [loop_return_continuation::find_in_option]:
@@ -197,9 +197,7 @@ def find_in_option_loop
 def find_in_option
   (v : Option (Slice Std.U32)) (x : Std.U32) : RustM (Option Std.Usize) := do
   match v with
-  | none => if 0#usize = 0#usize
-            then ok none
-            else ok (some 0#usize)
+  | none => ok none
   | some v1 => find_in_option_loop v1 x 0#usize
 
 end loop_return_continuation

@@ -1,21 +1,21 @@
 [[92mInfo[39m ] Imported: tests/llbc/failed_item_dependents.llbc
 [[91mError[39m] Arrow types are not supported yet
 Source: 'tests/src/failed-item-dependents.rs', lines 24:4-24:33
-Compiler source: symbolic/SymbolicToPureTypes.ml, line 496
+Compiler source: symbolic/SymbolicToPureTypes.ml, line 525
 [[93mWarn[39m ] Could not translate the global declaration 'failed_item_dependents::{impl failed_item_dependents::Bad for failed_item_dependents::S}::F because of previous error
 Name pattern: 'failed_item_dependents::{failed_item_dependents::Bad<failed_item_dependents::S>}::F'
 Definition span: 'tests/src/failed-item-dependents.rs', lines 24:4-24:33
 Source: 'tests/src/failed-item-dependents.rs', lines 24:4-24:33
-Compiler source: Translate.ml, line 758
+Compiler source: Translate.ml, line 816
 
 [[91mError[39m] Arrow types are not supported yet
 Source: 'tests/src/failed-item-dependents.rs', lines 24:4-24:33
-Compiler source: symbolic/SymbolicToPureTypes.ml, line 496
+Compiler source: symbolic/SymbolicToPureTypes.ml, line 525
 [[93mWarn[39m ] Could not translate the function signature of 'failed_item_dependents::{impl failed_item_dependents::Bad for failed_item_dependents::S}::F because of previous error
 Name pattern: 'failed_item_dependents::{failed_item_dependents::Bad<failed_item_dependents::S>}::F'
 Definition span: 'tests/src/failed-item-dependents.rs', lines 24:4-24:33
 Source: 'tests/src/failed-item-dependents.rs', lines 24:4-24:33
-Compiler source: Translate.ml, line 794
+Compiler source: Translate.ml, line 852
 
 [[91mError[39m] Invalid input for unop: fn_def_to_fn_ptr on failed_item_dependents::id
 Source: 'tests/src/failed-item-dependents.rs', lines 24:30-24:32
@@ -37,12 +37,12 @@ Compiler source: Translate.ml, line 306
 
 [[91mError[39m] Arrow types are not supported yet
 Source: 'tests/src/failed-item-dependents.rs', lines 11:0-15:1
-Compiler source: symbolic/SymbolicToPureTypes.ml, line 496
+Compiler source: symbolic/SymbolicToPureTypes.ml, line 525
 [[93mWarn[39m ] Could not translate the trait declaration 'failed_item_dependents::Bad because of previous error
 Name pattern: 'failed_item_dependents::Bad'
 Definition span: 'tests/src/failed-item-dependents.rs', lines 11:0-15:1
 Source: 'tests/src/failed-item-dependents.rs', lines 11:0-15:1
-Compiler source: Translate.ml, line 963
+Compiler source: Translate.ml, line 1021
 
 [[91mError[39m] Could not translate the function 'failed_item_dependents::call_get' because it refers to the trait 'failed_item_dependents::Bad', which could not be translated (see the previous errors)
 Source: 'tests/src/failed-item-dependents.rs', lines 32:0-34:1

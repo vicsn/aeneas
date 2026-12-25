@@ -67,7 +67,8 @@ def count_zeros_loop
   RustM Std.Usize
   := do
   loop
-    (fun (count1, i1) => count_zeros_loop.body chunks count1 i1)
+    (fun ((count1, i1) : (Std.Usize × Std.Usize)) => count_zeros_loop.body
+      chunks count1 i1)
     (count, i)
 
 /-- [join_fun_call_ignored_input::count_zeros]:
@@ -106,7 +107,8 @@ def count_zeros_tuple_loop
   RustM Std.Usize
   := do
   loop
-    (fun (count1, i1) => count_zeros_tuple_loop.body chunks count1 i1)
+    (fun ((count1, i1) : (Std.Usize × Std.Usize)) =>
+      count_zeros_tuple_loop.body chunks count1 i1)
     (count, i)
 
 /-- [join_fun_call_ignored_input::count_zeros_tuple]:
@@ -148,8 +150,8 @@ def foreign_loop
   RustM Std.Usize
   := do
   loop
-    (fun (count1, i1) => foreign_loop.body BackendInst env root chunks count1
-      i1)
+    (fun ((count1, i1) : (Std.Usize × Std.Usize)) => foreign_loop.body
+      BackendInst env root chunks count1 i1)
     (count, i)
 
 /-- [join_fun_call_ignored_input::foreign]:

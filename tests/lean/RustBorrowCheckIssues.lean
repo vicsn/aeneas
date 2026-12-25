@@ -79,7 +79,8 @@ def no_control_flow_loop.body
   := do
   match p with
   | none => ok (done ())
-  | some now => ok (cont (now.next, fun o => back (some (X.mk o))))
+  | some now =>
+    ok (cont (now.next, fun (o : Option X) => back (some (X.mk o))))
 
 /-- [rust_borrow_check_issues::no_control_flow]: loop 0:
     Source: 'tests/src/rust-borrow-check-issues.rs', lines 65:4-67:5 -/
@@ -87,14 +88,15 @@ def no_control_flow_loop.body
 def no_control_flow_loop
   (p : Option X) (back : Option X → Option X) : RustM Unit := do
   loop
-    (fun (p1, back1) => no_control_flow_loop.body p1 back1)
+    (fun ((p1, back1) : ((Option X) × (Option X → Option X))) =>
+      no_control_flow_loop.body p1 back1)
     (p, back)
 
 /-- [rust_borrow_check_issues::no_control_flow]:
     Source: 'tests/src/rust-borrow-check-issues.rs', lines 62:0-68:1 -/
 @[reducible]
 def no_control_flow : RustM Unit := do
-  no_control_flow_loop (some (X.mk none)) (fun o => o)
+  no_control_flow_loop (some (X.mk none)) (fun (o : Option X) => o)
 
 /-- [rust_borrow_check_issues::conditional]: loop body 0:
     Source: 'tests/src/rust-borrow-check-issues.rs', lines 73:4-77:5 -/
@@ -105,7 +107,8 @@ def conditional_loop.body
   := do
   match p with
   | none => ok (done ())
-  | some now => ok (cont (now.next, fun o => back (some (X.mk o))))
+  | some now =>
+    ok (cont (now.next, fun (o : Option X) => back (some (X.mk o))))
 
 /-- [rust_borrow_check_issues::conditional]: loop 0:
     Source: 'tests/src/rust-borrow-check-issues.rs', lines 73:4-77:5 -/
@@ -113,14 +116,15 @@ def conditional_loop.body
 def conditional_loop
   (p : Option X) (back : Option X → Option X) : RustM Unit := do
   loop
-    (fun (p1, back1) => conditional_loop.body p1 back1)
+    (fun ((p1, back1) : ((Option X) × (Option X → Option X))) =>
+      conditional_loop.body p1 back1)
     (p, back)
 
 /-- [rust_borrow_check_issues::conditional]:
     Source: 'tests/src/rust-borrow-check-issues.rs', lines 70:0-78:1 -/
 @[reducible]
 def conditional : RustM Unit := do
-  conditional_loop (some (X.mk none)) (fun o => o)
+  conditional_loop (some (X.mk none)) (fun (o : Option X) => o)
 
 /-- [rust_borrow_check_issues::unwrap_option_mut]:
     Source: 'tests/src/rust-borrow-check-issues.rs', lines 82:0-87:1 -/
@@ -143,7 +147,7 @@ def conditional_with_indirection_loop.body
     let (o, as_mut_back) ← core.option.Option.as_mut p
     let (x, unwrap_option_mut_back) ← unwrap_option_mut o
     ok (cont (x.next,
-      fun o1 =>
+      fun (o1 : Option X) =>
         let o2 := unwrap_option_mut_back (X.mk o1)
         let o3 := as_mut_back o2
         back o3))
@@ -154,14 +158,16 @@ def conditional_with_indirection_loop.body
 def conditional_with_indirection_loop
   (p : Option X) (back : Option X → Option X) : RustM Unit := do
   loop
-    (fun (p1, back1) => conditional_with_indirection_loop.body p1 back1)
+    (fun ((p1, back1) : ((Option X) × (Option X → Option X))) =>
+      conditional_with_indirection_loop.body p1 back1)
     (p, back)
 
 /-- [rust_borrow_check_issues::conditional_with_indirection]:
     Source: 'tests/src/rust-borrow-check-issues.rs', lines 89:0-97:1 -/
 @[reducible]
 def conditional_with_indirection : RustM Unit := do
-  conditional_with_indirection_loop (some (X.mk none)) (fun o => o)
+  conditional_with_indirection_loop (some (X.mk none))
+    (fun (o : Option X) => o)
 
 /-- [rust_borrow_check_issues::conditional_with_indirection_2]: loop body 0:
     Source: 'tests/src/rust-borrow-check-issues.rs', lines 102:4-106:5 -/
@@ -178,7 +184,7 @@ def conditional_with_indirection_2_loop.body
       let (o, as_mut_back) ← core.option.Option.as_mut p
       let (x, unwrap_option_mut_back) ← unwrap_option_mut o
       ok (cont (x.next,
-        fun o1 =>
+        fun (o1 : Option X) =>
           let o2 := unwrap_option_mut_back (X.mk o1)
           let o3 := as_mut_back o2
           back o3))
@@ -190,13 +196,15 @@ def conditional_with_indirection_2_loop.body
 def conditional_with_indirection_2_loop
   (p : Option X) (back : Option X → Option X) (b0 : Bool) : RustM Unit := do
   loop
-    (fun (p1, back1) => conditional_with_indirection_2_loop.body b0 p1 back1)
+    (fun ((p1, back1) : ((Option X) × (Option X → Option X))) =>
+      conditional_with_indirection_2_loop.body b0 p1 back1)
     (p, back)
 
 /-- [rust_borrow_check_issues::conditional_with_indirection_2]:
     Source: 'tests/src/rust-borrow-check-issues.rs', lines 99:0-107:1 -/
 @[reducible]
 def conditional_with_indirection_2 (b0 : Bool) : RustM Unit := do
-  conditional_with_indirection_2_loop (some (X.mk none)) (fun o => o) b0
+  conditional_with_indirection_2_loop (some (X.mk none))
+    (fun (o : Option X) => o) b0
 
 end rust_borrow_check_issues

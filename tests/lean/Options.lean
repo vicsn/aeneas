@@ -42,13 +42,14 @@ def test_map_some.closure := Unit
 
 /-- [options::test_map_some::{impl core::ops::function::FnOnce<(u32,), u32> for options::test_map_some::{closure}}::call_once]:
     Source: 'tests/src/options.rs', lines 23:27-23:36 -/
+@[trait_default]
 def test_map_some.closure.Insts.CoreOpsFunctionFnOnceTupleU32U32.call_once
   (c : test_map_some.closure) (tupled_args : Std.U32) : RustM Std.U32 := do
   tupled_args + 1#u32
 
 /-- Trait implementation: [options::test_map_some::{impl core::ops::function::FnOnce<(u32,), u32> for options::test_map_some::{closure}}]
     Source: 'tests/src/options.rs', lines 23:27-23:36 -/
-@[reducible]
+@[reducible, trait_default]
 def test_map_some.closure.Insts.CoreOpsFunctionFnOnceTupleU32U32 :
   core.ops.function.FnOnce test_map_some.closure Std.U32 Std.U32 := {
   call_once :=
@@ -76,13 +77,14 @@ def test_map_none.closure := Unit
 
 /-- [options::test_map_none::{impl core::ops::function::FnOnce<(u32,), u32> for options::test_map_none::{closure}}::call_once]:
     Source: 'tests/src/options.rs', lines 30:18-30:41 -/
+@[trait_default]
 def test_map_none.closure.Insts.CoreOpsFunctionFnOnceTupleU32U32.call_once
   (c : test_map_none.closure) (tupled_args : Std.U32) : RustM Std.U32 := do
   fail panic
 
 /-- Trait implementation: [options::test_map_none::{impl core::ops::function::FnOnce<(u32,), u32> for options::test_map_none::{closure}}]
     Source: 'tests/src/options.rs', lines 30:18-30:41 -/
-@[reducible]
+@[reducible, trait_default]
 def test_map_none.closure.Insts.CoreOpsFunctionFnOnceTupleU32U32 :
   core.ops.function.FnOnce test_map_none.closure Std.U32 Std.U32 := {
   call_once :=
@@ -109,13 +111,14 @@ def test_map_capture.closure := Std.U32
 
 /-- [options::test_map_capture::{impl core::ops::function::FnOnce<(u32,), u32> for options::test_map_capture::{closure}<'_0>}::call_once]:
     Source: 'tests/src/options.rs', lines 37:27-37:36 -/
+@[trait_default]
 def test_map_capture.closure.Insts.CoreOpsFunctionFnOnceTupleU32U32.call_once
   (c : test_map_capture.closure) (tupled_args : Std.U32) : RustM Std.U32 := do
   tupled_args + c
 
 /-- Trait implementation: [options::test_map_capture::{impl core::ops::function::FnOnce<(u32,), u32> for options::test_map_capture::{closure}<'_0>}]
     Source: 'tests/src/options.rs', lines 37:27-37:36 -/
-@[reducible]
+@[reducible, trait_default]
 def test_map_capture.closure.Insts.CoreOpsFunctionFnOnceTupleU32U32 :
   core.ops.function.FnOnce test_map_capture.closure Std.U32 Std.U32 := {
   call_once :=
@@ -143,6 +146,7 @@ def test_is_some_and_true.closure := Unit
 
 /-- [options::test_is_some_and_true::{impl core::ops::function::FnOnce<(u32,), bool> for options::test_is_some_and_true::{closure}}::call_once]:
     Source: 'tests/src/options.rs', lines 46:35-46:44 -/
+@[trait_default]
 def
   test_is_some_and_true.closure.Insts.CoreOpsFunctionFnOnceTupleU32Bool.call_once
   (c : test_is_some_and_true.closure) (tupled_args : Std.U32) :
@@ -152,7 +156,7 @@ def
 
 /-- Trait implementation: [options::test_is_some_and_true::{impl core::ops::function::FnOnce<(u32,), bool> for options::test_is_some_and_true::{closure}}]
     Source: 'tests/src/options.rs', lines 46:35-46:44 -/
-@[reducible]
+@[reducible, trait_default]
 def test_is_some_and_true.closure.Insts.CoreOpsFunctionFnOnceTupleU32Bool :
   core.ops.function.FnOnce test_is_some_and_true.closure Std.U32 Bool := {
   call_once :=
@@ -179,6 +183,7 @@ def test_is_some_and_false.closure := Unit
 
 /-- [options::test_is_some_and_false::{impl core::ops::function::FnOnce<(u32,), bool> for options::test_is_some_and_false::{closure}}::call_once]:
     Source: 'tests/src/options.rs', lines 51:36-51:45 -/
+@[trait_default]
 def
   test_is_some_and_false.closure.Insts.CoreOpsFunctionFnOnceTupleU32Bool.call_once
   (c : test_is_some_and_false.closure) (tupled_args : Std.U32) :
@@ -188,7 +193,7 @@ def
 
 /-- Trait implementation: [options::test_is_some_and_false::{impl core::ops::function::FnOnce<(u32,), bool> for options::test_is_some_and_false::{closure}}]
     Source: 'tests/src/options.rs', lines 51:36-51:45 -/
-@[reducible]
+@[reducible, trait_default]
 def test_is_some_and_false.closure.Insts.CoreOpsFunctionFnOnceTupleU32Bool :
   core.ops.function.FnOnce test_is_some_and_false.closure Std.U32 Bool := {
   call_once :=
@@ -215,6 +220,7 @@ def test_is_some_and_none.closure := Unit
 
 /-- [options::test_is_some_and_none::{impl core::ops::function::FnOnce<(u32,), bool> for options::test_is_some_and_none::{closure}}::call_once]:
     Source: 'tests/src/options.rs', lines 58:27-58:39 -/
+@[trait_default]
 def
   test_is_some_and_none.closure.Insts.CoreOpsFunctionFnOnceTupleU32Bool.call_once
   (c : test_is_some_and_none.closure) (tupled_args : Std.U32) :
@@ -224,7 +230,7 @@ def
 
 /-- Trait implementation: [options::test_is_some_and_none::{impl core::ops::function::FnOnce<(u32,), bool> for options::test_is_some_and_none::{closure}}]
     Source: 'tests/src/options.rs', lines 58:27-58:39 -/
-@[reducible]
+@[reducible, trait_default]
 def test_is_some_and_none.closure.Insts.CoreOpsFunctionFnOnceTupleU32Bool :
   core.ops.function.FnOnce test_is_some_and_none.closure Std.U32 Bool := {
   call_once :=
@@ -251,13 +257,14 @@ def test_bool_then_true.closure := Unit
 
 /-- [options::test_bool_then_true::{impl core::ops::function::FnOnce<(), u32> for options::test_bool_then_true::{closure}}::call_once]:
     Source: 'tests/src/options.rs', lines 67:22-67:29 -/
+@[trait_default]
 def test_bool_then_true.closure.Insts.CoreOpsFunctionFnOnceTupleU32.call_once
   (c : test_bool_then_true.closure) (_ : Unit) : RustM Std.U32 := do
   ok 1#u32
 
 /-- Trait implementation: [options::test_bool_then_true::{impl core::ops::function::FnOnce<(), u32> for options::test_bool_then_true::{closure}}]
     Source: 'tests/src/options.rs', lines 67:22-67:29 -/
-@[reducible]
+@[reducible, trait_default]
 def test_bool_then_true.closure.Insts.CoreOpsFunctionFnOnceTupleU32 :
   core.ops.function.FnOnce test_bool_then_true.closure Unit Std.U32 := {
   call_once :=
@@ -284,13 +291,14 @@ def test_bool_then_false.closure := Unit
 
 /-- [options::test_bool_then_false::{impl core::ops::function::FnOnce<(), u32> for options::test_bool_then_false::{closure}}::call_once]:
     Source: 'tests/src/options.rs', lines 73:23-73:45 -/
+@[trait_default]
 def test_bool_then_false.closure.Insts.CoreOpsFunctionFnOnceTupleU32.call_once
   (c : test_bool_then_false.closure) (_ : Unit) : RustM Std.U32 := do
   fail panic
 
 /-- Trait implementation: [options::test_bool_then_false::{impl core::ops::function::FnOnce<(), u32> for options::test_bool_then_false::{closure}}]
     Source: 'tests/src/options.rs', lines 73:23-73:45 -/
-@[reducible]
+@[reducible, trait_default]
 def test_bool_then_false.closure.Insts.CoreOpsFunctionFnOnceTupleU32 :
   core.ops.function.FnOnce test_bool_then_false.closure Unit Std.U32 := {
   call_once :=

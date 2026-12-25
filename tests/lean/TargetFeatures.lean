@@ -70,7 +70,7 @@ def x86.sum_loop.body
 def x86.sum_loop
   (x : Slice Std.U32) (sum : Std.U32) (i : Std.Usize) : RustM Std.U32 := do
   loop
-    (fun (sum1, i1) => x86.sum_loop.body x sum1 i1)
+    (fun ((sum1, i1) : (Std.U32 × Std.Usize)) => x86.sum_loop.body x sum1 i1)
     (sum, i)
 
 /-- [target_features::x86::sum]:

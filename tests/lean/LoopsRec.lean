@@ -185,12 +185,12 @@ def list_nth_mut_loop
   match ls with
   | List.Cons x tl =>
     if i = 0#u32
-    then ok (x, fun t => List.Cons t tl)
+    then ok (x, fun (t : T) => List.Cons t tl)
     else
       let i1 ← i - 1#u32
       let (t, back) ← list_nth_mut_loop tl i1
-      let back1 := fun t1 => let l := back t1
-                             List.Cons x l
+      let back1 := fun (t1 : T) => let l := back t1
+                                   List.Cons x l
       ok (t, back1)
   | List.Nil => fail panic
 partial_fixpoint
@@ -236,11 +236,11 @@ def get_elem_mut_loop
   match ls with
   | List.Cons y tl =>
     if y = x
-    then ok (y, fun i => List.Cons i tl)
+    then ok (y, fun (i : Std.Usize) => List.Cons i tl)
     else
       let (i, back) ← get_elem_mut_loop x tl
-      let back1 := fun i1 => let l := back i1
-                             List.Cons y l
+      let back1 := fun (i1 : Std.Usize) => let l := back i1
+                                           List.Cons y l
       ok (i, back1)
   | List.Nil => fail panic
 partial_fixpoint
@@ -256,8 +256,8 @@ def get_elem_mut
     alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice (List
       Std.Usize)) slots 0#usize
   let (i, back) ← get_elem_mut_loop x ls
-  let back1 := fun i1 => let l := back i1
-                         index_mut_back l
+  let back1 := fun (i1 : Std.Usize) => let l := back i1
+                                       index_mut_back l
   ok (i, back1)
 
 /-- [loops_rec::get_elem_shared]: loop 0:
@@ -290,7 +290,7 @@ def get_elem_shared
     Visibility: public -/
 def id_mut
   {T : Type _} (ls : List T) : RustM ((List T) × (List T → List T)) := do
-  ok (ls, fun ls1 => ls1)
+  ok (ls, fun (ls1 : List T) => ls1)
 
 /-- [loops_rec::id_shared]:
     Source: 'tests/src/loops-rec.rs', lines 160:0-162:1
@@ -307,12 +307,12 @@ def list_nth_mut_with_id_loop
   match ls with
   | List.Cons x tl =>
     if i = 0#u32
-    then ok (x, fun t => List.Cons t tl)
+    then ok (x, fun (t : T) => List.Cons t tl)
     else
       let i1 ← i - 1#u32
       let (t, back) ← list_nth_mut_with_id_loop i1 tl
-      let back1 := fun t1 => let l := back t1
-                             List.Cons x l
+      let back1 := fun (t1 : T) => let l := back t1
+                                   List.Cons x l
       ok (t, back1)
   | List.Nil => fail panic
 partial_fixpoint
@@ -324,8 +324,8 @@ def list_nth_mut_with_id
   {T : Type _} (ls : List T) (i : Std.U32) : RustM (T × (T → List T)) := do
   let (ls1, id_mut_back) ← id_mut ls
   let (t, back) ← list_nth_mut_with_id_loop i ls1
-  let back1 := fun t1 => let l := back t1
-                         id_mut_back l
+  let back1 := fun (t1 : T) => let l := back t1
+                               id_mut_back l
   ok (t, back1)
 
 /-- [loops_rec::list_nth_shared_with_id]: loop 0:
@@ -364,14 +364,16 @@ def list_nth_mut_pair_loop
     match ls1 with
     | List.Cons x1 tl1 =>
       if i = 0#u32
-      then ok (x0, x1, fun t => List.Cons t tl0, fun t => List.Cons t tl1)
+      then
+        ok (x0, x1, fun (t : T) => List.Cons t tl0,
+          fun (t : T) => List.Cons t tl1)
       else
         let i1 ← i - 1#u32
         let (t, t1, back, back1) ← list_nth_mut_pair_loop tl0 tl1 i1
-        let back2 := fun t2 => let l := back t2
-                               List.Cons x0 l
-        let back3 := fun t2 => let l := back1 t2
-                               List.Cons x1 l
+        let back2 := fun (t2 : T) => let l := back t2
+                                     List.Cons x0 l
+        let back3 := fun (t2 : T) => let l := back1 t2
+                                     List.Cons x1 l
         ok (t, t1, back2, back3)
     | List.Nil => fail panic
   | List.Nil => fail panic
@@ -430,14 +432,16 @@ def list_nth_mut_pair_merge_loop
     match ls1 with
     | List.Cons x1 tl1 =>
       if i = 0#u32
-      then ok (x0, x1, fun t => List.Cons t tl0, fun t => List.Cons t tl1)
+      then
+        ok (x0, x1, fun (t : T) => List.Cons t tl0,
+          fun (t : T) => List.Cons t tl1)
       else
         let i1 ← i - 1#u32
         let (t, t1, back, back1) ← list_nth_mut_pair_merge_loop tl0 tl1 i1
-        let back2 := fun t2 => let l := back t2
-                               List.Cons x0 l
-        let back3 := fun t2 => let l := back1 t2
-                               List.Cons x1 l
+        let back2 := fun (t2 : T) => let l := back t2
+                                     List.Cons x0 l
+        let back3 := fun (t2 : T) => let l := back1 t2
+                                     List.Cons x1 l
         ok (t, t1, back2, back3)
     | List.Nil => fail panic
   | List.Nil => fail panic
@@ -452,7 +456,7 @@ def list_nth_mut_pair_merge
   := do
   let (t, t1, back, back1) ← list_nth_mut_pair_merge_loop ls0 ls1 i
   let back2 :=
-    fun p =>
+    fun (p : (T × T)) =>
       let (t2, t3) := p
       let ls01 := back t2
       let ls11 := back1 t3
@@ -502,12 +506,12 @@ def list_nth_mut_shared_pair_loop
     match ls1 with
     | List.Cons x1 tl1 =>
       if i = 0#u32
-      then ok (x0, x1, fun t => List.Cons t tl0)
+      then ok (x0, x1, fun (t : T) => List.Cons t tl0)
       else
         let i1 ← i - 1#u32
         let (t, t1, back) ← list_nth_mut_shared_pair_loop tl0 tl1 i1
-        let back1 := fun t2 => let l := back t2
-                               List.Cons x0 l
+        let back1 := fun (t2 : T) => let l := back t2
+                                     List.Cons x0 l
         ok (t, t1, back1)
     | List.Nil => fail panic
   | List.Nil => fail panic
@@ -536,12 +540,12 @@ def list_nth_mut_shared_pair_merge_loop
     match ls1 with
     | List.Cons x1 tl1 =>
       if i = 0#u32
-      then ok (x0, x1, fun t => List.Cons t tl0)
+      then ok (x0, x1, fun (t : T) => List.Cons t tl0)
       else
         let i1 ← i - 1#u32
         let (t, t1, back) ← list_nth_mut_shared_pair_merge_loop tl0 tl1 i1
-        let back1 := fun t2 => let l := back t2
-                               List.Cons x0 l
+        let back1 := fun (t2 : T) => let l := back t2
+                                     List.Cons x0 l
         ok (t, t1, back1)
     | List.Nil => fail panic
   | List.Nil => fail panic
@@ -570,12 +574,12 @@ def list_nth_shared_mut_pair_loop
     match ls1 with
     | List.Cons x1 tl1 =>
       if i = 0#u32
-      then ok (x0, x1, fun t => List.Cons t tl1)
+      then ok (x0, x1, fun (t : T) => List.Cons t tl1)
       else
         let i1 ← i - 1#u32
         let (t, t1, back) ← list_nth_shared_mut_pair_loop tl0 tl1 i1
-        let back1 := fun t2 => let l := back t2
-                               List.Cons x1 l
+        let back1 := fun (t2 : T) => let l := back t2
+                                     List.Cons x1 l
         ok (t, t1, back1)
     | List.Nil => fail panic
   | List.Nil => fail panic
@@ -604,12 +608,12 @@ def list_nth_shared_mut_pair_merge_loop
     match ls1 with
     | List.Cons x1 tl1 =>
       if i = 0#u32
-      then ok (x0, x1, fun t => List.Cons t tl1)
+      then ok (x0, x1, fun (t : T) => List.Cons t tl1)
       else
         let i1 ← i - 1#u32
         let (t, t1, back) ← list_nth_shared_mut_pair_merge_loop tl0 tl1 i1
-        let back1 := fun t2 => let l := back t2
-                               List.Cons x1 l
+        let back1 := fun (t2 : T) => let l := back t2
+                                     List.Cons x1 l
         ok (t, t1, back1)
     | List.Nil => fail panic
   | List.Nil => fail panic
@@ -798,9 +802,9 @@ def issue400_1_loop
     let (y1, back1) ←
       if cond
       then let (a, b) := back y
-           ok (a, fun i1 => (i1, b))
+           ok (a, fun (i1 : Std.I32) => (i1, b))
       else let (a, b) := back y
-           ok (b, fun i1 => (a, i1))
+           ok (b, fun (i1 : Std.I32) => (a, i1))
     let i1 ← i + 1#i32
     issue400_1_loop back1 cond y1 i1
   else ok (back y)
@@ -811,7 +815,7 @@ partial_fixpoint
 @[reducible]
 def issue400_1
   (a : Std.I32) (b : Std.I32) (cond : Bool) : RustM (Std.I32 × Std.I32) := do
-  issue400_1_loop (fun i => (i, b)) cond a 0#i32
+  issue400_1_loop (fun (i : Std.I32) => (i, b)) cond a 0#i32
 
 /-- [loops_rec::issue400_2]: loop 0:
     Source: 'tests/src/loops-rec.rs', lines 457:4-466:5 -/
@@ -828,10 +832,12 @@ def issue400_2_loop
     let b ← Slice.index_usize conds i
     let (y1, z1, back1) ←
       if b
-      then let (a, b1, c) := back y z
-           ok (a, b1, fun i2 i3 => (i2, i3, c))
-      else let (a, b1, c) := back y z
-           ok (b1, c, fun i2 i3 => (a, i2, i3))
+      then
+        let (a, b1, c) := back y z
+        ok (a, b1, fun (i2 : Std.I32) (i3 : Std.I32) => (i2, i3, c))
+      else
+        let (a, b1, c) := back y z
+        ok (b1, c, fun (i2 : Std.I32) (i3 : Std.I32) => (a, i2, i3))
     let i2 ← i + 1#usize
     issue400_2_loop back1 conds y1 z1 i2
   else ok (y, z, back)
@@ -844,7 +850,8 @@ def issue400_2
   RustM (Std.I32 × Std.I32 × Std.I32)
   := do
   let (y, z, back) ←
-    issue400_2_loop (fun i i1 => (i, i1, c)) conds a b 0#usize
+    issue400_2_loop (fun (i : Std.I32) (i1 : Std.I32) => (i, i1, c)) conds a b
+      0#usize
   let y1 ← y + 3#i32
   let z1 ← z + 5#i32
   ok (back y1 z1)
@@ -896,12 +903,8 @@ def iter_local_mut_borrow : RustM Unit := do
 
 /-- [loops_rec::iter_local_shared_borrow]: loop 0:
     Source: 'tests/src/loops-rec.rs', lines 499:4-505:5 -/
-@[rust_loop]
-def iter_local_shared_borrow_loop : RustM Unit := do
-  if 0#i32 = 0#i32
-  then ok ()
-  else iter_local_shared_borrow_loop
-partial_fixpoint
+@[rust_loop] def iter_local_shared_borrow_loop : RustM Unit := do
+               ok ()
 
 /-- [loops_rec::iter_local_shared_borrow]:
     Source: 'tests/src/loops-rec.rs', lines 496:0-506:1 -/
@@ -987,9 +990,10 @@ def decode_loop0
     if dst_coeff > 32#u8
     then let pe_dst1 := index_mut_back dst_coeff
          ok (true, pe_dst1)
-    else let i1 ← i + 1#usize
-         let s := index_mut_back 0#u8
-         decode_loop0 s i1
+    else
+      let i1 ← i + 1#usize
+      let pe_dst1 := index_mut_back 0#u8
+      decode_loop0 pe_dst1 i1
   else ok (false, pe_dst)
 partial_fixpoint
 

@@ -37,7 +37,7 @@ def iter_loop0_loop0.body
 @[rust_loop]
 def iter_loop0_loop0 (n : Std.U32) (j : Std.U32) : RustM Unit := do
   loop
-    (fun j1 => iter_loop0_loop0.body n j1)
+    (fun (j1 : Std.U32) => iter_loop0_loop0.body n j1)
     j
 
 /-- [loops_nested::iter]: loop body 0:
@@ -60,7 +60,7 @@ def iter_loop0.body
 @[rust_loop]
 def iter_loop0 (m : Std.U32) (n : Std.U32) (i : Std.U32) : RustM Unit := do
   loop
-    (fun i1 => iter_loop0.body m n i1)
+    (fun (i1 : Std.U32) => iter_loop0.body m n i1)
     i
 
 /-- [loops_nested::iter]:
@@ -91,7 +91,7 @@ def sum_loop0_loop0.body
 def sum_loop0_loop0
   (n : Std.U32) (s : Std.U32) (j : Std.U32) : RustM Std.U32 := do
   loop
-    (fun (s1, j1) => sum_loop0_loop0.body n s1 j1)
+    (fun ((s1, j1) : (Std.U32 × Std.U32)) => sum_loop0_loop0.body n s1 j1)
     (s, j)
 
 /-- [loops_nested::sum]: loop body 0:
@@ -116,7 +116,7 @@ def sum_loop0.body
 def sum_loop0
   (m : Std.U32) (n : Std.U32) (s : Std.U32) (i : Std.U32) : RustM Std.U32 := do
   loop
-    (fun (s1, i1) => sum_loop0.body m n s1 i1)
+    (fun ((s1, i1) : (Std.U32 × Std.U32)) => sum_loop0.body m n s1 i1)
     (s, i)
 
 /-- [loops_nested::sum]:
@@ -136,9 +136,9 @@ def update_array_loop0_loop0.body
   := do
   if j < 4#usize
   then
-    let a ← Array.update out j 1#u8
+    let out1 ← Array.update out j 1#u8
     let j1 ← j + 1#usize
-    ok (cont (a, j1))
+    ok (cont (out1, j1))
   else ok (done out)
 
 /-- [loops_nested::update_array]: loop 1:
@@ -349,9 +349,9 @@ def generate_matrix_inner_loop.body
     let (i, index_mut_back) ← Array.index_mut_usize a_transpose j
     let (state1, i1) ← sample_ntt state i
     let j1 ← j + 1#usize
-    let a := index_mut_back i1
-    let k := atranspose_mut_back a
-    ok (cont (k, state1, j1))
+    let a_transpose1 := index_mut_back i1
+    let key1 := atranspose_mut_back a_transpose1
+    ok (cont (key1, state1, j1))
   else ok (done (key, state))
 
 /-- [loops_nested::generate_matrix_inner]: loop 0:
@@ -397,9 +397,9 @@ def generate_matrix_loop0_loop0.body
     let (i4, index_mut_back) ← Array.index_mut_usize a_transpose i3
     let (state_work3, i5) ← sample_ntt state_work2 i4
     let j1 ← j + 1#u8
-    let a := index_mut_back i5
-    let k := atranspose_mut_back a
-    ok (cont (k, state_work3, coordinates1, j1))
+    let a_transpose1 := index_mut_back i5
+    let key1 := atranspose_mut_back a_transpose1
+    ok (cont (key1, state_work3, coordinates1, j1))
   else ok (done (key, state_work, coordinates))
 
 /-- [loops_nested::generate_matrix]: loop 1:
@@ -494,7 +494,8 @@ def mul_add_as_plus_e_loop0_loop0
   RustM (alloc.vec.Vec Std.U8)
   := do
   loop
-    (fun (iter2, a_row_temp1) => mul_add_as_plus_e_loop0_loop0.body j iter2
+    (fun ((iter2, a_row_temp1) : ((core.ops.range.Range Std.Usize) ×
+      (alloc.vec.Vec Std.U8))) => mul_add_as_plus_e_loop0_loop0.body j iter2
       a_row_temp1)
     (iter1, a_row_temp)
 
@@ -527,8 +528,9 @@ def mul_add_as_plus_e_loop0
   RustM Unit
   := do
   loop
-    (fun (iter2, a_row_temp1) => mul_add_as_plus_e_loop0.body iter2
-      a_row_temp1)
+    (fun ((iter2, a_row_temp1) : ((core.iter.adapters.step_by.StepBy
+      (core.ops.range.Range Std.Usize)) × (alloc.vec.Vec Std.U8))) =>
+      mul_add_as_plus_e_loop0.body iter2 a_row_temp1)
     (iter1, a_row_temp)
 
 /-- [loops_nested::mul_add_as_plus_e]:

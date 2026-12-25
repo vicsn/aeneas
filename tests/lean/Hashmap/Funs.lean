@@ -121,8 +121,8 @@ partial_fixpoint
     Source: 'tests/src/hashmap.rs', lines 96:4-104:5
     Visibility: public -/
 def HashMap.clear {T : Type _} (self : HashMap T) : RustM (HashMap T) := do
-  let slots ← HashMap.clear_loop self.slots 0#usize
-  ok { self with num_entries := 0#usize, slots }
+  let v ← HashMap.clear_loop self.slots 0#usize
+  ok { self with num_entries := 0#usize, slots := v }
 
 /-- [hashmap::{hashmap::HashMap<T>}::len]:
     Source: 'tests/src/hashmap.rs', lines 106:4-108:5
@@ -339,17 +339,18 @@ def HashMap.get_mut_in_list_loop
     if ckey = key
     then
       ok (some cvalue,
-        fun o =>
+        fun (o : Option T) =>
           let t := match o with
                    | some t1 => t1
                    | _ => cvalue
           AList.Cons ckey t tl)
     else
       let (o, back) ← HashMap.get_mut_in_list_loop tl key
-      let back1 := fun o1 => let a := back o1
-                             AList.Cons ckey cvalue a
+      let back1 :=
+        fun (o1 : Option T) => let a := back o1
+                               AList.Cons ckey cvalue a
       ok (o, back1)
-  | AList.Nil => ok (none, fun o => AList.Nil)
+  | AList.Nil => ok (none, fun (o : Option T) => AList.Nil)
 partial_fixpoint
 
 /-- [hashmap::{hashmap::HashMap<T>}::get_mut_in_list]:
@@ -377,7 +378,7 @@ def HashMap.get_mut
       self.slots hash_mod
   let (o, get_mut_in_list_back) ← HashMap.get_mut_in_list a key
   let back :=
-    fun o1 =>
+    fun (o1 : Option T) =>
       let a1 := get_mut_in_list_back o1
       let v := index_mut_back a1
       { self with slots := v }
