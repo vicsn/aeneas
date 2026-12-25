@@ -27,8 +27,7 @@ type config = {
 }
 [@@deriving show]
 
-let mk_config (mode : interpreter_mode) : config =
-  { mode; in_loop = false }
+let mk_config (mode : interpreter_mode) : config = { mode; in_loop = false }
 
 type type_ctx = {
   type_decls_groups : type_declaration_group TypeDeclId.Map.t;

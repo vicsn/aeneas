@@ -1156,9 +1156,7 @@ let eval_binary_op_symbolic (config : config) (span : Meta.span) (binop : binop)
   (* Evaluate the operands *)
   let (v1, v2), ctx, cc = eval_two_operands config span op1 op2 ctx in
   match (binop, v1.value, v2.value) with
-  | ( (Eq | Ne | Lt | Le | Ge | Gt),
-      VLiteral (VScalar _),
-      VLiteral (VScalar _) )
+  | (Eq | Ne | Lt | Le | Ge | Gt), VLiteral (VScalar _), VLiteral (VScalar _)
     when not (config.in_loop && binop = Lt) ->
       (* The comparison of two constants is a constant: the branch which is never
          taken doesn't have to be in the subset we support. We leave out
@@ -1166,55 +1164,58 @@ let eval_binary_op_symbolic (config : config) (span : Meta.span) (binop : binop)
          body without a branch on its condition *)
       (eval_binary_op_concrete_compute span binop v1 v2 ctx, ctx, cc)
   | _ ->
-  (* Generate a fresh symbolic value to store the result *)
-  let res_sv_id = ctx.fresh_symbolic_value_id () in
-  let res_sv_ty =
-    if binop = Eq || binop = Ne then (
-      (* Equality operations *)
-      [%sanity_check] span (v1.ty = v2.ty);
-      (* Equality/inequality check is primitive only for a subset of types *)
-      [%cassert] span (ty_is_copyable v1.ty)
-        "The type is not primitively copyable";
-      TScalar TBool)
-    else
-      (* Other operations: input types can be booleans for comparison operators
+      (* Generate a fresh symbolic value to store the result *)
+      let res_sv_id = ctx.fresh_symbolic_value_id () in
+      let res_sv_ty =
+        if binop = Eq || binop = Ne then (
+          (* Equality operations *)
+          [%sanity_check] span (v1.ty = v2.ty);
+          (* Equality/inequality check is primitive only for a subset of types *)
+          [%cassert] span (ty_is_copyable v1.ty)
+            "The type is not primitively copyable";
+          TScalar TBool)
+        else
+          (* Other operations: input types can be booleans for comparison operators
        (booleans are ordered: [false < true]), or bitwise operators (&, |, ^).
        In the other cases, input types are integers *)
-      match (v1.ty, v2.ty) with
-      | TScalar TBool, TScalar TBool
-        when binop = Lt || binop = Le || binop = Ge || binop = Gt
-             || binop = BitAnd || binop = BitOr || binop = BitXor ->
-          TScalar TBool
-      | TScalar lty1, TScalar lty2
-        when scalar_type_is_integer lty1 && scalar_type_is_integer lty2 -> (
-          let int_ty1, int_ty2 = (ty_as_integer v1.ty, ty_as_integer v2.ty) in
-          match binop with
-          | Lt | Le | Ge | Gt ->
-              [%sanity_check] span (int_ty1 = int_ty2);
+          match (v1.ty, v2.ty) with
+          | TScalar TBool, TScalar TBool
+            when binop = Lt || binop = Le || binop = Ge || binop = Gt
+                 || binop = BitAnd || binop = BitOr || binop = BitXor ->
               TScalar TBool
-          | Div _ | Rem _ | Add _ | Sub _ | Mul _ | BitXor | BitAnd | BitOr ->
-              [%sanity_check] span (int_ty1 = int_ty2);
-              TScalar (integer_as_scalar int_ty1)
-          | Cmp ->
-              [%sanity_check] span (int_ty1 = int_ty2);
-              TScalar (TInteger (Signed I8))
-          | Shl _ | Shr _ ->
-              (* The number of bits can be of a different integer type
+          | TScalar lty1, TScalar lty2
+            when scalar_type_is_integer lty1 && scalar_type_is_integer lty2 -> (
+              let int_ty1, int_ty2 =
+                (ty_as_integer v1.ty, ty_as_integer v2.ty)
+              in
+              match binop with
+              | Lt | Le | Ge | Gt ->
+                  [%sanity_check] span (int_ty1 = int_ty2);
+                  TScalar TBool
+              | Div _ | Rem _ | Add _ | Sub _ | Mul _ | BitXor | BitAnd | BitOr
+                ->
+                  [%sanity_check] span (int_ty1 = int_ty2);
+                  TScalar (integer_as_scalar int_ty1)
+              | Cmp ->
+                  [%sanity_check] span (int_ty1 = int_ty2);
+                  TScalar (TInteger (Signed I8))
+              | Shl _ | Shr _ ->
+                  (* The number of bits can be of a different integer type
                  than the operand *)
-              TScalar (integer_as_scalar int_ty1)
-          | Ne | Eq -> [%craise] span "Unreachable")
-      | _ -> [%craise] span "Invalid inputs for binop"
-  in
-  let res_sv = { sv_id = res_sv_id; sv_ty = res_sv_ty } in
-  let v = mk_tvalue_from_symbolic_value res_sv in
-  (* Synthesize the symbolic AST *)
-  let p1 = mk_opt_place_from_op span op1 ctx in
-  let p2 = mk_opt_place_from_op span op2 ctx in
-  let cc =
-    cc_comp cc (synthesize_binary_op span ctx binop v1 p1 v2 p2 res_sv None)
-  in
-  (* Compose and apply *)
-  (Ok v, ctx, cc)
+                  TScalar (integer_as_scalar int_ty1)
+              | Ne | Eq -> [%craise] span "Unreachable")
+          | _ -> [%craise] span "Invalid inputs for binop"
+      in
+      let res_sv = { sv_id = res_sv_id; sv_ty = res_sv_ty } in
+      let v = mk_tvalue_from_symbolic_value res_sv in
+      (* Synthesize the symbolic AST *)
+      let p1 = mk_opt_place_from_op span op1 ctx in
+      let p2 = mk_opt_place_from_op span op2 ctx in
+      let cc =
+        cc_comp cc (synthesize_binary_op span ctx binop v1 p1 v2 p2 res_sv None)
+      in
+      (* Compose and apply *)
+      (Ok v, ctx, cc)
 
 let eval_binary_op (config : config) (span : Meta.span) (binop : binop)
     (op1 : operand) (op2 : operand) (ctx : eval_ctx) :

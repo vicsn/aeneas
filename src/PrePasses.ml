@@ -3690,9 +3690,9 @@ let lower_option_as_deref_mut (crate : crate) (f : fun_decl) : fun_decl =
 (** Rewrite [bool::then(cond, f)] into
     [if cond { Some(f.call_once(())) } else { None }]. Avoids instantiating
     [bool::then]'s generic return type [T] with a shared borrow returned by a
-    closure, whose local region would otherwise end before returning. We keep the
-    calls whose return type holds no region: the join of the branches of a switch
-    is more demanding than a call. *)
+    closure, whose local region would otherwise end before returning. We keep
+    the calls whose return type holds no region: the join of the branches of a
+    switch is more demanding than a call. *)
 let lower_bool_then (crate : crate) (f : fun_decl) : fun_decl =
   let pat = NameMatcher.parse_pattern "core::bool::{bool}::then" in
   let match_name = ExtractName.match_name crate in
@@ -4053,7 +4053,9 @@ let prune_spurious_closure_outer_ref_outlives (crate : crate) : crate =
           | TAdt tref :: _ -> (
               match TypeDeclId.Map.find_opt tref.id closure_pairs with
               | Some _
-                when match (TypeDeclId.Map.find tref.id crate.type_decls).src with
+                when match
+                       (TypeDeclId.Map.find tref.id crate.type_decls).src
+                     with
                      | ClosureType info -> info.kind <> FnOnce
                      | _ -> false ->
                   (* The body of the closure is in [call] or [call_mut], which
@@ -4098,11 +4100,11 @@ let prune_spurious_closure_outer_ref_outlives (crate : crate) : crate =
 
 (** Let the temporaries of a large body share their storage.
 
-    The interpreter keeps a binding for every local, and rebuilds the environment
-    at every step, so that its cost is the product of the number of statements
-    and of the number of locals. Unrolled code (for instance the seven rounds of
-    a vectorized hash function) has thousands of temporaries, each of which lives
-    for a few statements.
+    The interpreter keeps a binding for every local, and rebuilds the
+    environment at every step, so that its cost is the product of the number of
+    statements and of the number of locals. Unrolled code (for instance the
+    seven rounds of a vectorized hash function) has thousands of temporaries,
+    each of which lives for a few statements.
 
     This is a linear-scan register allocation: a temporary whose only
     [StorageLive] and only [StorageDead] are in the same block, in this order,
@@ -4132,7 +4134,8 @@ let share_temporaries (_ : crate) (f : fun_decl) : fun_decl =
       let locals = Hashtbl.create 1000 in
       List.iteri
         (fun i (l : local) ->
-          if i > body.locals.arg_count && l.name = None && l.drop_flag_for = None
+          if
+            i > body.locals.arg_count && l.name = None && l.drop_flag_for = None
           then Hashtbl.add locals l.index l.local_ty)
         body.locals.locals;
       let once id =
@@ -4168,16 +4171,20 @@ let share_temporaries (_ : crate) (f : fun_decl) : fun_decl =
                     let uses =
                       object
                         inherit [_] iter_statement
-                        method! visit_local_id _ id = Hashtbl.replace last_use id i
+
+                        method! visit_local_id _ id =
+                          Hashtbl.replace last_use id i
                       end
                     in
                     uses#visit_statement () st)
               b.statements;
             let ended = Hashtbl.create 100 in
             let movable id =
-              once id
-              && Hashtbl.mem last_use id
-              && match Hashtbl.find locals id with TRef _ -> true | _ -> false
+              once id && Hashtbl.mem last_use id
+              &&
+              match Hashtbl.find locals id with
+              | TRef _ -> true
+              | _ -> false
             in
             List.iter
               (fun (st : statement) ->
@@ -4208,7 +4215,9 @@ let share_temporaries (_ : crate) (f : fun_decl) : fun_decl =
               | StorageDead id when Hashtbl.mem storage id ->
                   let st = self#visit_statement env st in
                   let ty = Hashtbl.find locals id in
-                  let ids = Option.value ~default:[] (Hashtbl.find_opt free ty) in
+                  let ids =
+                    Option.value ~default:[] (Hashtbl.find_opt free ty)
+                  in
                   Hashtbl.replace free ty (Hashtbl.find storage id :: ids);
                   st
               | _ -> super#visit_statement env st
