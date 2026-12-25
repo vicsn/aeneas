@@ -1158,9 +1158,12 @@ let eval_binary_op_symbolic (config : config) (span : Meta.span) (binop : binop)
   match (binop, v1.value, v2.value) with
   | ( (Eq | Ne | Lt | Le | Ge | Gt),
       VLiteral (VScalar _),
-      VLiteral (VScalar _) ) ->
-      (* The comparison of two constants is a constant: the branch which is
-         never taken doesn't have to be in the subset we support *)
+      VLiteral (VScalar _) )
+    when not (config.in_loop && binop = Lt) ->
+      (* The comparison of two constants is a constant: the branch which is never
+         taken doesn't have to be in the subset we support. We leave out
+         [Lt] in loops: a loop over a range with constant bounds would enter its
+         body without a branch on its condition *)
       (eval_binary_op_concrete_compute span binop v1 v2 ctx, ctx, cc)
   | _ ->
   (* Generate a fresh symbolic value to store the result *)

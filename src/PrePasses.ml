@@ -3690,7 +3690,9 @@ let lower_option_as_deref_mut (crate : crate) (f : fun_decl) : fun_decl =
 (** Rewrite [bool::then(cond, f)] into
     [if cond { Some(f.call_once(())) } else { None }]. Avoids instantiating
     [bool::then]'s generic return type [T] with a shared borrow returned by a
-    closure, whose local region would otherwise end before returning. *)
+    closure, whose local region would otherwise end before returning. We keep the
+    calls whose return type holds no region: the join of the branches of a switch
+    is more demanding than a call. *)
 let lower_bool_then (crate : crate) (f : fun_decl) : fun_decl =
   let pat = NameMatcher.parse_pattern "core::bool::{bool}::then" in
   let match_name = ExtractName.match_name crate in
@@ -3723,6 +3725,18 @@ let lower_bool_then (crate : crate) (f : fun_decl) : fun_decl =
         }
       in
       let unit_ty = TAdt unit_tref in
+      let has_regions (ty : ty) : bool =
+        let visitor =
+          object
+            inherit [_] iter_ty
+            method! visit_region _ _ = raise Utils.Found
+          end
+        in
+        try
+          visitor#visit_ty () ty;
+          false
+        with Utils.Found -> true
+      in
       let visitor =
         object
           inherit [_] map_statement as super
@@ -3741,7 +3755,7 @@ let lower_bool_then (crate : crate) (f : fun_decl) : fun_decl =
                 | Some decl when match_name pat decl.item_meta.name -> (
                     match (generics.types, generics.trait_refs, dest.ty) with
                     | [ ret_ty; _f_ty ], fn_once_poly :: _, TAdt opt_out_tref
-                      -> (
+                      when has_regions ret_ty -> (
                         let fn_once_ref = fn_once_poly.binder_value in
                         let call_once_mid =
                           match
@@ -4038,6 +4052,20 @@ let prune_spurious_closure_outer_ref_outlives (crate : crate) : crate =
           match f.signature.inputs with
           | TAdt tref :: _ -> (
               match TypeDeclId.Map.find_opt tref.id closure_pairs with
+              | Some _
+                when match (TypeDeclId.Map.find tref.id crate.type_decls).src with
+                     | ClosureType info -> info.kind <> FnOnce
+                     | _ -> false ->
+                  (* The body of the closure is in [call] or [call_mut], which
+                     keep the constraints, and this function calls it: it needs
+                     the same constraints *)
+                  f
+              | Some _
+                when match f.signature.output with
+                     | TRef (_, _, RShared) -> false
+                     | _ -> true ->
+                  (* The output may hold several of the captured references *)
+                  f
               | Some pairs ->
                   (* Substitute closure decl's region vars with tref's regions *)
                   let tdecl = TypeDeclId.Map.find tref.id crate.type_decls in
@@ -4194,9 +4222,25 @@ let share_temporaries (_ : crate) (f : fun_decl) : fun_decl =
         | Some id -> id = l.index
         | None -> true
       in
+      (* Number the locals without gaps: the passes which introduce locals take
+         the number of locals as the next free index *)
+      let renumbering = Hashtbl.create 1000 in
       let locals =
-        { body.locals with locals = List.filter is_used body.locals.locals }
+        List.mapi
+          (fun i (l : local) ->
+            let index = LocalId.of_int i in
+            Hashtbl.add renumbering l.index index;
+            { l with index })
+          (List.filter is_used body.locals.locals)
       in
+      let renumber =
+        object
+          inherit [_] map_statement
+          method! visit_local_id _ id = Hashtbl.find renumbering id
+        end
+      in
+      let block = renumber#visit_block () block in
+      let locals = { body.locals with locals } in
       { f with body = StructuredBody { body with locals; body = block } }
   | _ -> f
 

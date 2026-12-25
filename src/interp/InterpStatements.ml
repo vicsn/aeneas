@@ -892,7 +892,9 @@ and eval_statement_raw (config : config) (st : statement) : stl_cm_fun =
   | StorageLive _ | Nop ->
       ([ (ctx, Unit) ], cf_singleton __FILE__ __LINE__ st.span)
   | Loop loop_body ->
-      let eval_loop_body = eval_block config loop_body in
+      let eval_loop_body =
+        eval_block { config with in_loop = true } loop_body
+      in
       InterpLoops.eval_loop config st.span eval_loop_body ctx
   | Switch (data, branches) -> eval_switch config st.span data branches ctx
   | _ ->
