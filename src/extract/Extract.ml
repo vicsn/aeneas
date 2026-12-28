@@ -380,6 +380,26 @@ let rec extract_tpat (span : Meta.span) (ctx : extraction_ctx)
     F.pp_print_string fmt ")");
   ctx
 
+(** Return true if the type mentions [bool].
+
+    We use this to decide whether to annotate a monadic let-binding with its
+    type in Lean (see {!extract_lets}). *)
+let ty_mentions_bool (ty : ty) : bool =
+  let visitor =
+    object
+      inherit [_] iter_ty
+
+      method! visit_TLiteral _ lit =
+        match lit with
+        | TBool -> raise Utils.Found
+        | _ -> ()
+    end
+  in
+  try
+    visitor#visit_ty () ty;
+    false
+  with Utils.Found -> true
+
 (** Return true if we need to wrap a succession of let-bindings in a [do ...]
     block (because some of them are monadic) *)
 let lets_require_wrap_in_do (span : Meta.span)
@@ -1343,6 +1363,41 @@ and extract_lets (span : Meta.span) (ctx : extraction_ctx) (fmt : F.formatter)
         let ignore_let =
           monadic && is_ignored_pat lv && ty_is_unit lv.ty && backend () = Lean
         in
+        (* In Lean, we print the comparisons as propositions ([x <= y]) and
+           rely on the expected type to coerce them to booleans. The expected
+           type of the expression bound by a monadic let-binding is not known:
+           if the expression is a branching whose branches return comparisons,
+           Lean may infer the type [Result Prop] and reject the binding, or
+           the uses of the bound variables. For instance:
+           {[
+             let b ← if c then ok true else ok (x <= y)
+           ]}
+           We thus annotate such bindings with their type. If the pattern is a
+           variable we annotate the variable ([let b : Bool ← ...]), otherwise
+           we annotate the bound expression ([let (b, i) ← (... : Result (Bool
+           × Usize))]) because Lean doesn't accept type ascriptions in the
+           patterns of monadic let-bindings. *)
+        let annotate =
+          backend () = Lean && monadic && ty_mentions_bool lv.ty
+          &&
+          match (unmeta re).e with
+          | Switch _ | Let _ -> true
+          | _ -> false
+        in
+        let annotate_var =
+          annotate
+          &&
+          match lv.pat with
+          | PBound _ | POpen _ -> true
+          | _ -> false
+        in
+        let annotate_rhs = annotate && not annotate_var in
+        let extract_annot (ctx : extraction_ctx) (ty : ty) : unit =
+          F.pp_print_space fmt ();
+          F.pp_print_string fmt ":";
+          F.pp_print_space fmt ();
+          extract_ty span ctx fmt TypeDeclId.TreeSet.empty ~inside:false ty
+        in
         (* Print the [let] *)
         let ctx, end_let =
           if not ignore_let then (
@@ -1361,6 +1416,7 @@ and extract_lets (span : Meta.span) (ctx : extraction_ctx) (fmt : F.formatter)
               F.pp_print_string fmt "let";
               F.pp_print_space fmt ());
             let ctx = extract_tpat span ctx fmt ~is_let:true ~inside:false lv in
+            if annotate_var then extract_annot ctx lv.ty;
             F.pp_print_space fmt ();
             let eq =
               match backend () with
@@ -1392,7 +1448,11 @@ and extract_lets (span : Meta.span) (ctx : extraction_ctx) (fmt : F.formatter)
           | Lean -> false
           | _ -> monadic
         in
+        if annotate_rhs then F.pp_print_string fmt "(";
         extract_texpr span ctx fmt ~inside:false ~inside_do:inside_do_rhs re;
+        if annotate_rhs then (
+          extract_annot ctx (mk_result_ty lv.ty);
+          F.pp_print_string fmt ")");
         F.pp_close_box fmt ();
         (ctx, end_let)
     in

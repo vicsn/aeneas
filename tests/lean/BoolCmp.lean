@@ -44,4 +44,45 @@ def ge (a : Bool) (b : Bool) : Result Bool := do
 def gt (a : Bool) (b : Bool) : Result Bool := do
   ok (a > b)
 
+/-- [bool_cmp::le_in_if]:
+    Source: 'tests/src/bool-cmp.rs', lines 25:0-32:1
+    Visibility: public -/
+def le_in_if
+  (count : Std.U64) (limit : Std.U64) (len : Std.Usize) (steps : Std.Usize) :
+  Result Bool
+  := do
+  let done1 : Bool ← if count = limit
+                       then ok true
+                       else ok (len <= steps)
+  if done1
+  then ok done1
+  else ok true
+
+/-- [bool_cmp::lt_in_match]:
+    Source: 'tests/src/bool-cmp.rs', lines 35:0-41:1
+    Visibility: public -/
+def lt_in_match
+  (x : Option Std.U32) (a : Std.Usize) (b : Std.Usize) : Result Bool := do
+  let small : Bool ← match x with
+                       | none => ok true
+                       | some _ => ok (a < b)
+  if small
+  then ok (a != b)
+  else ok false
+
+/-- [bool_cmp::le_in_tuple]:
+    Source: 'tests/src/bool-cmp.rs', lines 45:0-48:1
+    Visibility: public -/
+def le_in_tuple
+  (count : Std.U64) (limit : Std.U64) (a : Std.Usize) (b : Std.Usize) :
+  Result (Bool × Std.Usize)
+  := do
+  let (le1, max) ←
+    (if count = limit
+     then ok (true, a)
+     else ok (a <= b, b) : Result (Bool × Std.Usize))
+  if le1
+  then ok (le1, max)
+  else ok (false, a)
+
 end bool_cmp
